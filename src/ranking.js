@@ -28,6 +28,51 @@ function updatePicker(next,previous){
   pickerNotice.hidden=!!next.canPickNext
 }
 nextRank.onclick=()=>send('start',{nextPicker:pickerSelect.value})
+const pinColors=['#78caff','#7de5b6','#ff9aa7','#d6aeff','#ffb77d','#72ebe9','#ee9bdd','#cee989']
+let lineObserver
+function showRankLine(player,answer,scores){
+  rankLine.hidden=false
+  const axis=document.createElement('div')
+  axis.className='rankAxis'
+  rankLine.append(axis)
+  const position=n=>(n-1)/999
+  const marks=[{name:player,guess:answer,color:'var(--lime)',target:true},...scores.slice().sort((a,b)=>a.guess-b.guess)]
+  for(const mark of marks){
+    const pin=document.createElement('span')
+    pin.className=mark.target?'linePin target':'linePin'
+    pin.style.left=position(mark.guess)*100+'%'
+    pin.style.setProperty('--pin',mark.color)
+    const label=document.createElement('span')
+    label.className=mark.target?'pinLabel target':'pinLabel'
+    label.style.setProperty('--pin',mark.color)
+    label.textContent=mark.name+' · '+mark.guess
+    axis.append(pin,label)
+    mark.pin=pin
+    mark.label=label
+  }
+  function layout(){
+    const width=axis.clientWidth
+    const ends=[]
+    for(const mark of marks){
+      const size=mark.label.offsetWidth
+      const x=Math.max(0,Math.min(width-size,position(mark.guess)*width-size/2))
+      mark.label.style.left=x+'px'
+      if(mark.target)continue
+      let lane=ends.findIndex(right=>right+8<=x)
+      if(lane===-1)lane=ends.length
+      ends[lane]=x+size
+      const offset=20+lane*32
+      mark.label.style.top=offset+'px'
+      mark.pin.style.setProperty('--stem',offset+'px')
+    }
+    rankLine.style.height=(76+ends.length*32)+'px'
+  }
+  layout()
+  if(typeof ResizeObserver!=='undefined'){
+    lineObserver=new ResizeObserver(layout)
+    lineObserver.observe(axis)
+  }
+}
 function renderRanking(next,previous){
   const {quiz:q,seat,active,names,host,playingCount}=next
   const picker=names[active-1]
@@ -54,6 +99,9 @@ function renderRanking(next,previous){
   nextRank.hidden=!host||!done
   rankRound.textContent='Ronde '+q.round
   rankResults.replaceChildren()
+  lineObserver?.disconnect()
+  rankLine.hidden=true
+  rankLine.replaceChildren()
   rankPlayer.replaceChildren()
   rankGuesses.replaceChildren()
   rankCount.textContent=''
@@ -65,7 +113,7 @@ function renderRanking(next,previous){
   }
   if(next.config.stopped){
     rankMessage.textContent='Ronde gestopt'
-    rankHint.textContent='De inzendingen blijven anoniem.'
+    rankHint.textContent='De antwoorden blijven verborgen.'
     return
   }
   if(choosing){
@@ -76,19 +124,29 @@ function renderRanking(next,previous){
   if(!done){
     rankMessage.textContent='Staat in de Top 1000!'
     rankHint.textContent=guessing?'Op welke plek staat deze speler?':q.submitted?'Je schatting is binnen.':mine?'Jij hebt gekozen. De anderen raden nu.':'De spelers vullen hun schatting in.'
-    rankCount.textContent=q.guesses.length+' van '+(playingCount-1)+' schattingen binnen'
-    for(const value of q.guesses){
+    if(!Array.isArray(q.voted)){
+      rankForm.hidden=true
+      rankHint.textContent='De spelleider moet eerst supabase.sql bijwerken om antwoorden verborgen te houden.'
+      return
+    }
+    if(q.submitted)rankNumber.value=''
+    rankCount.textContent=q.voted.length+' van '+(playingCount-1)+' ingediend'
+    for(let i=1;i<=playingCount;i++){
+      if(i===active)continue
+      const submitted=q.voted.includes(i)
       const chip=document.createElement('span')
-      chip.textContent=value
+      chip.className=submitted?'submitted':'pending'
+      chip.textContent=names[i-1]
+      chip.setAttribute('aria-label',chip.textContent+(submitted?' heeft ingediend':' is nog aan het raden'))
       rankGuesses.append(chip)
     }
     return
   }
-  const scores=next.moves.map(m=>({name:names[m.seat-1],guess:m.value,delta:m.value-q.answer})).sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta))
+  const scores=next.moves.map(m=>({name:names[m.seat-1],color:pinColors[m.seat-1],guess:m.value,delta:m.value-q.answer})).sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta))
   rankMessage.textContent=q.answer
   rankMessage.setAttribute('aria-label','Plek '+q.answer)
   rankHint.textContent=''
-  const scale=Math.max(100,...scores.map(s=>Math.abs(s.delta)))
+  showRankLine(rankName(player),q.answer,scores)
   for(const s of scores){
     const row=document.createElement('div')
     const winner=Math.abs(s.delta)===Math.abs(scores[0].delta)
@@ -104,14 +162,11 @@ function renderRanking(next,previous){
     guess.className='estimate'
     guess.textContent=s.guess
     guess.setAttribute('aria-label','Antwoord '+s.guess)
-    const meter=document.createElement('div')
-    meter.className='distance'+(s.delta<0?' lower':'')
-    meter.setAttribute('aria-hidden','true')
-    meter.style.setProperty('--extent',Math.abs(s.delta)/scale*48+'%')
+    guess.style.color=s.color
     const diff=document.createElement('strong')
     diff.textContent=s.delta===0?'Raak!':(s.delta<0?'−':'+')+Math.abs(s.delta)
     diff.title=s.delta===0?'Precies goed':Math.abs(s.delta)+' '+(Math.abs(s.delta)===1?'plek':'plekken')+' '+(s.delta<0?'onder':'boven')+' het juiste getal'
-    row.append(name,guess,meter,diff)
+    row.append(name,guess,diff)
     rankResults.append(row)
   }
 }

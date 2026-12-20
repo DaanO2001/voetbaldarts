@@ -495,7 +495,10 @@ summary::-webkit-details-marker{display:none}
 #rankCount:not(:empty){font-size:14px;color:#d0e6ff;margin-top:var(--space-24)}
 #rankGuesses{display:flex;flex-wrap:wrap;gap:var(--space-8)}
 #rankGuesses:not(:empty){margin-top:var(--space-8)}
-#rankGuesses span{padding:var(--space-8) var(--space-16);background:#082248;border-radius:12px;font-size:22px;font-weight:800;margin-top:0}
+#rankGuesses span{display:inline-flex;align-items:center;gap:var(--space-8);padding:var(--space-8) var(--space-12);border-radius:12px;background:#082248;font-size:15px;font-weight:700;color:#b9cde5}
+#rankGuesses span:before{content:'';flex:none;width:16px;height:16px;border:2px solid #6c8bac;border-radius:50%}
+#rankGuesses .submitted{color:#92efc7;background:#0b4046}
+#rankGuesses .submitted:before{content:'\2713';color:#082248;background:#92efc7;border-color:#92efc7;text-align:center;line-height:16px}
 #pickerSettings{margin-top:var(--space-16);text-align:left}
 #pickerSettings label{display:block;color:white;letter-spacing:0;font-size:15px}
 #pickerSettings select{margin:var(--space-8) 0 0}
@@ -505,31 +508,35 @@ summary::-webkit-details-marker{display:none}
 .revealed #rankMessage{order:1;color:white;font-size:min(19vw,148px);font-weight:900;letter-spacing:-.065em;line-height:1.06;font-variant-numeric:tabular-nums;margin:0;white-space:nowrap;overflow-wrap:normal}
 .revealed #rankPlayer:not(:empty){font-size:clamp(20px,4vw,28px);line-height:1.15;min-width:0}
 .revealed #rankPlayer .avatar{width:64px;height:64px}
-#rankResults .entry{display:grid;grid-template-columns:minmax(0,1.3fr) 64px minmax(0,2fr) 60px;font-size:16px;border-color:#345475;font-variant-numeric:tabular-nums}
+#rankResults .entry{display:grid;grid-template-columns:minmax(0,1fr) 64px 60px;font-size:16px;border-color:#345475;font-variant-numeric:tabular-nums}
 #rankResults .entry b{display:flex;align-items:center;gap:var(--space-8);min-width:0;overflow-wrap:anywhere}
 #rankResults .entry:last-child{padding-bottom:0}
 #rankResults strong{text-align:right;font-size:18px;white-space:nowrap}
 .estimate{position:relative;text-align:center;padding:var(--space-8) var(--space-4);background:#204775;color:white;font-size:18px;font-weight:800;border-radius:12px 12px 12px 2px}
 .estimate:before{content:'';position:absolute;bottom:0;left:-4px;border:4px solid transparent;border-bottom-color:#204775}
-.distance{height:6px;border-radius:8px;position:relative;background:#345475;color:#91c5ff;margin-inline:var(--space-8)}
-.closest .distance{color:var(--lime)}
-.distance:before,.distance:after{content:'';position:absolute;left:50%;border-radius:8px}
-.distance:before{width:var(--extent);height:100%;background:currentColor}
-.distance.lower:before{left:auto;right:50%}
-.distance:after{width:2px;height:16px;top:-5px;background:white;transform:translateX(-50%)}
+#rankLine{position:relative;margin:var(--space-16) var(--space-4) 0}
+.rankAxis{position:absolute;inset:56px 0 auto;height:4px;background:#56759c;border-radius:4px}
+.rankAxis:before,.rankAxis:after{position:absolute;bottom:8px;color:#b4cbe6;font-size:12px;font-weight:bold}
+.rankAxis:before{content:'1';left:0}
+.rankAxis:after{content:'1.000';right:0}
+.linePin{position:absolute;top:2px;color:var(--pin)}
+.linePin:before,.linePin:after{content:'';position:absolute;left:0;transform:translateX(-50%);background:currentColor}
+.linePin:before{top:0;width:2px;height:var(--stem);opacity:.65}
+.linePin:after{width:10px;height:10px;top:-5px;border-radius:50%;box-shadow:0 0 0 2px #0d294e}
+.linePin.target{z-index:1}
+.linePin.target:before{top:-26px;height:26px;width:3px;opacity:1}
+.linePin.target:after{top:-8px;width:16px;height:16px;background:#0d294e;border:3px solid currentColor;box-sizing:border-box}
+.pinLabel{position:absolute;z-index:2;max-width:100%;width:max-content;padding:var(--space-4) var(--space-8);border-radius:8px;background:#09203d;color:var(--pin);font-size:13px;font-weight:700;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pinLabel.target{bottom:32px;background:var(--lime);color:#082248}
 @media(max-width:600px){
   .revealed .rankSummary{align-items:flex-start;flex-direction:column;gap:var(--space-8)}
   .revealed #rankMessage{font-size:min(26vw,124px)}
   .revealed #rankPlayer .avatar{width:48px;height:48px}
-  #rankResults .entry{grid-template-columns:minmax(0,1.3fr) 56px minmax(0,1fr) 52px;font-size:14px}
+  #rankResults .entry{grid-template-columns:minmax(0,1fr) 56px 52px;font-size:14px}
   #rankResults strong,.estimate{font-size:16px}
-  .distance{margin-inline:var(--space-4)}
+
 }
-@media(max-width:420px){
-  #rankResults .entry{grid-template-columns:minmax(0,1fr) 56px}
-  #rankResults .distance{grid-column:1;margin-inline:0}
-  #rankResults strong{text-align:center}
-}
+
 #rankResults .closest,#rankRules a{color:var(--lime)}
 
 /* Verticale ruimte in formulieren, uitleg en spelkamers */
@@ -621,8 +628,9 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 <input id="rankNumber" type="number" min="1" max="1000" required inputmode="numeric" placeholder="1 – 1000" aria-label="Jouw schatting">
 <button class="play">Indienen</button>
 </form>
-<div id="rankCount"></div>
+<div id="rankCount" role="status"></div>
 <div id="rankGuesses"></div>
+<div id="rankLine" hidden aria-hidden="true"></div>
 <div id="rankResults"></div>
 <button id="nextRank" class="play" hidden>Volgende ronde</button>
 </section>
@@ -696,7 +704,7 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 <div id="rankRules" hidden>
 <h3>Eredivisie Top 1000</h3>
 <p>Iedere ronde kiest iemand een Eredivisiespeler. Is er nog geen plek bekend? Kies dan opnieuw.</p>
-<p>De anderen raden elk één keer een plek van 1 t/m 1.000. Alleen de getallen zijn zichtbaar tot iedereen heeft geraden. Daarna zie je per persoon het verschil met de echte plek. Wie het dichtstbij zit wint. Bij gelijke afstand deel je de winst.</p>
+<p>De anderen raden elk één keer een plek van 1 t/m 1.000. Je ziet wie al heeft ingediend. Pas als iedereen klaar is, verschijnen de antwoorden op de ranglijn. De gele markering is de echte plek. Wie het dichtstbij zit wint. Bij gelijke afstand deel je de winst.</p>
 <p>De spelleider start de volgende ronde. De volgende deelnemer kiest dan een voetballer.</p>
 <a href="https://top1000.vriendenloterijeredivisie.nl/nl/results" target="_blank" rel="noopener">Officiële ranglijst van de Eredivisie en ESPN</a>
 </div>
@@ -1308,6 +1316,51 @@ function updatePicker(next,previous){
   pickerNotice.hidden=!!next.canPickNext
 }
 nextRank.onclick=()=>send('start',{nextPicker:pickerSelect.value})
+const pinColors=['#78caff','#7de5b6','#ff9aa7','#d6aeff','#ffb77d','#72ebe9','#ee9bdd','#cee989']
+let lineObserver
+function showRankLine(player,answer,scores){
+  rankLine.hidden=false
+  const axis=document.createElement('div')
+  axis.className='rankAxis'
+  rankLine.append(axis)
+  const position=n=>(n-1)/999
+  const marks=[{name:player,guess:answer,color:'var(--lime)',target:true},...scores.slice().sort((a,b)=>a.guess-b.guess)]
+  for(const mark of marks){
+    const pin=document.createElement('span')
+    pin.className=mark.target?'linePin target':'linePin'
+    pin.style.left=position(mark.guess)*100+'%'
+    pin.style.setProperty('--pin',mark.color)
+    const label=document.createElement('span')
+    label.className=mark.target?'pinLabel target':'pinLabel'
+    label.style.setProperty('--pin',mark.color)
+    label.textContent=mark.name+' · '+mark.guess
+    axis.append(pin,label)
+    mark.pin=pin
+    mark.label=label
+  }
+  function layout(){
+    const width=axis.clientWidth
+    const ends=[]
+    for(const mark of marks){
+      const size=mark.label.offsetWidth
+      const x=Math.max(0,Math.min(width-size,position(mark.guess)*width-size/2))
+      mark.label.style.left=x+'px'
+      if(mark.target)continue
+      let lane=ends.findIndex(right=>right+8<=x)
+      if(lane===-1)lane=ends.length
+      ends[lane]=x+size
+      const offset=20+lane*32
+      mark.label.style.top=offset+'px'
+      mark.pin.style.setProperty('--stem',offset+'px')
+    }
+    rankLine.style.height=(76+ends.length*32)+'px'
+  }
+  layout()
+  if(typeof ResizeObserver!=='undefined'){
+    lineObserver=new ResizeObserver(layout)
+    lineObserver.observe(axis)
+  }
+}
 function renderRanking(next,previous){
   const {quiz:q,seat,active,names,host,playingCount}=next
   const picker=names[active-1]
@@ -1334,6 +1387,9 @@ function renderRanking(next,previous){
   nextRank.hidden=!host||!done
   rankRound.textContent='Ronde '+q.round
   rankResults.replaceChildren()
+  lineObserver?.disconnect()
+  rankLine.hidden=true
+  rankLine.replaceChildren()
   rankPlayer.replaceChildren()
   rankGuesses.replaceChildren()
   rankCount.textContent=''
@@ -1345,7 +1401,7 @@ function renderRanking(next,previous){
   }
   if(next.config.stopped){
     rankMessage.textContent='Ronde gestopt'
-    rankHint.textContent='De inzendingen blijven anoniem.'
+    rankHint.textContent='De antwoorden blijven verborgen.'
     return
   }
   if(choosing){
@@ -1356,19 +1412,29 @@ function renderRanking(next,previous){
   if(!done){
     rankMessage.textContent='Staat in de Top 1000!'
     rankHint.textContent=guessing?'Op welke plek staat deze speler?':q.submitted?'Je schatting is binnen.':mine?'Jij hebt gekozen. De anderen raden nu.':'De spelers vullen hun schatting in.'
-    rankCount.textContent=q.guesses.length+' van '+(playingCount-1)+' schattingen binnen'
-    for(const value of q.guesses){
+    if(!Array.isArray(q.voted)){
+      rankForm.hidden=true
+      rankHint.textContent='De spelleider moet eerst supabase.sql bijwerken om antwoorden verborgen te houden.'
+      return
+    }
+    if(q.submitted)rankNumber.value=''
+    rankCount.textContent=q.voted.length+' van '+(playingCount-1)+' ingediend'
+    for(let i=1;i<=playingCount;i++){
+      if(i===active)continue
+      const submitted=q.voted.includes(i)
       const chip=document.createElement('span')
-      chip.textContent=value
+      chip.className=submitted?'submitted':'pending'
+      chip.textContent=names[i-1]
+      chip.setAttribute('aria-label',chip.textContent+(submitted?' heeft ingediend':' is nog aan het raden'))
       rankGuesses.append(chip)
     }
     return
   }
-  const scores=next.moves.map(m=>({name:names[m.seat-1],guess:m.value,delta:m.value-q.answer})).sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta))
+  const scores=next.moves.map(m=>({name:names[m.seat-1],color:pinColors[m.seat-1],guess:m.value,delta:m.value-q.answer})).sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta))
   rankMessage.textContent=q.answer
   rankMessage.setAttribute('aria-label','Plek '+q.answer)
   rankHint.textContent=''
-  const scale=Math.max(100,...scores.map(s=>Math.abs(s.delta)))
+  showRankLine(rankName(player),q.answer,scores)
   for(const s of scores){
     const row=document.createElement('div')
     const winner=Math.abs(s.delta)===Math.abs(scores[0].delta)
@@ -1384,14 +1450,11 @@ function renderRanking(next,previous){
     guess.className='estimate'
     guess.textContent=s.guess
     guess.setAttribute('aria-label','Antwoord '+s.guess)
-    const meter=document.createElement('div')
-    meter.className='distance'+(s.delta<0?' lower':'')
-    meter.setAttribute('aria-hidden','true')
-    meter.style.setProperty('--extent',Math.abs(s.delta)/scale*48+'%')
+    guess.style.color=s.color
     const diff=document.createElement('strong')
     diff.textContent=s.delta===0?'Raak!':(s.delta<0?'−':'+')+Math.abs(s.delta)
     diff.title=s.delta===0?'Precies goed':Math.abs(s.delta)+' '+(Math.abs(s.delta)===1?'plek':'plekken')+' '+(s.delta<0?'onder':'boven')+' het juiste getal'
-    row.append(name,guess,meter,diff)
+    row.append(name,guess,diff)
     rankResults.append(row)
   }
 }

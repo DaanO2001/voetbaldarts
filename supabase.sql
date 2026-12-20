@@ -178,7 +178,7 @@ begin
  if ranking then
    public_quiz:=(r.quiz-'answer')||jsonb_build_object('found',r.quiz ? 'answer',
      'submitted',r.moves @> jsonb_build_array(jsonb_build_object('seat',array_position(r.members,u))),
-     'guesses',coalesce((select jsonb_agg(m->'value' order by (m->>'value')::int) from jsonb_array_elements(r.moves) m),'[]'));
+     'voted',coalesce((select jsonb_agg(m->'seat' order by (m->>'seat')::int) from jsonb_array_elements(r.moves) m),'[]'));
    if r.phase='done' then public_quiz:=public_quiz||jsonb_build_object('answer',r.quiz->'answer');
    else r.moves:='[]'; end if;
  end if;

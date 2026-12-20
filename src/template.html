@@ -67,8 +67,9 @@
 <input id="rankNumber" type="number" min="1" max="1000" required inputmode="numeric" placeholder="1 – 1000" aria-label="Jouw schatting">
 <button class="play">Indienen</button>
 </form>
-<div id="rankCount"></div>
+<div id="rankCount" role="status"></div>
 <div id="rankGuesses"></div>
+<div id="rankLine" hidden aria-hidden="true"></div>
 <div id="rankResults"></div>
 <button id="nextRank" class="play" hidden>Volgende ronde</button>
 </section>
@@ -142,7 +143,7 @@
 <div id="rankRules" hidden>
 <h3>Eredivisie Top 1000</h3>
 <p>Iedere ronde kiest iemand een Eredivisiespeler. Is er nog geen plek bekend? Kies dan opnieuw.</p>
-<p>De anderen raden elk één keer een plek van 1 t/m 1.000. Alleen de getallen zijn zichtbaar tot iedereen heeft geraden. Daarna zie je per persoon het verschil met de echte plek. Wie het dichtstbij zit wint. Bij gelijke afstand deel je de winst.</p>
+<p>De anderen raden elk één keer een plek van 1 t/m 1.000. Je ziet wie al heeft ingediend. Pas als iedereen klaar is, verschijnen de antwoorden op de ranglijn. De gele markering is de echte plek. Wie het dichtstbij zit wint. Bij gelijke afstand deel je de winst.</p>
 <p>De spelleider start de volgende ronde. De volgende deelnemer kiest dan een voetballer.</p>
 <a href="https://top1000.vriendenloterijeredivisie.nl/nl/results" target="_blank" rel="noopener">Officiële ranglijst van de Eredivisie en ESPN</a>
 </div>
