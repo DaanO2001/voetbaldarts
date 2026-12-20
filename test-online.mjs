@@ -49,6 +49,33 @@ await call(1,'pass')
 assert.equal((await call(2,'pass')).active,3)
 await call(3,'pick',{index:2})
 await call(1,'close')
+
+await call(1,'create',{name:'Host',goal:101,darts:true,scores:[96,5,20,4]})
+await call(2,'join',{name:'Sam'})
+await call(3,'join',{name:'Daan'})
+await call(1,'start')
+await call(1,'pass')
+await call(2,'pick',{index:2})
+await call(3,'pass')
+await call(1,'pass')
+await assert.rejects(call(2,'remove',{index:2}))
+await assert.rejects(call(1,'remove',{index:0}))
+const removed=await call(1,'remove',{index:1})
+assert.equal(removed.active,2)
+assert.deepEqual(removed.names,['Host','Daan'])
+assert.equal(removed.moves[1].former,'Sam')
+assert.equal(removed.moves[2].seat,2)
+await assert.rejects(call(2,'read'))
+await assert.rejects(call(3,'pick',{index:2}))
+await call(3,'pick',{index:0})
+await call(2,'join',{name:'Sam'})
+assert.equal((await call(1,'remove',{index:2})).playingCount,2)
+await call(1,'close')
+await call(1,'create',{goal:101,darts:true,scores:[96,5]})
+await call(2,'join',{name:'Sam'})
+await call(1,'start')
+assert.equal((await call(1,'remove',{index:0})).phase,'lobby')
+await call(1,'close')
 import {JSDOM} from 'jsdom'
 const html=readFileSync('index.html','utf8')
 function screen(id){
@@ -57,7 +84,7 @@ function screen(id){
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true}
  w.HTMLDialogElement.prototype.close=function(){this.open=false}
  const channel={on(){return this},subscribe(){return this},send(){}}
- w.mock={channel:()=>channel,auth:{getSession:()=>({data:{session:true}})},
+ w.mock={removeChannel(){},channel:()=>channel,auth:{getSession:()=>({data:{session:true}})},
    async rpc(_,args){
      assert.equal(args.pin,pin)
      return {data:await call(id,args.action,args.payload)}
@@ -86,6 +113,13 @@ await host.syncRoom();await b.syncRoom()
 assert(host.stand.textContent.includes('87'))
 assert(!b.pick.hidden&&a.pick.hidden&&host.who.textContent.includes('Daan'))
 assert(!b.playPanel.hidden&&a.playPanel.hidden&&a.forcePass.hidden)
+assert.equal(a.heading.textContent,'')
+assert.equal(host.roster.querySelectorAll('button').length,2)
+await host.requestRoom('remove',{index:0})
+await a.syncRoom();await b.syncRoom()
+assert(a.board.hidden&&a.lobby.open)
+assert(b.list.textContent.includes('Sam (vertrokken)'))
+assert(!b.pick.hidden)
 await host.requestRoom('stop')
 assert.equal(host.heading.textContent,'Ronde gestopt door de spelleider')
 assert(host.forcePass.hidden&&!host.playPanel.hidden)

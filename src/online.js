@@ -30,7 +30,15 @@ async function refresh(){
    if(!busy)say('')
  }catch(e){
    say(e.message)
-   if(/gesloten|zit niet/.test(e.message)){localStorage.removeItem(storageKey);leaveBtn.onclick=leave;leaveBtn.textContent='Terug'}
+   if(/gesloten|zit niet/.test(e.message)){
+     localStorage.removeItem(storageKey)
+     db.removeChannel(channel)
+     room=null
+     board.hidden=waiting.hidden=spectator.hidden=endRound.hidden=forcePass.hidden=true
+     roomTitle.textContent='Spelkamer verlaten'
+     lobby.open=true
+     leaveBtn.onclick=leave;leaveBtn.textContent='Terug'
+   }
  }finally{reading=false}
 }
 async function send(action,fields={},pin=room?.pin||''){
@@ -93,16 +101,19 @@ function renderRoom(next){
    next.names.forEach((name,i)=>{
      const row=document.createElement('div')
      row.className='entry';row.textContent=name+(i+1===seat?' · jij':'')+(phase!=='lobby'&&i>=count?' · volgende ronde':'')
-     if(host&&phase==='lobby'){
+     if(host&&i+1!==seat){
        const btn=document.createElement('button')
-       btn.textContent='Verwijder';btn.onclick=()=>send('remove',{index:i});row.append(btn)
+       btn.textContent='Verwijder'
+       btn.setAttribute('aria-label',name+' verwijderen')
+       btn.onclick=()=>{if(confirm(name+' uit de kamer verwijderen?'))send('remove',{index:i})}
+       row.append(btn)
      }
      roster.append(row)
    })
    beginBtn.hidden=!host||phase!=='lobby'
    beginBtn.disabled=!next.names.length
    beginBtn.textContent='Start spel · '+next.names.length+'/8'
-   if(phase==='lobby')return
+   if(phase==='lobby'){query.value='';return}
  }
  key=config.key;players=categories[key][1];limit=config.goal;darts=config.darts
  team=next.names.slice(0,count).map(name=>({name,points:darts?limit:0,status:'',before:null}))
@@ -110,6 +121,15 @@ function renderRoom(next){
  for(const m of next.moves){
    const t=team[m.seat-1]
    recent=null;lastOut=''
+   if(m.seat===null){
+     const former=m.former+' (vertrokken)'
+     if(m.action==='pick'){
+       const p=players[m.idx]
+       used.push(p)
+       log.unshift([former,p[0],p[1],m.bust])
+     }else if(m.action==='pass')log.unshift([former,'Gepast',null])
+     continue
+   }
    if(m.action==='hold'){t.status='Gestopt';continue}
    if(m.action==='pass'){log.unshift([t.name,'Gepast',null]);continue}
    const p=players[m.idx]
@@ -122,17 +142,18 @@ function renderRoom(next){
    log.unshift([t.name,p[0],p[1],m.bust])
  }
  turn=next.active-1;done=phase==='done'
+ const mine=seat===next.active
  draw()
  if(config.stopped){
    heading.textContent='Ronde gestopt door de spelleider'
    result.textContent='';result.className=''
  }
  hold.textContent='Score vastzetten'
- const mine=seat===next.active
  pick.hidden=done||!mine
  again.hidden=!done||!host
  if(previous?.phase==='done'&&!done){query.value='';clearOptions()}
  playPanel.hidden=!done&&!mine
+ if(playPanel.hidden)heading.textContent=''
  if(team.length===1&&done)who.textContent=team[0].name+' · eindscore'
  if(!done){
    who.textContent=mine?'Jij bent aan de beurt':team[turn].name+' is aan de beurt'
@@ -142,7 +163,7 @@ function renderRoom(next){
      tile.querySelector('b').textContent+=' (jij)'
    }
    if(mine&&query.value)query.oninput()
-   if(previous?.phase==='playing'&&previous.active!==next.active)animateTurn(team[previous.active-1])
+   if(previous?.phase==='playing'&&previous.active!==next.active&&previous.names.length===next.names.length)animateTurn(team[previous.active-1])
  }
 }
 hostBtn.onclick=()=>{

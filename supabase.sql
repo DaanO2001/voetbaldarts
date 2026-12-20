@@ -50,8 +50,36 @@ begin
  elsif (payload->>'rev')::int is distinct from r.rev then raise exception 'De beurt is al veranderd.';
  elsif host and action='close' then
    delete from voetbal.rooms where code=pin; return '{}';
- elsif host and action='remove' and r.phase='lobby' then
+ elsif host and action='remove' then
    i:=(payload->>'index')::int+1;
+   if i is null or i not between 1 and n or r.members[i]=u then
+     raise exception 'Kies een andere deelnemer.';
+   end if;
+   if i<=cardinality(r.remaining) then
+     -- Keep used footballers and history, but detach the removed seat.
+     select coalesce(jsonb_agg(case
+       when (m->>'seat')::int=i then m||jsonb_build_object('seat',null,'former',r.names[i])
+       when (m->>'seat')::int>i then m||jsonb_build_object('seat',(m->>'seat')::int-1)
+       else m end order by pos),'[]'::jsonb)
+       into r.moves from jsonb_array_elements(r.moves) with ordinality h(m,pos);
+     r.remaining:=r.remaining[1:i-1]||r.remaining[i+1:];
+     r.finished:=r.finished[1:i-1]||r.finished[i+1:];
+     n:=cardinality(r.remaining);
+     if r.active>i then r.active:=r.active-1; end if;
+     if r.active>n then r.active:=1; end if;
+     if n=0 then
+       r.phase:='lobby'; r.moves:='[]';
+     elsif not(false=any(r.finished)) then
+       r.phase:='done';
+     elsif r.phase='playing' then
+       while r.finished[r.active] loop r.active:=r.active%n+1; end loop;
+       if darts and not exists(
+         select from unnest(r.scores) with ordinality s(v,k)
+         where v>0 and v<=any(r.remaining)
+           and not (r.moves @> jsonb_build_array(jsonb_build_object('idx',k-1)))
+       ) then r.phase:='done'; end if;
+     end if;
+   end if;
    r.members:=array_remove(r.members,r.members[i]); r.names:=array_remove(r.names,r.names[i]);
  elsif host and action='stop' and r.phase='playing' then
    r.phase:='done'; r.config:=r.config||'{"stopped":true}'::jsonb;

@@ -429,3 +429,5 @@ summary::-webkit-details-marker{display:none}
 #history .points{background:none;color:#b7d7ff;font-size:16px;padding:2px;text-align:right}
 #history .entry:first-child .points{color:var(--lime)}
 #heading{font-size:clamp(18px,4vw,23px)}
+#playPanel:has(#pick[hidden]):has(#again[hidden]):has(#heading:empty){display:none}
+#roster .entry button{flex-shrink:0;min-height:44px;color:#ffcbcb;border-color:#784459;background:transparent}

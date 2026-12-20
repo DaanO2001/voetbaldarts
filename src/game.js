@@ -77,23 +77,55 @@ function showMissed(){
 function fitScore(){let len=String(score.textContent).length+.46*(String(target.textContent).length+1);numbers.style.fontSize='min('+Math.min(27,119/len)+'vw,'+Math.min(178,1080/len)+'px)';if(numbers.clientWidth){let width=numbers.clientWidth;if(numbers.scrollWidth>width)numbers.style.fontSize=Math.floor(parseFloat(getComputedStyle(numbers).fontSize)*width/numbers.scrollWidth*.97)+'px'}}
 
 
-function clearOptions(){throwBtn.disabled=!query.value.trim();options.onscroll=null;options.innerHTML='';hits=[];idx=-1;msg.textContent=''}
+function clearOptions(){visiblePortraits?.disconnect();throwBtn.disabled=!query.value.trim();options.onscroll=null;options.innerHTML='';hits=[];idx=-1;msg.textContent=''}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/æ/g,'ae').replace(/ø/g,'o').replace(/ĳ/g,'ij').replace(/rooij/g,'rooy').replace(/cruyff/g,'cruijff').replace(/[^a-z0-9]/g,'')
 const extraPhotos=/*DATA_portraits*/null
 const photos=new Map(snapshot.elements.map(x=>[norm(x.first_name+' '+x.second_name),x.code]))
+const portraitCache=new Map()
+async function lookupPortrait(name){
+  for(const lang of ['nl','en']){
+    try{
+      const title=encodeURIComponent(name.trim().replaceAll(' ','_'))
+      const res=await fetch('https://'+lang+'.wikipedia.org/api/rest_v1/page/summary/'+title,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(4500)})
+      if(!res.ok)continue
+      const data=await res.json()
+      if(!/voetbal|football|soccer/i.test(data.description||'')||!data.thumbnail)continue
+      const url=new URL(data.thumbnail.source)
+      if(url.protocol==='https:'&&['thumb.wikimedia.org','upload.wikimedia.org'].includes(url.hostname))
+        return {url:url.href,credit:data.title+' · Wikipedia / Wikimedia Commons'}
+    }catch{}
+  }
+}
+const visiblePortraits=typeof IntersectionObserver==='undefined'?null:new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+    if(isIntersecting){visiblePortraits.unobserve(target);target.loadPortrait()}
+  }
+})
 function portrait(name){
   const avatar=document.createElement('span')
   avatar.className='avatar'
   avatar.textContent=name.split(/ +/).slice(0,2).map(w=>w[0]).join('').toUpperCase()
   const code=key!=='custom'&&photos.get(norm(name))
   const photo=key!=='custom'&&Object.hasOwn(extraPhotos,norm(name))&&extraPhotos[norm(name)]
-  if(code||photo){
+  if(key!=='custom'){
     const img=document.createElement('img')
-    img.loading='lazy';img.alt='';img.referrerPolicy='no-referrer'
+    img.alt='';img.referrerPolicy='no-referrer'
+    img.onload=()=>avatar.append(img)
     const backup=photo&&'https://img.a.transfermarkt.technology/portrait/header/'+photo+'.jpg?lm=1'
-    img.onerror=()=>{if(backup&&img.src!==backup)img.src=backup;else img.remove()}
-    img.src=!code?backup:'https://resources.premierleague.com/premierleague25/photos/players/110x140/'+code+'.png'
-    avatar.append?.(img)
+    const sources=[]
+    if(code)sources.push('https://resources.premierleague.com/premierleague25/photos/players/110x140/'+code+'.png')
+    if(backup)sources.push(backup)
+    avatar.loadPortrait=async()=>{
+      if(!avatar.isConnected)return
+      if(sources.length){img.src=sources.shift();return}
+      img.onerror=null
+      if(!portraitCache.has(name))portraitCache.set(name,lookupPortrait(name))
+      const match=await portraitCache.get(name)
+      if(match&&avatar.isConnected){avatar.title=match.credit;img.src=match.url}
+    }
+    img.onerror=avatar.loadPortrait
+    if(visiblePortraits)visiblePortraits.observe(avatar)
+    else queueMicrotask(avatar.loadPortrait)
   }
   return avatar
 }
@@ -126,6 +158,6 @@ if(!multiPlay&&d<0)heading.textContent='Nog een keer proberen?'
 fitScore()
 pick.hidden=done;again.hidden=!done;hold.hidden=darts;hold.disabled=done||!log.some(x=>x[0]===t.name&&x[2]!==null);count.textContent=log.length
 query.placeholder='Zoek op voor- of achternaam'
-list.innerHTML=log.map(([a,n,v,bust],i)=>'<div class="entry"><span class="muted">'+(log.length-i)+'</span><b>'+(multiPlay?esc(a)+' · ':'')+esc(n)+'</b><strong class="points">'+(v===null?'—':bust?'No score ('+v+')':(darts?'−':'+')+v)+'</strong></div>').join('')||'<div id="empty" class="muted">Nog geen beurten gespeeld.</div>'
+list.innerHTML=log.map(([a,n,v,bust],i)=>'<div class="entry"><span class="muted">'+(log.length-i)+'</span><b>'+(multiPlay||a!==t.name?esc(a)+' · ':'')+esc(n)+'</b><strong class="points">'+(v===null?'—':bust?'No score ('+v+')':(darts?'−':'+')+v)+'</strong></div>').join('')||'<div id="empty" class="muted">Nog geen beurten gespeeld.</div>'
 category.textContent=(darts?'Darten '+limit+' · ':'')+categories[key][0];showMissed()
 }
