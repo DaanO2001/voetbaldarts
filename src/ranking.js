@@ -28,7 +28,17 @@ function updatePicker(next,previous){
   pickerNotice.hidden=!!next.canPickNext
 }
 nextRank.onclick=()=>send('start',{nextPicker:pickerSelect.value})
-const pinColors=['#78caff','#7de5b6','#ff9aa7','#d6aeff','#ffb77d','#72ebe9','#ee9bdd','#cee989']
+function rankScores(moves,names,answer){
+  const scores=moves.map(m=>({name:names[m.seat-1],guess:m.value,delta:m.value-answer}))
+    .sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta))
+  for(const s of scores){
+    const distance=Math.abs(s.delta)
+    s.result=distance===Math.abs(scores[0].delta)?'closest':
+      distance===Math.abs(scores.at(-1).delta)?'farthest':'middle'
+    s.color='var(--rank-'+s.result+')'
+  }
+  return scores
+}
 let lineObserver,zoomFrame
 function rankWindow(values){
   const low=Math.min(...values),high=Math.max(...values)
@@ -178,18 +188,18 @@ function renderRanking(next,previous){
     }
     return
   }
-  const scores=next.moves.map(m=>({name:names[m.seat-1],color:pinColors[m.seat-1],guess:m.value,delta:m.value-q.answer})).sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta))
+  const scores=rankScores(next.moves,names,q.answer)
   rankMessage.textContent=q.answer
   rankMessage.setAttribute('aria-label','Plek '+q.answer)
   rankHint.textContent=''
   showRankLine(rankName(player),q.answer,scores,previous?.phase!=='done')
   for(const s of scores){
     const row=document.createElement('div')
-    const winner=Math.abs(s.delta)===Math.abs(scores[0].delta)
-    row.className='entry'+(winner?' closest':'')
+    row.className='entry '+s.result
+    row.style.color=s.color
     const name=document.createElement('b')
     name.textContent=s.name
-    if(winner){
+    if(s.result==='closest'){
       const trophy=document.createElement('span')
       trophy.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Winnaar"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v5m-4 2h8"/></svg>'
       name.prepend(trophy)
@@ -198,7 +208,6 @@ function renderRanking(next,previous){
     guess.className='estimate'
     guess.textContent=s.guess
     guess.setAttribute('aria-label','Antwoord '+s.guess)
-    guess.style.color=s.color
     const diff=document.createElement('strong')
     diff.textContent=s.delta===0?'Raak!':(s.delta<0?'−':'+')+Math.abs(s.delta)
     diff.title=s.delta===0?'Precies goed':Math.abs(s.delta)+' '+(Math.abs(s.delta)===1?'plek':'plekken')+' '+(s.delta<0?'onder':'boven')+' het juiste getal'

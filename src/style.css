@@ -471,7 +471,7 @@ summary::-webkit-details-marker{display:none}
   #options .clubLine{letter-spacing:0;font-size:12px}
 }
 
-#rankPanel{background:#0d294e;overflow-wrap:anywhere}
+#rankPanel{--rank-closest:#82efb6;--rank-farthest:#ff999f;--rank-middle:#d0e6ff;background:#0d294e;overflow-wrap:anywhere}
 .rankLabel{display:flex;justify-content:space-between;font-size:14px;color:#c5dcff;font-weight:700}
 #rankMessage{font-size:clamp(25px,6vw,38px);letter-spacing:-.7px;line-height:1.12;margin:var(--space-16) 0;color:var(--lime)}
 #rankPlayer:not(:empty){display:flex;gap:var(--space-16);align-items:center;font-size:21px}
@@ -491,8 +491,8 @@ summary::-webkit-details-marker{display:none}
 #rankGuesses:not(:empty){margin-top:var(--space-8)}
 #rankGuesses span{display:inline-flex;align-items:center;gap:var(--space-8);padding:var(--space-8) var(--space-12);border-radius:12px;background:#082248;font-size:15px;font-weight:700;color:#b9cde5}
 #rankGuesses span:before{content:'';flex:none;width:16px;height:16px;border:2px solid #6c8bac;border-radius:50%}
-#rankGuesses .submitted{color:#92efc7;background:#0b4046}
-#rankGuesses .submitted:before{content:'\2713';color:#082248;background:#92efc7;border-color:#92efc7;text-align:center;line-height:16px}
+#rankGuesses .submitted{color:#deefff;background:#204775}
+#rankGuesses .submitted:before{content:'\2713';color:#082248;background:#a6d9ff;border-color:#a6d9ff;text-align:center;line-height:16px}
 #pickerSettings{margin-top:var(--space-16);text-align:left}
 #pickerSettings label{display:block;color:white;letter-spacing:0;font-size:15px}
 #pickerSettings select{margin:var(--space-8) 0 0}
@@ -532,7 +532,8 @@ summary::-webkit-details-marker{display:none}
 
 }
 
-#rankResults .closest,#rankRules a{color:var(--lime)}
+#rankResults .estimate{color:inherit}
+#rankRules a{color:var(--lime)}
 
 /* Verticale ruimte in formulieren, uitleg en spelkamers */
 dialog :is(label,input,select,textarea),#lobbyHost :is(label,input,small){display:block}

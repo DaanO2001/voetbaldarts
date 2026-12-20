@@ -100,7 +100,7 @@ function screen(id){
      return {data:await call(id,args.action,args.payload)}
    }}
  w.eval(w.document.querySelector('script').textContent.replace('if(typeof window','window.categories=categories; window.getPlayers=()=>players; if(typeof window')
-   .replace(/const db=OnlineLib.createClient[^\n]+/,'const db=window.mock;window.syncRoom=refresh;window.requestRoom=send;window.rankWindow=rankWindow')
+   .replace(/const db=OnlineLib.createClient[^\n]+/,'const db=window.mock;window.syncRoom=refresh;window.requestRoom=send;window.rankWindow=rankWindow;window.rankScores=rankScores')
    .replace('OnlineLib.QRCode.toCanvas(qr','console.debug.bind(null,qr'))
  return w
 }
@@ -271,6 +271,12 @@ assert.equal(axis.querySelector('.target').style.left,'50%')
 assert.equal(quizHost.rankMessage.textContent,'11')
 assert(quizHost.rankPanel.classList.contains('revealed'))
 assert.equal(quizHost.rankResults.querySelectorAll('.closest').length,2)
+assert.equal(quizHost.rankResults.querySelectorAll('.farthest').length,0)
+const resultsFor=values=>Array.from(quizHost.rankScores(values.map((value,i)=>({seat:i+1,value})),[],50),s=>s.result)
+assert.deepEqual(resultsFor([25]),['closest'])
+assert.deepEqual(resultsFor([80,49,45,20]),['closest','middle','farthest','farthest'])
+assert.deepEqual(resultsFor([12,50,53]),['closest','middle','farthest'])
+assert.equal(axis.querySelector('.linePin:not(.target)').style.getPropertyValue('--pin'),'var(--rank-closest)')
 assert.deepEqual([...quizHost.rankResults.querySelectorAll('strong')].map(e=>e.textContent),['−1','+1'])
 assert.equal(quizHost.rankResults.querySelector('.estimate').textContent,'10')
 assert.equal(quizHost.rankLine.querySelectorAll('.linePin').length,3)
