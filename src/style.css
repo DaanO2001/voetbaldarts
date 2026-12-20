@@ -561,3 +561,57 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
   dialog .row button,#rankForm .play{padding-inline:var(--space-12)}
   #choices #skipBtn,#choices #hold{padding-inline:var(--space-4)}
 }
+
+/* Kijkstand op een gedeeld scherm */
+.watching #roomTitle{color:var(--lime)}
+.watching #rankGuesses span{font-size:18px}
+@media(min-width:960px){
+  .watching :is(header,main){width:min(1200px,calc(100% - var(--space-32)))}
+  .watching #stand{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .watching #stand .person b,.watching #history .entry,.watching #rankResults .entry{font-size:20px}
+  .watching #stand .person strong{font-size:36px}
+  .watching #activeCard #who{font-size:40px}
+  .watching #activeCard #category,.watching #rankHint,.watching #rankCount{font-size:20px}
+  .watching #rankPanel.revealed{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:var(--space-32);align-items:center}
+  .watching .revealed .rankSummary{grid-column:1;flex-direction:column;align-items:flex-start;gap:var(--space-8)}
+  .watching .revealed #rankLine{grid-column:1}
+  .watching .revealed #rankResults{grid-column:2;grid-row:1/3;margin:0}
+  .watching .revealed #rankResults .entry:first-child{border-top:0}
+  .watching #lobby[open] #waiting{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-16);align-items:center}
+  .watching #waiting>*{grid-column:1}
+  .watching #waiting #roster{grid-column:2;grid-row:1/5;font-size:20px}
+  .watching #waiting #roster .entry{font-size:20px;padding:var(--space-16)}
+  .watching #qr{width:256px;image-rendering:pixelated}
+  .watching #roomCode,.watching #waiting p{margin:0}
+}
+
+@media(prefers-reduced-motion:no-preference){
+  @keyframes enterPanel{from{opacity:0;transform:translateY(8px) scale(.99)}}
+  @keyframes revealItem{from{opacity:0;transform:translateY(4px)}}
+  @keyframes confirmChoice{from{opacity:.55;transform:scale(.94)}65%{transform:scale(1.025)}}
+  button,summary,input,select{transition:background-color .16s,border-color .16s,color .16s,transform .14s}
+  button:not(:disabled):active,summary:active{transform:scale(.98)}
+  dialog[open],#navigation[open] #menuPanel,#lobby[open] #roomPanel{animation:enterPanel .2s ease-out}
+  #navigation[open] #menuPanel{transform-origin:top right}
+  #roomTitle:after{transition:transform .2s}
+  #options button:nth-child(-n+5),#msg:not(:empty),#spectator:not([hidden]){animation:revealItem .16s ease-out backwards}
+  #options button:nth-child(2){animation-delay:24ms}
+  #options button:nth-child(3){animation-delay:48ms}
+  #options button:nth-child(4){animation-delay:72ms}
+  #options button:nth-child(5){animation-delay:96ms}
+  #options .avatar,#options .clubCrest{transition:transform .18s ease-out}
+  #options button:is(:hover,.active) .avatar{transform:scale(1.06)}
+  #options button:is(:hover,.active) .clubCrest{transform:translateY(-2px)}
+  #throwBtn:enabled,#beginBtn:enabled,#result:not(:empty),#change:not(:empty){animation:confirmChoice .24s ease-out}
+  #score{display:inline-block}
+}
+@media(prefers-reduced-motion:reduce){
+  .track div,#menu svg{transition:none}
+}
+@media(min-width:960px){
+  .watching .revealed :is(#rankCount,#rankGuesses):empty{display:none}
+  .watching .revealed #rankLine{grid-row:2;align-self:start}
+  .watching .revealed #rankResults .entry{padding-block:var(--space-8)}
+  .watching .revealed #rankResults .entry:first-child{padding-top:0}
+  .watching .revealed #rankResults .entry:last-child{padding-bottom:0}
+}

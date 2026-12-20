@@ -74,3 +74,7 @@ De extra fotokoppelingen in `src/portraits.json` zijn op naam gekoppeld met de [
 Kies in **Spel hosten** de modus **Eredivisie Top 1000**. Minimaal twee spelers, inclusief de spelleider als die een naam heeft ingevuld. De kiezer wisselt per ronde. Alleen actieve deelnemers behalve de kiezer mogen een schatting indienen. Tot de onthulling geeft de database uitsluitend de nummers van de deelnemers die al hebben ingediend en de eigen inzendstatus terug. Deelnemers die later aansluiten spelen de volgende ronde mee.
 
 De [spelerslijst](https://top1000.vriendenloterijeredivisie.nl/nl/players) en [uitslag](https://top1000.vriendenloterijeredivisie.nl/nl/results) zijn een momentopname van 20 december 2026. De 8.009 spelers staan in src/eredivisie.json. De gepubliceerde posities 1.000 tot en met 11 staan als aflopende reeks officiële speler-ID's in supabase.sql. Voor de top 10 is na de bekendmaking een data-update nodig. Voer het bijgewerkte SQL-script eenmaal uit in Supabase om deze modus te activeren.
+
+### Meekijken op een gedeeld scherm
+
+Open op de laptop het menu, kies **Meekijken** en vul alleen de spelcode in. De kijkstand telt niet mee voor het maximum van acht deelnemers en blijft ook bij een nieuwe ronde actief. Via het menu kun je op ondersteunde browsers volledig scherm inschakelen. Iedereen met de spelcode kan het scorebord bekijken. Tijdens het raden blijven antwoorden verborgen. Voor deze functie moet de actuele versie van `supabase.sql` zijn uitgevoerd.

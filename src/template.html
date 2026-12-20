@@ -20,8 +20,10 @@
 <div id="onlineBar">
 <button id="hostBtn">Spel hosten</button>
 <button id="joinBtn">Deelnemen</button>
+<button id="watchBtn">Meekijken</button>
 </div>
 <button id="menu" onclick="setup()">Lokaal spel instellen</button>
+<button id="fullScreenBtn" hidden>Volledig scherm</button>
 <button id="rulesBtn" onclick="rules.showModal()">Spelregels</button>
 </div>
 </details>
@@ -127,14 +129,15 @@
 </div>
 </main>
 <dialog id="joinDialog">
-<h2>Deelnemen</h2>
+<h2 id="joinTitle">Deelnemen</h2>
+<p id="watchInfo" class="muted" hidden>Volg de kamer op dit scherm. Je kijkt alle rondes mee zonder een spelersplek in te nemen.</p>
 <form id="joinForm" style="display:block">
 <label for="roomPin">SPELCODE</label>
 <input id="roomPin" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 cijfers">
-<label for="nickname">JE NAAM</label>
+<label id="nicknameLabel" for="nickname">JE NAAM</label>
 <input id="nickname" required maxlength="18" autocomplete="given-name">
 <p id="joinError" role="alert"></p>
-<div class="row"><button type="button" onclick="joinDialog.close()">Annuleren</button><button class="play">Meedoen</button></div>
+<div class="row"><button type="button" onclick="joinDialog.close()">Annuleren</button><button id="joinSubmit" class="play">Meedoen</button></div>
 </form>
 </dialog>
 

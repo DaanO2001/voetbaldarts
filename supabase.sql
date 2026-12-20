@@ -31,7 +31,7 @@ begin
    end loop;
    insert into voetbal.rooms(code,owner_id,config,scores)
    values(pin,u,payload-'scores'-'name'-'stopped',array(select jsonb_array_elements_text(payload->'scores')::int)) returning * into r;
- elsif action='read' then
+ elsif action in ('read','watch') then
    select * into r from voetbal.rooms where code=pin and expires>now();
  else
    select * into r from voetbal.rooms where code=pin and expires>now() for update;
@@ -43,7 +43,9 @@ begin
  darts:=(r.config->>'darts')::boolean;
  ranking:=coalesce(r.config->>'key'='top1000',false);
  n:=cardinality(r.names);
- if (action='join' and seat is null and not host) or (action='create' and coalesce(payload->>'name','')<>'') then
+ if action='watch' then
+   host:=false; seat:=null;
+ elsif (action='join' and seat is null and not host) or (action='create' and coalesce(payload->>'name','')<>'') then
    nickname:=trim(payload->>'name');
    if n>=8 then raise exception 'De kamer zit vol (8 spelers).'; end if;
    if coalesce(length(nickname),0) not between 1 and 18 or exists(select from unnest(r.names) x where lower(x)=lower(nickname)) then raise exception 'Kies een andere naam.'; end if;
@@ -170,19 +172,19 @@ begin
      loop r.active:=r.active%n+1; exit when not r.finished[r.active]; end loop;
    end if;
  else raise exception 'Deze actie is nu niet toegestaan.'; end if;
- if action<>'read' then
+ if action not in ('read','watch') then
    r.rev:=r.rev+1;
    update voetbal.rooms set quiz=r.quiz,config=r.config,members=r.members,names=r.names,remaining=r.remaining,finished=r.finished,
      moves=r.moves,phase=r.phase,active=r.active,rev=r.rev where code=pin;
  end if;
  if ranking then
    public_quiz:=(r.quiz-'answer')||jsonb_build_object('found',r.quiz ? 'answer',
-     'submitted',r.moves @> jsonb_build_array(jsonb_build_object('seat',array_position(r.members,u))),
+     'submitted',action<>'watch' and r.moves @> jsonb_build_array(jsonb_build_object('seat',array_position(r.members,u))),
      'voted',coalesce((select jsonb_agg(m->'seat' order by (m->>'seat')::int) from jsonb_array_elements(r.moves) m),'[]'));
    if r.phase='done' then public_quiz:=public_quiz||jsonb_build_object('answer',r.quiz->'answer');
    else r.moves:='[]'; end if;
  end if;
- return jsonb_build_object('canPickNext',true,'canEditHost',true,'quiz',public_quiz,'pin',pin,'host',host,'seat',array_position(r.members,u),'names',r.names,'config',r.config,
+ return jsonb_build_object('watching',action='watch','canPickNext',true,'canEditHost',true,'quiz',public_quiz,'pin',pin,'host',host,'seat',case when action<>'watch' then array_position(r.members,u) end,'names',r.names,'config',r.config,
    'playingCount',cardinality(r.remaining),'moves',r.moves,'phase',r.phase,'active',r.active,'rev',r.rev);
 end $$;
 revoke execute on function public.voetbal(text,text,jsonb) from public,anon;

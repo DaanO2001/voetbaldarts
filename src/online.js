@@ -25,7 +25,7 @@ async function refresh(){
  if(!room||busy||reading)return
  reading=true
  try{
-   const next=await rpc('read',room.pin,{})
+   const next=await rpc(room.watching?'watch':'read',room.pin,{})
    if(!busy&&next.rev>room.rev)renderRoom(next)
    if(!busy)say('')
  }catch(e){
@@ -34,7 +34,7 @@ async function refresh(){
      localStorage.removeItem(storageKey)
      db.removeChannel(channel)
      room=null
-     board.hidden=waiting.hidden=spectator.hidden=endRound.hidden=forcePass.hidden=pickerSettings.hidden=true
+     board.hidden=waiting.hidden=spectator.hidden=endRound.hidden=forcePass.hidden=pickerSettings.hidden=fullScreenBtn.hidden=true
      roomTitle.textContent='Spelkamer verlaten'
      lobby.open=true
      leaveBtn.onclick=leave;leaveBtn.textContent='Terug'
@@ -61,16 +61,16 @@ async function send(action,fields={},pin=room?.pin||''){
      channel=db.channel('voetbal-'+next.pin)
        .on('broadcast',{event:'sync'},refresh).subscribe(status=>{if(status==='SUBSCRIBED')refresh()})
    }
-   if(action!=='read')channel.send({type:'broadcast',event:'sync',payload:{}})
+   if(!['watch','read'].includes(action))channel.send({type:'broadcast',event:'sync',payload:{}})
    if(['pick','pass','hold','stop','start','choose'].includes(action))query.value=''
    renderRoom(next)
-   localStorage.setItem(storageKey,next.pin)
+   localStorage.setItem(storageKey,(next.watching?'watch:':'')+next.pin)
    settings.close();joinDialog.close();say('')
  }catch(e){
    if(settings.open)hostError.textContent=e.message
    else if(joinDialog.open)joinError.textContent=e.message
    else say(e.message)
-   if(action==='read'&&/gesloten|zit niet/.test(e.message))localStorage.removeItem(storageKey)
+   if(['read','watch'].includes(action)&&!joinDialog.open&&/gesloten|zit niet/.test(e.message))localStorage.removeItem(storageKey)
    if(room)setTimeout(refresh,1200)
  }finally{busy=false}
 }
@@ -83,6 +83,8 @@ function renderRoom(next){
  rankRules.hidden=!ranking
  if(!Object.hasOwn(categories,config.key))throw Error('Onbekende spelcategorie.')
  room=next
+ document.body.classList.toggle('watching',!!next.watching)
+ fullScreenBtn.hidden=!next.watching||!document.fullscreenEnabled
  pending++
  onlineBar.hidden=menu.hidden=true
  lobby.hidden=false
@@ -94,15 +96,15 @@ function renderRoom(next){
  pickerSettings.hidden=!ranking||!host||phase==='lobby'
  if(!pickerSettings.hidden)updatePicker(next,previous)
  waiting.hidden=false
- roomTitle.textContent=(host?'Spelleider':next.names[seat-1])+' · Spelkamer'
+ roomTitle.textContent=next.watching?'Kijkstand · '+pin:(host?'Spelleider':next.names[seat-1])+' · Spelkamer'
  leaveBtn.textContent=host?'Kamer sluiten':'Verlaten'
  forcePass.hidden=ranking||!host||phase!=='playing'||seat===next.active
  {
    roomInfo.textContent=ranking?'Eredivisie Top 1000 · Minimaal 2 spelers':categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
    roomCode.textContent=pin.slice(0,3)+' '+pin.slice(3)
-   qr.hidden=!host
-   invite.textContent=next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe kamerfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':host?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Wacht tot de spelleider start.'
-   if(host&&!previous)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{width:210,margin:2})
+   qr.hidden=!host&&!next.watching
+   invite.textContent=next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe kamerfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':!qr.hidden?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Wacht tot de spelleider start.'
+   if(!qr.hidden&&!previous)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{width:210,margin:2})
    roster.replaceChildren()
    next.names.forEach((name,i)=>{
      const row=document.createElement('div')
@@ -117,6 +119,7 @@ function renderRoom(next){
        row.append(btn)
      }
      roster.append(row)
+     if(!previous?.names.includes(name))microEnter(row)
    })
    lobbyHost.hidden=beginBtn.hidden=!host||phase!=='lobby'
    if(!lobbyHost.hidden){
@@ -174,8 +177,10 @@ function renderRoom(next){
      tile.querySelector('b').textContent+=' (jij)'
    }
    if(mine&&query.value)query.oninput()
-   if(previous?.phase==='playing'&&previous.active!==next.active&&previous.names.length===next.names.length)animateTurn(team[previous.active-1])
  }
+ if(previous?.phase==='playing'&&next.moves.length>previous.moves.length&&previous.names.length===next.names.length){
+   animateTurn(team[previous.active-1])
+ }else if(previous?.phase!==phase)microEnter(board)
 }
 hostBtn.onclick=()=>{
  rankOption.hidden=false
@@ -199,8 +204,29 @@ start.onsubmit=e=>{
  if(!mode.value||mode.value==='custom')return
  send('create',{name:hostName.value.trim(),key:mode.value,goal:+variant.value||+goal.value,darts:!!+variant.value,scores:categories[mode.value][1].map(p=>p[1])})
 }
-joinBtn.onclick=()=>{joinError.textContent='';joinDialog.showModal()}
-joinForm.onsubmit=e=>{e.preventDefault();send('join',{name:nickname.value.trim()},roomPin.value)}
+function openJoin(watch){
+ nickname.disabled=nickname.hidden=nicknameLabel.hidden=watch
+ watchInfo.hidden=!watch
+ joinTitle.textContent=watch?'Meekijken':'Deelnemen'
+ joinSubmit.textContent=watch?'Meekijken':'Meedoen'
+ joinError.textContent=''
+ joinDialog.showModal()
+}
+joinBtn.onclick=()=>openJoin(false)
+watchBtn.onclick=()=>openJoin(true)
+joinForm.onsubmit=e=>{
+ e.preventDefault()
+ return nickname.disabled?send('watch',{},roomPin.value):send('join',{name:nickname.value.trim()},roomPin.value)
+}
+fullScreenBtn.onclick=async()=>{
+ try{
+   if(document.fullscreenElement)await document.exitFullscreen()
+   else await document.documentElement.requestFullscreen()
+ }catch{say('Volledig scherm is niet beschikbaar in deze browser.')}
+}
+document.addEventListener('fullscreenchange',()=>{
+ fullScreenBtn.textContent=document.fullscreenElement?'Volledig scherm verlaten':'Volledig scherm'
+})
 function updateLobbyStart(){
  const name=lobbyName.value.trim()
  const others=room.names.filter((_,i)=>i+1!==room.seat)
@@ -240,4 +266,5 @@ setInterval(()=>{if(!document.hidden)refresh()},5000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 const savedPin=localStorage.getItem(storageKey)
 if(invitePin&&invitePin!==savedPin){roomPin.value=invitePin;joinBtn.click()}
+else if(savedPin?.startsWith('watch:'))send('watch',{},savedPin.slice(6))
 else if(savedPin)send('read',{},savedPin)

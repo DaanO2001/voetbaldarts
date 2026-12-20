@@ -34,7 +34,17 @@ function resetGame(){recent=null;team.forEach(t=>{t.before=null;t.points=darts?l
 let lastOut=""
 function passTurn(){if(done)return;let t=team[turn];recent=null;log.unshift([t.name,'Gepast',null]);lastOut='';pending++;do{turn=(turn+1)%team.length}while(team[turn].status);query.value='';query.blur();draw();animateTurn(t)}
 function remaining(t){return darts?t.points:limit-t.points}
+function microEnter(el,delay=0,pop=false){
+  if(!el?.animate||el.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  const frames=pop
+    ?[{transform:'scale(.94)',opacity:.5},{transform:'scale(1.035)',offset:.65},{transform:'scale(1)',opacity:1}]
+    :[{transform:'translateY(8px)',opacity:0},{transform:'translateY(0)',opacity:1}]
+  el.animate(frames,{duration:pop?320:220,delay,fill:'backwards',easing:'cubic-bezier(.2,.7,.25,1)'})
+}
 function animateTurn(previous){
+  microEnter(list.firstElementChild)
+  if(done||team[turn]===previous)microEnter(score,0,true)
+  if(done){microEnter(heading,80);microEnter(missed,140)}
   if(done||team[turn]===previous||!activeCard.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return
   activeCard.animate([{transform:'translateY(12px)',opacity:.78},{transform:'none',opacity:1}],{duration:280,easing:'ease-out'})
   stand.querySelector('.tone'+team.indexOf(previous))?.animate([{transform:'translateY(-12px)'},{transform:'none'}],{duration:280,easing:'ease-out'})

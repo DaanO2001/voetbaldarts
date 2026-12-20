@@ -567,6 +567,60 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
   dialog .row button,#rankForm .play{padding-inline:var(--space-12)}
   #choices #skipBtn,#choices #hold{padding-inline:var(--space-4)}
 }
+
+/* Kijkstand op een gedeeld scherm */
+.watching #roomTitle{color:var(--lime)}
+.watching #rankGuesses span{font-size:18px}
+@media(min-width:960px){
+  .watching :is(header,main){width:min(1200px,calc(100% - var(--space-32)))}
+  .watching #stand{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .watching #stand .person b,.watching #history .entry,.watching #rankResults .entry{font-size:20px}
+  .watching #stand .person strong{font-size:36px}
+  .watching #activeCard #who{font-size:40px}
+  .watching #activeCard #category,.watching #rankHint,.watching #rankCount{font-size:20px}
+  .watching #rankPanel.revealed{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:var(--space-32);align-items:center}
+  .watching .revealed .rankSummary{grid-column:1;flex-direction:column;align-items:flex-start;gap:var(--space-8)}
+  .watching .revealed #rankLine{grid-column:1}
+  .watching .revealed #rankResults{grid-column:2;grid-row:1/3;margin:0}
+  .watching .revealed #rankResults .entry:first-child{border-top:0}
+  .watching #lobby[open] #waiting{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-16);align-items:center}
+  .watching #waiting>*{grid-column:1}
+  .watching #waiting #roster{grid-column:2;grid-row:1/5;font-size:20px}
+  .watching #waiting #roster .entry{font-size:20px;padding:var(--space-16)}
+  .watching #qr{width:256px;image-rendering:pixelated}
+  .watching #roomCode,.watching #waiting p{margin:0}
+}
+
+@media(prefers-reduced-motion:no-preference){
+  @keyframes enterPanel{from{opacity:0;transform:translateY(8px) scale(.99)}}
+  @keyframes revealItem{from{opacity:0;transform:translateY(4px)}}
+  @keyframes confirmChoice{from{opacity:.55;transform:scale(.94)}65%{transform:scale(1.025)}}
+  button,summary,input,select{transition:background-color .16s,border-color .16s,color .16s,transform .14s}
+  button:not(:disabled):active,summary:active{transform:scale(.98)}
+  dialog[open],#navigation[open] #menuPanel,#lobby[open] #roomPanel{animation:enterPanel .2s ease-out}
+  #navigation[open] #menuPanel{transform-origin:top right}
+  #roomTitle:after{transition:transform .2s}
+  #options button:nth-child(-n+5),#msg:not(:empty),#spectator:not([hidden]){animation:revealItem .16s ease-out backwards}
+  #options button:nth-child(2){animation-delay:24ms}
+  #options button:nth-child(3){animation-delay:48ms}
+  #options button:nth-child(4){animation-delay:72ms}
+  #options button:nth-child(5){animation-delay:96ms}
+  #options .avatar,#options .clubCrest{transition:transform .18s ease-out}
+  #options button:is(:hover,.active) .avatar{transform:scale(1.06)}
+  #options button:is(:hover,.active) .clubCrest{transform:translateY(-2px)}
+  #throwBtn:enabled,#beginBtn:enabled,#result:not(:empty),#change:not(:empty){animation:confirmChoice .24s ease-out}
+  #score{display:inline-block}
+}
+@media(prefers-reduced-motion:reduce){
+  .track div,#menu svg{transition:none}
+}
+@media(min-width:960px){
+  .watching .revealed :is(#rankCount,#rankGuesses):empty{display:none}
+  .watching .revealed #rankLine{grid-row:2;align-self:start}
+  .watching .revealed #rankResults .entry{padding-block:var(--space-8)}
+  .watching .revealed #rankResults .entry:first-child{padding-top:0}
+  .watching .revealed #rankResults .entry:last-child{padding-bottom:0}
+}
 </style>
 <header>
 <b>
@@ -582,8 +636,10 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 <div id="onlineBar">
 <button id="hostBtn">Spel hosten</button>
 <button id="joinBtn">Deelnemen</button>
+<button id="watchBtn">Meekijken</button>
 </div>
 <button id="menu" onclick="setup()">Lokaal spel instellen</button>
+<button id="fullScreenBtn" hidden>Volledig scherm</button>
 <button id="rulesBtn" onclick="rules.showModal()">Spelregels</button>
 </div>
 </details>
@@ -689,14 +745,15 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 </div>
 </main>
 <dialog id="joinDialog">
-<h2>Deelnemen</h2>
+<h2 id="joinTitle">Deelnemen</h2>
+<p id="watchInfo" class="muted" hidden>Volg de kamer op dit scherm. Je kijkt alle rondes mee zonder een spelersplek in te nemen.</p>
 <form id="joinForm" style="display:block">
 <label for="roomPin">SPELCODE</label>
 <input id="roomPin" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 cijfers">
-<label for="nickname">JE NAAM</label>
+<label id="nicknameLabel" for="nickname">JE NAAM</label>
 <input id="nickname" required maxlength="18" autocomplete="given-name">
 <p id="joinError" role="alert"></p>
-<div class="row"><button type="button" onclick="joinDialog.close()">Annuleren</button><button class="play">Meedoen</button></div>
+<div class="row"><button type="button" onclick="joinDialog.close()">Annuleren</button><button id="joinSubmit" class="play">Meedoen</button></div>
 </form>
 </dialog>
 
@@ -842,7 +899,17 @@ function resetGame(){recent=null;team.forEach(t=>{t.before=null;t.points=darts?l
 let lastOut=""
 function passTurn(){if(done)return;let t=team[turn];recent=null;log.unshift([t.name,'Gepast',null]);lastOut='';pending++;do{turn=(turn+1)%team.length}while(team[turn].status);query.value='';query.blur();draw();animateTurn(t)}
 function remaining(t){return darts?t.points:limit-t.points}
+function microEnter(el,delay=0,pop=false){
+  if(!el?.animate||el.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  const frames=pop
+    ?[{transform:'scale(.94)',opacity:.5},{transform:'scale(1.035)',offset:.65},{transform:'scale(1)',opacity:1}]
+    :[{transform:'translateY(8px)',opacity:0},{transform:'translateY(0)',opacity:1}]
+  el.animate(frames,{duration:pop?320:220,delay,fill:'backwards',easing:'cubic-bezier(.2,.7,.25,1)'})
+}
 function animateTurn(previous){
+  microEnter(list.firstElementChild)
+  if(done||team[turn]===previous)microEnter(score,0,true)
+  if(done){microEnter(heading,80);microEnter(missed,140)}
   if(done||team[turn]===previous||!activeCard.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return
   activeCard.animate([{transform:'translateY(12px)',opacity:.78},{transform:'none',opacity:1}],{duration:280,easing:'ease-out'})
   stand.querySelector('.tone'+team.indexOf(previous))?.animate([{transform:'translateY(-12px)'},{transform:'none'}],{duration:280,easing:'ease-out'})
@@ -1423,6 +1490,12 @@ function renderRanking(next,previous){
   rankPlayer.replaceChildren()
   rankGuesses.replaceChildren()
   rankCount.textContent=''
+  const newRound=previous?.quiz?.round!==q.round
+  if(newRound||previous?.phase!==next.phase||previous?.quiz?.chosen!==q.chosen){
+    microEnter(rankMessage,0,done)
+    if(player)microEnter(rankPlayer,40)
+    if(guessing)microEnter(rankForm,100)
+  }
   if(player){
     const text=document.createElement('b')
     text.textContent=rankName(player)
@@ -1457,6 +1530,7 @@ function renderRanking(next,previous){
       chip.textContent=names[i-1]
       chip.setAttribute('aria-label',chip.textContent+(submitted?' heeft ingediend':' is nog aan het raden'))
       rankGuesses.append(chip)
+      if(submitted&&!previous?.quiz?.voted?.includes(i))microEnter(chip,0,true)
     }
     return
   }
@@ -1486,6 +1560,7 @@ function renderRanking(next,previous){
     diff.title=s.delta===0?'Precies goed':Math.abs(s.delta)+' '+(Math.abs(s.delta)===1?'plek':'plekken')+' '+(s.delta<0?'onder':'boven')+' het juiste getal'
     row.append(name,guess,diff)
     rankResults.append(row)
+    if(previous?.phase!=='done')microEnter(row,160+rankResults.children.length*44)
   }
 }
 const db=OnlineLib.createClient('https://uamknjzazogmdubodrqw.supabase.co','sb_publishable_d6Nfeva4ZCbbXdtIaOb-UQ_P2z2uHg6',{auth:{detectSessionInUrl:false}})
@@ -1515,7 +1590,7 @@ async function refresh(){
  if(!room||busy||reading)return
  reading=true
  try{
-   const next=await rpc('read',room.pin,{})
+   const next=await rpc(room.watching?'watch':'read',room.pin,{})
    if(!busy&&next.rev>room.rev)renderRoom(next)
    if(!busy)say('')
  }catch(e){
@@ -1524,7 +1599,7 @@ async function refresh(){
      localStorage.removeItem(storageKey)
      db.removeChannel(channel)
      room=null
-     board.hidden=waiting.hidden=spectator.hidden=endRound.hidden=forcePass.hidden=pickerSettings.hidden=true
+     board.hidden=waiting.hidden=spectator.hidden=endRound.hidden=forcePass.hidden=pickerSettings.hidden=fullScreenBtn.hidden=true
      roomTitle.textContent='Spelkamer verlaten'
      lobby.open=true
      leaveBtn.onclick=leave;leaveBtn.textContent='Terug'
@@ -1551,16 +1626,16 @@ async function send(action,fields={},pin=room?.pin||''){
      channel=db.channel('voetbal-'+next.pin)
        .on('broadcast',{event:'sync'},refresh).subscribe(status=>{if(status==='SUBSCRIBED')refresh()})
    }
-   if(action!=='read')channel.send({type:'broadcast',event:'sync',payload:{}})
+   if(!['watch','read'].includes(action))channel.send({type:'broadcast',event:'sync',payload:{}})
    if(['pick','pass','hold','stop','start','choose'].includes(action))query.value=''
    renderRoom(next)
-   localStorage.setItem(storageKey,next.pin)
+   localStorage.setItem(storageKey,(next.watching?'watch:':'')+next.pin)
    settings.close();joinDialog.close();say('')
  }catch(e){
    if(settings.open)hostError.textContent=e.message
    else if(joinDialog.open)joinError.textContent=e.message
    else say(e.message)
-   if(action==='read'&&/gesloten|zit niet/.test(e.message))localStorage.removeItem(storageKey)
+   if(['read','watch'].includes(action)&&!joinDialog.open&&/gesloten|zit niet/.test(e.message))localStorage.removeItem(storageKey)
    if(room)setTimeout(refresh,1200)
  }finally{busy=false}
 }
@@ -1573,6 +1648,8 @@ function renderRoom(next){
  rankRules.hidden=!ranking
  if(!Object.hasOwn(categories,config.key))throw Error('Onbekende spelcategorie.')
  room=next
+ document.body.classList.toggle('watching',!!next.watching)
+ fullScreenBtn.hidden=!next.watching||!document.fullscreenEnabled
  pending++
  onlineBar.hidden=menu.hidden=true
  lobby.hidden=false
@@ -1584,15 +1661,15 @@ function renderRoom(next){
  pickerSettings.hidden=!ranking||!host||phase==='lobby'
  if(!pickerSettings.hidden)updatePicker(next,previous)
  waiting.hidden=false
- roomTitle.textContent=(host?'Spelleider':next.names[seat-1])+' · Spelkamer'
+ roomTitle.textContent=next.watching?'Kijkstand · '+pin:(host?'Spelleider':next.names[seat-1])+' · Spelkamer'
  leaveBtn.textContent=host?'Kamer sluiten':'Verlaten'
  forcePass.hidden=ranking||!host||phase!=='playing'||seat===next.active
  {
    roomInfo.textContent=ranking?'Eredivisie Top 1000 · Minimaal 2 spelers':categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
    roomCode.textContent=pin.slice(0,3)+' '+pin.slice(3)
-   qr.hidden=!host
-   invite.textContent=next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe kamerfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':host?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Wacht tot de spelleider start.'
-   if(host&&!previous)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{width:210,margin:2})
+   qr.hidden=!host&&!next.watching
+   invite.textContent=next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe kamerfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':!qr.hidden?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Wacht tot de spelleider start.'
+   if(!qr.hidden&&!previous)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{width:210,margin:2})
    roster.replaceChildren()
    next.names.forEach((name,i)=>{
      const row=document.createElement('div')
@@ -1607,6 +1684,7 @@ function renderRoom(next){
        row.append(btn)
      }
      roster.append(row)
+     if(!previous?.names.includes(name))microEnter(row)
    })
    lobbyHost.hidden=beginBtn.hidden=!host||phase!=='lobby'
    if(!lobbyHost.hidden){
@@ -1664,8 +1742,10 @@ function renderRoom(next){
      tile.querySelector('b').textContent+=' (jij)'
    }
    if(mine&&query.value)query.oninput()
-   if(previous?.phase==='playing'&&previous.active!==next.active&&previous.names.length===next.names.length)animateTurn(team[previous.active-1])
  }
+ if(previous?.phase==='playing'&&next.moves.length>previous.moves.length&&previous.names.length===next.names.length){
+   animateTurn(team[previous.active-1])
+ }else if(previous?.phase!==phase)microEnter(board)
 }
 hostBtn.onclick=()=>{
  rankOption.hidden=false
@@ -1689,8 +1769,29 @@ start.onsubmit=e=>{
  if(!mode.value||mode.value==='custom')return
  send('create',{name:hostName.value.trim(),key:mode.value,goal:+variant.value||+goal.value,darts:!!+variant.value,scores:categories[mode.value][1].map(p=>p[1])})
 }
-joinBtn.onclick=()=>{joinError.textContent='';joinDialog.showModal()}
-joinForm.onsubmit=e=>{e.preventDefault();send('join',{name:nickname.value.trim()},roomPin.value)}
+function openJoin(watch){
+ nickname.disabled=nickname.hidden=nicknameLabel.hidden=watch
+ watchInfo.hidden=!watch
+ joinTitle.textContent=watch?'Meekijken':'Deelnemen'
+ joinSubmit.textContent=watch?'Meekijken':'Meedoen'
+ joinError.textContent=''
+ joinDialog.showModal()
+}
+joinBtn.onclick=()=>openJoin(false)
+watchBtn.onclick=()=>openJoin(true)
+joinForm.onsubmit=e=>{
+ e.preventDefault()
+ return nickname.disabled?send('watch',{},roomPin.value):send('join',{name:nickname.value.trim()},roomPin.value)
+}
+fullScreenBtn.onclick=async()=>{
+ try{
+   if(document.fullscreenElement)await document.exitFullscreen()
+   else await document.documentElement.requestFullscreen()
+ }catch{say('Volledig scherm is niet beschikbaar in deze browser.')}
+}
+document.addEventListener('fullscreenchange',()=>{
+ fullScreenBtn.textContent=document.fullscreenElement?'Volledig scherm verlaten':'Volledig scherm'
+})
 function updateLobbyStart(){
  const name=lobbyName.value.trim()
  const others=room.names.filter((_,i)=>i+1!==room.seat)
@@ -1730,6 +1831,7 @@ setInterval(()=>{if(!document.hidden)refresh()},5000)
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
 const savedPin=localStorage.getItem(storageKey)
 if(invitePin&&invitePin!==savedPin){roomPin.value=invitePin;joinBtn.click()}
+else if(savedPin?.startsWith('watch:'))send('watch',{},savedPin.slice(6))
 else if(savedPin)send('read',{},savedPin)
 }</script>
 </html>

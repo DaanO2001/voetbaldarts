@@ -134,6 +134,12 @@ function renderRanking(next,previous){
   rankPlayer.replaceChildren()
   rankGuesses.replaceChildren()
   rankCount.textContent=''
+  const newRound=previous?.quiz?.round!==q.round
+  if(newRound||previous?.phase!==next.phase||previous?.quiz?.chosen!==q.chosen){
+    microEnter(rankMessage,0,done)
+    if(player)microEnter(rankPlayer,40)
+    if(guessing)microEnter(rankForm,100)
+  }
   if(player){
     const text=document.createElement('b')
     text.textContent=rankName(player)
@@ -168,6 +174,7 @@ function renderRanking(next,previous){
       chip.textContent=names[i-1]
       chip.setAttribute('aria-label',chip.textContent+(submitted?' heeft ingediend':' is nog aan het raden'))
       rankGuesses.append(chip)
+      if(submitted&&!previous?.quiz?.voted?.includes(i))microEnter(chip,0,true)
     }
     return
   }
@@ -197,5 +204,6 @@ function renderRanking(next,previous){
     diff.title=s.delta===0?'Precies goed':Math.abs(s.delta)+' '+(Math.abs(s.delta)===1?'plek':'plekken')+' '+(s.delta<0?'onder':'boven')+' het juiste getal'
     row.append(name,guess,diff)
     rankResults.append(row)
+    if(previous?.phase!=='done')microEnter(row,160+rankResults.children.length*44)
   }
 }
