@@ -517,8 +517,9 @@ summary::-webkit-details-marker{display:none}
 #rankLine{position:relative;margin:var(--space-16) var(--space-4) 0}
 .rankAxis{position:absolute;inset:56px 0 auto;height:4px;background:#56759c;border-radius:4px}
 .rankAxis:before,.rankAxis:after{position:absolute;bottom:8px;color:#b4cbe6;font-size:12px;font-weight:bold}
-.rankAxis:before{content:'1';left:0}
-.rankAxis:after{content:'1.000';right:0}
+.rankAxis:before{content:attr(data-from);left:0}
+.rankAxis:after{content:attr(data-to);right:0}
+.rankAxis .pinLabel,.rankAxis .linePin:before{opacity:var(--reveal,1)}
 .linePin{position:absolute;top:2px;color:var(--pin)}
 .linePin:before,.linePin:after{content:'';position:absolute;left:0;transform:translateX(-50%);background:currentColor}
 .linePin:before{top:0;width:2px;height:var(--stem);opacity:.65}
@@ -1317,18 +1318,25 @@ function updatePicker(next,previous){
 }
 nextRank.onclick=()=>send('start',{nextPicker:pickerSelect.value})
 const pinColors=['#78caff','#7de5b6','#ff9aa7','#d6aeff','#ffb77d','#72ebe9','#ee9bdd','#cee989']
-let lineObserver
-function showRankLine(player,answer,scores){
+let lineObserver,zoomFrame
+function rankWindow(values){
+  const low=Math.min(...values),high=Math.max(...values)
+  const padding=Math.max(2,Math.ceil((high-low)/5))
+  const span=Math.min(999,high-low+2*padding)
+  const start=Math.max(1,Math.min(low-padding,1000-span))
+  return [start,start+span]
+}
+function showRankLine(player,answer,scores,animate){
   rankLine.hidden=false
   const axis=document.createElement('div')
   axis.className='rankAxis'
   rankLine.append(axis)
-  const position=n=>(n-1)/999
   const marks=[{name:player,guess:answer,color:'var(--lime)',target:true},...scores.slice().sort((a,b)=>a.guess-b.guess)]
+  const [start,end]=rankWindow(marks.map(m=>m.guess))
+  const position=n=>(n-start)/(end-start)
   for(const mark of marks){
     const pin=document.createElement('span')
     pin.className=mark.target?'linePin target':'linePin'
-    pin.style.left=position(mark.guess)*100+'%'
     pin.style.setProperty('--pin',mark.color)
     const label=document.createElement('span')
     label.className=mark.target?'pinLabel target':'pinLabel'
@@ -1356,6 +1364,27 @@ function showRankLine(player,answer,scores){
     rankLine.style.height=(76+ends.length*32)+'px'
   }
   layout()
+  function drawScale(from,to){
+    axis.dataset.from=String(Math.round(from))
+    axis.dataset.to=Math.round(to).toLocaleString('nl-NL')
+    for(const mark of marks)mark.pin.style.left=(mark.guess-from)/(to-from)*100+'%'
+  }
+  if(animate&&end-start<999&&typeof requestAnimationFrame==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    // Interpolate the marker positions and derive the visible scale from them.
+    // Keep the labels in their final lanes to avoid shifting the results table.
+    const began=performance.now()
+    function zoom(time){
+      const t=Math.max(0,Math.min(1,(time-began-160)/600))
+      const progress=t*t*(3-2*t)
+      const span=1/((1-progress)/999+progress/(end-start))
+      const from=1+progress*(start-1)*span/(end-start)
+      drawScale(from,from+span)
+      axis.style.setProperty('--reveal',Math.max(0,(t-.75)*4))
+      if(t<1)zoomFrame=requestAnimationFrame(zoom)
+      else zoomFrame=undefined
+    }
+    zoom(began)
+  }else drawScale(start,end)
   if(typeof ResizeObserver!=='undefined'){
     lineObserver=new ResizeObserver(layout)
     lineObserver.observe(axis)
@@ -1388,6 +1417,7 @@ function renderRanking(next,previous){
   rankRound.textContent='Ronde '+q.round
   rankResults.replaceChildren()
   lineObserver?.disconnect()
+  if(zoomFrame!==undefined){cancelAnimationFrame(zoomFrame);zoomFrame=undefined}
   rankLine.hidden=true
   rankLine.replaceChildren()
   rankPlayer.replaceChildren()
@@ -1434,7 +1464,7 @@ function renderRanking(next,previous){
   rankMessage.textContent=q.answer
   rankMessage.setAttribute('aria-label','Plek '+q.answer)
   rankHint.textContent=''
-  showRankLine(rankName(player),q.answer,scores)
+  showRankLine(rankName(player),q.answer,scores,previous?.phase!=='done')
   for(const s of scores){
     const row=document.createElement('div')
     const winner=Math.abs(s.delta)===Math.abs(scores[0].delta)

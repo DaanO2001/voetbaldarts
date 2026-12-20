@@ -100,7 +100,7 @@ function screen(id){
      return {data:await call(id,args.action,args.payload)}
    }}
  w.eval(w.document.querySelector('script').textContent.replace('if(typeof window','window.categories=categories; window.getPlayers=()=>players; if(typeof window')
-   .replace(/const db=OnlineLib.createClient[^\n]+/,'const db=window.mock;window.syncRoom=refresh;window.requestRoom=send')
+   .replace(/const db=OnlineLib.createClient[^\n]+/,'const db=window.mock;window.syncRoom=refresh;window.requestRoom=send;window.rankWindow=rankWindow')
    .replace('OnlineLib.QRCode.toCanvas(qr','console.debug.bind(null,qr'))
  return w
 }
@@ -227,7 +227,24 @@ assert(quizHost.rankLine.hidden)
 assert(!('answer' in partial.quiz))
 await assert.rejects(call(2,'guess',vote))
 await other.requestRoom('guess',{...vote,value:12})
+assert.deepEqual([...quizHost.rankWindow([14,16,30])],[10,34])
+assert.deepEqual([...quizHost.rankWindow([1000,998,998])],[994,1000])
+assert.deepEqual([...quizHost.rankWindow([1,1,1])],[1,5])
+assert.deepEqual([...quizHost.rankWindow([1,500,1000])],[1,1000])
+assert.equal(other.rankLine.firstChild.dataset.from,'8')
+let frame
+quizHost.matchMedia=()=>({matches:false})
+quizHost.requestAnimationFrame=callback=>{frame=callback;return 1}
 await quizHost.syncRoom()
+const axis=quizHost.rankLine.firstChild
+assert.equal(axis.dataset.from,'1')
+assert.equal(axis.dataset.to,'1.000')
+frame(quizHost.performance.now()+460)
+assert(Number(axis.dataset.to)>14&&Number(axis.dataset.to)<1000)
+frame(quizHost.performance.now()+800)
+assert.equal(axis.dataset.from,'8')
+assert.equal(axis.dataset.to,'14')
+assert.equal(axis.querySelector('.target').style.left,'50%')
 assert.equal(quizHost.rankMessage.textContent,'11')
 assert(quizHost.rankPanel.classList.contains('revealed'))
 assert.equal(quizHost.rankResults.querySelectorAll('.closest').length,2)

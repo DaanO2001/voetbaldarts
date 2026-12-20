@@ -511,8 +511,9 @@ summary::-webkit-details-marker{display:none}
 #rankLine{position:relative;margin:var(--space-16) var(--space-4) 0}
 .rankAxis{position:absolute;inset:56px 0 auto;height:4px;background:#56759c;border-radius:4px}
 .rankAxis:before,.rankAxis:after{position:absolute;bottom:8px;color:#b4cbe6;font-size:12px;font-weight:bold}
-.rankAxis:before{content:'1';left:0}
-.rankAxis:after{content:'1.000';right:0}
+.rankAxis:before{content:attr(data-from);left:0}
+.rankAxis:after{content:attr(data-to);right:0}
+.rankAxis .pinLabel,.rankAxis .linePin:before{opacity:var(--reveal,1)}
 .linePin{position:absolute;top:2px;color:var(--pin)}
 .linePin:before,.linePin:after{content:'';position:absolute;left:0;transform:translateX(-50%);background:currentColor}
 .linePin:before{top:0;width:2px;height:var(--stem);opacity:.65}
