@@ -117,6 +117,10 @@ begin
    if ranking then
      if n<2 then raise exception 'Minimaal twee spelers nodig.'; end if;
      r.active:=case when r.phase='done' then r.active%n+1 else 1 end;
+     if r.phase='done' and coalesce(payload->>'nextPicker','')<>'' then
+       r.active:=array_position(r.names,payload->>'nextPicker');
+       if r.active is null then raise exception 'Deze speler zit niet meer in de kamer.'; end if;
+     end if;
      r.quiz:=jsonb_build_object('round',coalesce((r.quiz->>'round')::int,0)+1,'used',coalesce(r.quiz->'used','[]'));
    else r.active:=1; end if;
    r.phase:='playing'; r.config:=r.config-'stopped'; r.moves:='[]';
@@ -178,7 +182,7 @@ begin
    if r.phase='done' then public_quiz:=public_quiz||jsonb_build_object('answer',r.quiz->'answer');
    else r.moves:='[]'; end if;
  end if;
- return jsonb_build_object('canEditHost',true,'quiz',public_quiz,'pin',pin,'host',host,'seat',array_position(r.members,u),'names',r.names,'config',r.config,
+ return jsonb_build_object('canPickNext',true,'canEditHost',true,'quiz',public_quiz,'pin',pin,'host',host,'seat',array_position(r.members,u),'names',r.names,'config',r.config,
    'playingCount',cardinality(r.remaining),'moves',r.moves,'phase',r.phase,'active',r.active,'rev',r.rev);
 end $$;
 revoke execute on function public.voetbal(text,text,jsonb) from public,anon;

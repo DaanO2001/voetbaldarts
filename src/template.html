@@ -44,6 +44,11 @@
 </div>
 <button id="beginBtn" class="play">Start spel</button>
 </div>
+<div id="pickerSettings" hidden>
+<label for="pickerSelect">Wie kiest in de volgende ronde?</label>
+<select id="pickerSelect"></select>
+<small id="pickerNotice" hidden>Werk supabase.sql bij om zelf de volgende kiezer te bepalen.</small>
+</div>
 <div id="roomActions">
 <button id="endRound" hidden>Ronde stoppen</button>
 <button id="leaveBtn">Verlaten</button>
@@ -53,8 +58,10 @@
 <div id="board">
 <section id="rankPanel" hidden>
 <div class="rankLabel">Eredivisie Top 1000 <span id="rankRound"></span></div>
+<div class="rankSummary">
 <h2 id="rankMessage" aria-live="polite"></h2>
 <div id="rankPlayer"></div>
+</div>
 <p id="rankHint"></p>
 <form id="rankForm" hidden>
 <input id="rankNumber" type="number" min="1" max="1000" required inputmode="numeric" placeholder="1 – 1000" aria-label="Jouw schatting">

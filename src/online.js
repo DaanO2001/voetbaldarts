@@ -34,7 +34,7 @@ async function refresh(){
      localStorage.removeItem(storageKey)
      db.removeChannel(channel)
      room=null
-     board.hidden=waiting.hidden=spectator.hidden=endRound.hidden=forcePass.hidden=true
+     board.hidden=waiting.hidden=spectator.hidden=endRound.hidden=forcePass.hidden=pickerSettings.hidden=true
      roomTitle.textContent='Spelkamer verlaten'
      lobby.open=true
      leaveBtn.onclick=leave;leaveBtn.textContent='Terug'
@@ -91,6 +91,8 @@ function renderRoom(next){
  const count=next.playingCount??next.names.length
  spectator.hidden=!seat||seat<=count||board.hidden
  endRound.hidden=!host||phase!=='playing'||next.playingCount===undefined
+ pickerSettings.hidden=!ranking||!host||phase==='lobby'
+ if(!pickerSettings.hidden)updatePicker(next,previous)
  waiting.hidden=false
  roomTitle.textContent=(host?'Spelleider':next.names[seat-1])+' · Spelkamer'
  leaveBtn.textContent=host?'Kamer sluiten':'Verlaten'

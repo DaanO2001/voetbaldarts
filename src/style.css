@@ -476,8 +476,10 @@ summary::-webkit-details-marker{display:none}
 #rankMessage{font-size:clamp(25px,6vw,38px);letter-spacing:-.7px;line-height:1.12;margin:var(--space-16) 0;color:var(--lime)}
 #rankPlayer:not(:empty){display:flex;gap:var(--space-16);align-items:center;font-size:21px}
 #rankPlayer b{min-width:0}
-.rankCrests{display:flex;flex-wrap:wrap;gap:var(--space-8);margin-top:var(--space-8)}
-#options .rankCrests{gap:var(--space-4);margin-top:var(--space-4)}
+.rankCrests{display:flex;flex-wrap:wrap;row-gap:var(--space-4);margin-top:var(--space-8);padding-left:var(--space-8)}
+.rankCrests .clubCrest{margin-left:calc(-1 * var(--space-8));box-shadow:0 0 0 2px #0d294e}
+#options .rankCrests{margin-top:var(--space-4);padding-left:var(--space-4)}
+#options .rankCrests .clubCrest{margin-left:calc(-1 * var(--space-4))}
 #options .rankCrests .clubCrest{width:24px;height:24px}
 #options .rankCrests img{width:18px;height:18px}
 #rankHint{line-height:1.5;margin:var(--space-16) 0 0}
@@ -488,8 +490,40 @@ summary::-webkit-details-marker{display:none}
 #rankGuesses{display:flex;flex-wrap:wrap;gap:var(--space-8)}
 #rankGuesses:not(:empty){margin-top:var(--space-8)}
 #rankGuesses span{padding:var(--space-8) var(--space-16);background:#082248;border-radius:12px;font-size:22px;font-weight:800;margin-top:0}
-#rankResults .entry{display:grid;grid-template-columns:1fr auto 1fr;font-size:14px;border-color:#41628a}
-#rankResults strong{text-align:right}
+#pickerSettings{margin-top:var(--space-16);text-align:left}
+#pickerSettings label{display:block;color:white;letter-spacing:0;font-size:15px}
+#pickerSettings select{margin:var(--space-8) 0 0}
+#pickerNotice{display:block;letter-spacing:0;margin-top:var(--space-8)}
+.revealed .rankLabel,.revealed #rankHint{display:none}
+.revealed .rankSummary{display:flex;align-items:center;justify-content:space-between;gap:var(--space-16)}
+.revealed #rankMessage{order:1;color:white;font-size:min(19vw,148px);font-weight:900;letter-spacing:-.065em;line-height:1.06;font-variant-numeric:tabular-nums;margin:0;white-space:nowrap;overflow-wrap:normal}
+.revealed #rankPlayer:not(:empty){font-size:clamp(20px,4vw,28px);line-height:1.15;min-width:0}
+.revealed #rankPlayer .avatar{width:64px;height:64px}
+#rankResults .entry{display:grid;grid-template-columns:minmax(0,1.3fr) 64px minmax(0,2fr) 60px;font-size:16px;border-color:#345475;font-variant-numeric:tabular-nums}
+#rankResults .entry b{display:flex;align-items:center;gap:var(--space-8);min-width:0;overflow-wrap:anywhere}
+#rankResults .entry:last-child{padding-bottom:0}
+#rankResults strong{text-align:right;font-size:18px;white-space:nowrap}
+.estimate{position:relative;text-align:center;padding:var(--space-8) var(--space-4);background:#204775;color:white;font-size:18px;font-weight:800;border-radius:12px 12px 12px 2px}
+.estimate:before{content:'';position:absolute;bottom:0;left:-4px;border:4px solid transparent;border-bottom-color:#204775}
+.distance{height:6px;border-radius:8px;position:relative;background:#345475;color:#91c5ff;margin-inline:var(--space-8)}
+.closest .distance{color:var(--lime)}
+.distance:before,.distance:after{content:'';position:absolute;left:50%;border-radius:8px}
+.distance:before{width:var(--extent);height:100%;background:currentColor}
+.distance.lower:before{left:auto;right:50%}
+.distance:after{width:2px;height:16px;top:-5px;background:white;transform:translateX(-50%)}
+@media(max-width:600px){
+  .revealed .rankSummary{align-items:flex-start;flex-direction:column;gap:var(--space-8)}
+  .revealed #rankMessage{font-size:min(26vw,124px)}
+  .revealed #rankPlayer .avatar{width:48px;height:48px}
+  #rankResults .entry{grid-template-columns:minmax(0,1.3fr) 56px minmax(0,1fr) 52px;font-size:14px}
+  #rankResults strong,.estimate{font-size:16px}
+  .distance{margin-inline:var(--space-4)}
+}
+@media(max-width:420px){
+  #rankResults .entry{grid-template-columns:minmax(0,1fr) 56px}
+  #rankResults .distance{grid-column:1;margin-inline:0}
+  #rankResults strong{text-align:center}
+}
 #rankResults .closest,#rankRules a{color:var(--lime)}
 
 /* Verticale ruimte in formulieren, uitleg en spelkamers */
