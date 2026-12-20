@@ -1,0 +1,13 @@
+{
+  "name": "Voetbaldarts",
+  "short_name": "Voetbaldarts",
+  "start_url": "../",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#061933",
+  "theme_color": "#061933",
+  "icons": [
+    {"src": "vd-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "vd-512.png", "sizes": "512x512", "type": "image/png"}
+  ]
+}

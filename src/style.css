@@ -194,11 +194,9 @@ header .actions{gap:0}
 #rulesBtn{min-width:44px;padding:0 var(--space-8)}
 #menu{padding:var(--space-8) var(--space-12)}
 @media(max-width:425px){header b{font-size:16px}
-header b svg{width:22px}
 #menu{font-size:14px;padding-inline:var(--space-8)}
 }
-@media(max-width:373px){header b svg{display:none}
-header b{font-size:15px}
+@media(max-width:373px){header b{font-size:15px}
 #menu{padding:var(--space-8) var(--space-8)}
 header{gap:0}
 }

@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises'
 import {createServer} from 'node:http'
 import worker from './dist/server/index.js'
 const port=Number(process.env.PORT||3000)
@@ -11,6 +12,12 @@ const server=createServer(async (req,res)=>{
   try{
     if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return}
     const url=new URL(req.url,'http://localhost')
+    if(/^\/icons\/(vd-(32|180|192|512)\.png|app\.webmanifest)$/.test(url.pathname)){
+      const icon=await readFile(new URL('./dist/site'+url.pathname,import.meta.url))
+      res.writeHead(200,{'Content-Type':url.pathname.endsWith('.png')?'image/png':'application/manifest+json'})
+      res.end(req.method==='HEAD'?undefined:icon)
+      return
+    }
     const result=await worker.fetch(new Request(url),{})
     res.writeHead(result.status,Object.fromEntries(result.headers))
     res.end(req.method==='HEAD'?undefined:Buffer.from(await result.arrayBuffer()))

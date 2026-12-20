@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+import {cpSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {buildSync} from 'esbuild'
 const lib=buildSync({entryPoints:['src/online-lib.js'],bundle:true,write:false,globalName:'OnlineLib',minify:true}).outputFiles[0].text
 const read = name => readFileSync('src/'+name,'utf8').trim()
@@ -24,6 +24,7 @@ function render(live){
 mkdirSync('dist/server',{recursive:true})
 writeFileSync('index.html',render(false))
 mkdirSync('dist/site',{recursive:true})
+cpSync('icons','dist/site/icons',{recursive:true})
 writeFileSync('dist/site/index.html',render(false))
 const modules = ['catalog','parse','premier','dutch','fm','wf','api'].map(name=>read(name+'.js'))
 writeFileSync('dist/server/index.js',['const PAGE='+JSON.stringify(render(true))+';',...modules].join('\n'))
