@@ -1,4 +1,4 @@
-# Voetbaldarts
+﻿# Voetbaldarts
 
 Kies een competitie, club of land en een doel. Speel solo of met maximaal acht deelnemers op één apparaat. Wie het dichtst bij het doel komt zonder eroverheen te gaan, wint.
 
@@ -14,7 +14,7 @@ Gebruik Node.js 22 of hoger. Open een terminal in de uitgepakte projectmap en vo
 npm start
 ```
 
-Open [Voetbaldarts op je computer](http://127.0.0.1:3000). Stop de server met Ctrl+C. Er zijn geen externe npm-pakketten of API-sleutels nodig. De server luistert standaard alleen lokaal. Voor een eigen Node-host kun je HOST en PORT instellen. Gebruik voor een openbare server een geschikte beheer- en beveiligingsconfiguratie.
+Open [Voetbaldarts op je computer](http://127.0.0.1:3000). Stop de server met Ctrl+C. Voer vóór de eerste start npm ci uit. De server luistert standaard alleen lokaal. Voor een eigen Node-host kun je HOST en PORT instellen. Gebruik voor een openbare server een geschikte beheer- en beveiligingsconfiguratie.
 
 ## Op GitHub zetten
 
@@ -45,3 +45,14 @@ Voor GitHub Pages kun je de hoofdmap van de branch `main` als publicatiebron geb
 De gegevens komen onder meer van Premier League, Voetbalstats, WorldFootball, Transfermarkt, FotMob, FootballStats.fr, Pari et Gagne, RSSSF en het historische VVV-archief. De server controleert gegevens bij gebruik en bewaart recente resultaten tijdelijk. Bij uitval van externe bronnen gebruikt het spel de beschikbare opgeslagen cijfers. Historische bestanden worden niet automatisch opnieuw samengesteld. Bij een seizoenswissel moeten de seizoenscodes en de historische basis worden bijgewerkt om dubbeltelling of ontbrekende goals te voorkomen.
 
 Vooral voor de Eerste Divisie vóór 1996/97 en de Ligue 1 vóór 1948/49 ontbreken gegevens. De Champions League telt vanaf 1992/93 zonder voorrondes. Controleer voor openbare herpublicatie de gebruiksrechten van de meegeleverde data. Er is geen licentie voor hergebruik van gegevens van derden meegeleverd.
+
+## Online spelen
+
+Voer eenmaal `supabase.sql` uit in de SQL Editor van het gekoppelde Supabase-project. Schakel Anonymous Sign-Ins in. De client gebruikt de openbare projectsleutel uit `src/online.js`. Realtime Broadcast meldt alleen dat er wijzigingen zijn. De app haalt de stand via de afgeschermde functie op en controleert elke vijf seconden opnieuw.
+
+Kies **Spel hosten** op het centrale scherm. Gebruik op maximaal acht andere apparaten de QR-code of **Deelnemen** met de zescijferige code. De host bepaalt de categorie en levert bij het aanmaken de vaste puntentabel. Elke telefoon gebruikt dezelfde gepubliceerde spelerslijst. Eigen lijsten werken alleen lokaal. Vernieuw bij een nieuwe versie alle schermen voordat je een kamer opent.
+
+Gebruik dezelfde browser om na herladen terug te keren. Een deelnemer die vertrekt behoudt zijn plek. De host kan in de lobby een deelnemer verwijderen of tijdens het spel een beurt overslaan. Kamers verlopen na twaalf uur en worden bij een volgende aanmaak opgeruimd.
+
+Voor ontwikkeling is eerst `npm ci` nodig. Met `npm test` test je ook de database lokaal via PGlite en drie gesimuleerde schermen zonder verbinding met Supabase.
+

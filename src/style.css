@@ -367,3 +367,15 @@ dialog::backdrop{background:#061933}
   .person small:not(:empty){animation:showScore .32s ease-out}
   @keyframes showScore{from{opacity:0;transform:translateY(4px)}}
 }
+
+#onlineBar{display:flex;gap:10px;margin-bottom:16px}
+#onlineBar button{flex:1;margin:0;padding:14px 6px}
+#lobby{text-align:center}
+#roomCode{display:block;font-size:clamp(42px,10vw,76px);letter-spacing:.06em;color:var(--lime);margin:14px auto}
+#qr{border-radius:14px;max-width:100%;height:auto!important}
+#roster{margin-top:16px}
+#roomTitle,#roster .entry{overflow-wrap:anywhere}
+#lobby button:not(.play){padding:9px 12px;font-size:14px}
+#forcePass{margin-top:12px}
+#connection:not(:empty),#joinError,#hostError{color:var(--lime);margin:10px 0}
+#beginBtn:disabled{opacity:.55}

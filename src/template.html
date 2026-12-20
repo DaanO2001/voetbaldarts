@@ -23,6 +23,24 @@
 </div>
 </header>
 <main>
+<div id="onlineBar">
+<button id="hostBtn">Spel hosten</button>
+<button id="joinBtn" class="play">Deelnemen</button>
+</div>
+<div id="connection" role="status"></div>
+<section id="lobby" hidden>
+<div class="row"><b id="roomTitle"></b><button id="leaveBtn">Verlaten</button></div>
+<div id="waiting">
+<p id="roomInfo"></p>
+<strong id="roomCode"></strong>
+<canvas id="qr" hidden></canvas>
+<p id="invite"></p>
+<div id="roster"></div>
+<button id="beginBtn" class="play">Start spel</button>
+</div>
+<button id="forcePass" hidden>Beurt overslaan</button>
+</section>
+<div id="board">
 <section id="activeCard" class="hero">
 <div id="category">
 </div>
@@ -72,7 +90,19 @@
 <div id="list">
 </div>
 </section>
+</div>
 </main>
+<dialog id="joinDialog">
+<h2>Deelnemen</h2>
+<form id="joinForm" style="display:block">
+<label for="roomPin">SPELCODE</label>
+<input id="roomPin" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 cijfers">
+<label for="nickname">JE NAAM</label>
+<input id="nickname" required maxlength="18" autocomplete="given-name">
+<p id="joinError" role="alert"></p>
+<div class="row"><button type="button" onclick="joinDialog.close()">Annuleren</button><button class="play">Meedoen</button></div>
+</form>
+</dialog>
 
 <dialog id="rules">
 <h2>Zo speel je</h2>
@@ -104,7 +134,7 @@
 <button class="play" onclick="rules.close()">Begrepen</button>
 </dialog>
 <dialog id="settings">
-<h2>Spel instellen</h2>
+<h2 id="setupTitle">Spel instellen</h2>
 <form id="start" style="display:block">
 <label for="variant">SPELMODUS</label>
 <select id="variant">
@@ -113,10 +143,11 @@
 <option value="301">Darten · 301 naar 0</option>
 <option value="101">Darten · 101 naar 0</option>
 </select>
-<label for="num">DEELNEMERS</label>
+<div id="localNames"><label for="num">DEELNEMERS</label>
 <select id="num">
 </select>
 <div id="names">
+</div>
 </div>
 <label for="kind">CATEGORIE</label>
 <select id="kind">
@@ -146,6 +177,7 @@
 <button id="submitGame" class="play">Start spel</button>
 </div>
 </form>
+<p id="hostError" role="alert"></p>
 </dialog>
 <script><!--JS--></script>
 </html>
