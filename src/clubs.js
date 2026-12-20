@@ -1,6 +1,38 @@
 // ! marks a completed playing career. Keep coaching and international roles separate.
 const clubSnapshot=/*DATA_clubs*/null
 const {crests,roles}=/*DATA_badges*/null
+const rankLogos=/*DATA_rankLogos*/null
+function rankName(player){
+  return player[0].split(' ('+player[3]+')')[0]
+}
+function rankCrests(player){
+  const group=document.createElement('span')
+  group.className='rankCrests'
+  for(const name of player[3].split(', ')){
+    const circle=document.createElement('span')
+    circle.className='clubCrest'
+    const img=document.createElement('img')
+    img.alt=name
+    img.loading='lazy'
+    img.referrerPolicy='no-referrer'
+    img.onerror=()=>circle.remove()
+    img.src='https://eredivisie.b-cdn.net/top1000/images/clubs/'+rankLogos[name]+'.png?v=3'
+    circle.append(img)
+    group.append(circle)
+  }
+  return group
+}
+function rankTile(button,player,usedAlready){
+  const label=document.createElement('span')
+  label.className='playerLabel'
+  label.textContent=rankName(player)+(usedAlready?' · al ingezet':'')
+  label.append(rankCrests(player))
+  const tag=document.createElement('span')
+  tag.className='positionTag '+player[4]
+  tag.textContent=player[4]
+  tag.setAttribute('aria-label',roleTitles[player[4]])
+  button.append(portrait(rankName(player)),label,tag)
+}
 const roleTitles={KEE:'Keeper',VER:'Verdediger',MID:'Middenvelder',AAN:'Aanvaller'}
 function positionCode(text){
   const first=text.toLowerCase().split(/[,;/]|\band\b/)[0]

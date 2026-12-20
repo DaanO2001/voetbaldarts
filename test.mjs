@@ -2,6 +2,7 @@ import worker from './dist/server/index.js'
 import assert from 'node:assert/strict'
 const h=await (await worker.fetch(new Request('https://test/'),{})).text()
 const css=h.split('<style>')[1].split('</style>')[0]
+assert.doesNotMatch(css,/gradient\s*\(/i)
 for(const [,property,value] of css.matchAll(/(?:^|[;{])\s*((?:margin|padding|gap|row-gap|column-gap)(?:-[a-z-]+)?):([^;}]+)/g)){
   for(const [,size] of value.matchAll(/([\d.]+)px/g)){
     assert.equal(Number(size)%4,0,property+' '+value)

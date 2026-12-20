@@ -48,11 +48,9 @@ function renderRanking(next,previous){
   rankCount.textContent=''
   if(player){
     const text=document.createElement('b')
-    text.textContent=player[0]
-    const clubs=document.createElement('small')
-    clubs.textContent=player[3]
-    text.append(clubs)
-    rankPlayer.append(portrait(player[0]),text)
+    text.textContent=rankName(player)
+    text.append(rankCrests(player))
+    rankPlayer.append(portrait(rankName(player)),text)
   }
   if(next.config.stopped){
     rankMessage.textContent='Ronde gestopt'

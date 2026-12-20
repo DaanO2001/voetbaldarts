@@ -203,7 +203,11 @@ await quizHost.requestRoom('choose',{index:pool.findIndex(p=>p[0]==='Johan Cruij
 assert.equal(quizHost.rankMessage.textContent,'Nog geen plek bekend')
 quizHost.query.value='Ronald Koeman'
 quizHost.query.oninput()
+assert.equal(quizHost.options.querySelector('button').querySelectorAll('.clubCrest').length,4)
+assert(!quizHost.options.textContent.includes('PSV'))
 await quizHost.options.querySelector('button').onclick()
+assert.equal(quizHost.rankPlayer.querySelector('b').textContent,'Ronald Koeman')
+assert.equal(quizHost.rankPlayer.querySelectorAll('.clubCrest').length,4)
 await guesser.syncRoom();await other.syncRoom()
 assert(!guesser.rankForm.hidden&&quizHost.rankForm.hidden)
 const vote={round:1,chosen:koeman,value:10}

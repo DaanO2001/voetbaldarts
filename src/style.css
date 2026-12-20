@@ -471,11 +471,15 @@ summary::-webkit-details-marker{display:none}
   #options .clubLine{letter-spacing:0;font-size:12px}
 }
 
-#rankPanel{background:linear-gradient(145deg,#134ca4,#0d294e 75%);overflow-wrap:anywhere}
+#rankPanel{background:#0d294e;overflow-wrap:anywhere}
 .rankLabel{display:flex;justify-content:space-between;font-size:14px;color:#c5dcff;font-weight:700}
 #rankMessage{font-size:clamp(25px,6vw,38px);letter-spacing:-.7px;line-height:1.12;margin:var(--space-16) 0;color:var(--lime)}
 #rankPlayer:not(:empty){display:flex;gap:var(--space-16);align-items:center;font-size:21px}
-#rankPlayer small{display:block;color:#ccdef8;font-size:14px;font-weight:500;margin-top:var(--space-4)}
+#rankPlayer b{min-width:0}
+.rankCrests{display:flex;flex-wrap:wrap;gap:var(--space-8);margin-top:var(--space-8)}
+#options .rankCrests{gap:var(--space-4);margin-top:var(--space-4)}
+#options .rankCrests .clubCrest{width:24px;height:24px}
+#options .rankCrests img{width:18px;height:18px}
 #rankHint{line-height:1.5;margin:var(--space-16) 0 0}
 #rankForm{margin-top:var(--space-16);flex-direction:row;gap:var(--space-8)}
 #rankForm .play{margin:0;width:auto}
