@@ -1,0 +1,16 @@
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+const read = name => readFileSync('src/'+name,'utf8').trim()
+const data = name => JSON.stringify(JSON.parse(read(name+'.json'))).replaceAll('<','\\u003c')
+const template = read('template.html').replace('<!--CSS-->',()=>read('style.css'))
+const game = read('game.js').replace('/*DATA_snapshot*/null',()=>data('snapshot')).replace('/*DATA_tables*/null',()=>data('tables'))
+function render(live){
+  const script = ['const LIVE_STATS = '+live+';',game,read('catalog.js'),'const seed='+data('seed')+';',read('ui.js'),'updateGame(); draw();'].join('\n')
+  new Function(script)
+  return template.replace('<!--JS-->',()=>script)
+}
+mkdirSync('dist/server',{recursive:true})
+writeFileSync('index.html',render(false))
+mkdirSync('dist/site',{recursive:true})
+writeFileSync('dist/site/index.html',render(false))
+const modules = ['catalog','parse','premier','dutch','fm','wf','api'].map(name=>read(name+'.js'))
+writeFileSync('dist/server/index.js',['const PAGE='+JSON.stringify(render(true))+';',...modules].join('\n'))

@@ -1,0 +1,127 @@
+
+const career=`Alan Shearer 260|Harry Kane 213|Wayne Rooney 208|Mohamed Salah 193|Andy Cole 187|Sergio Agüero 184|Frank Lampard 177|Thierry Henry 175|Robbie Fowler 163|Jermain Defoe 162|Michael Owen 150|Les Ferdinand 149|Teddy Sheringham 146|Jamie Vardy 145|Robin van Persie 144|Jimmy Floyd Hasselbaink 127|Son Heung-min 127|Robbie Keane 126|Nicolas Anelka 125|Dwight Yorke 123|Raheem Sterling 123|Romelu Lukaku 121|Steven Gerrard 120|Ian Wright 113|Sadio Mané 111|Dion Dublin 111|Emile Heskey 110|Ryan Giggs 109|Peter Crouch 108|Paul Scholes 107|Darren Bent 106|Didier Drogba 104|Cristiano Ronaldo 103|Matt Le Tissier 100|Emmanuel Adebayor 97|Yakubu 95|Ruud van Nistelrooy 95|Dimitar Berbatov 94|Mark Viduka 92|Erling Haaland 125|Ole Gunnar Solskjær 91|Olivier Giroud 90|Kevin Davies 88|Dennis Bergkamp 87|Fernando Torres 85|Eden Hazard 85|Louis Saha 85|Carlos Tévez 84|Chris Sutton 83|Kevin Nolan 69|Eric Cantona 70|Luis Suárez 69|Kevin De Bruyne 72|David Beckham 62|David Silva 60|Gareth Bale 53|Dirk Kuyt 51|Gianfranco Zola 59|Juan Mata 51|Cesc Fàbregas 50|Robert Pirès 62|Freddie Ljungberg 48|John Terry 41|Paul Pogba 29|Arjen Robben 15|Rafael van der Vaart 24|Marc Overmars 25|Jaap Stam 1|Peter Schmeichel 1|Tim Howard 1|Asmir Begović 1|Brad Friedel 1|Patrice Evra 7|Rio Ferdinand 11|Nemanja Vidić 15|Vincent Kompany 18|Gary Neville 5|Phil Neville 9|Ashley Cole 15|Claude Makélélé 2|Roy Keane 39|Patrick Vieira 31|Ji-sung Park 19|Xabi Alonso 14|Javier Mascherano 1|N'Golo Kanté 12|Jamie Carragher 3|Tony Adams 12|Martin Keown 4|Bacary Sagna 4|Petr Čech 0|Edwin van der Sar 0|David de Gea 0`.split('|').map(s=>[s.slice(0,s.lastIndexOf(' ')),+s.split(' ').pop()])
+const snapshot=/*DATA_snapshot*/null;
+
+const season=snapshot.elements.map(x=>[x.first_name+' '+x.second_name,x.goals_scored,x.web_name])
+career.find(p=>p[0]==='Erling Haaland')[1]=112+season.find(p=>p[2]==='Haaland')[1]
+const tables=/*DATA_tables*/null;
+
+const updated='19-12-2026'
+const categories={
+career:['Premier League · Carrièregoals',career,100,'Premier League · Vaste selectie','https://www.premierleague.com/en/stats'],
+caps:['Oranje · Interlands mannen',tables.caps,200,'Voetbalstats','https://www.voetbalstats.nl/caps.php'],
+topscnedxi:['Oranje · Goals mannen',tables.topscnedxi,75,'Voetbalstats','https://www.voetbalstats.nl/topscnedxi.php'],
+bosch:['FC Den Bosch · Goals',tables.bosch,100,'Transfermarkt · Geregistreerde clubgoals','https://www.transfermarkt.nl/fc-den-bosch/topTorschuetzen/verein/404'],
+topscere:['Eredivisie · Goals',tables.topscere,250,'Voetbalstats','https://www.voetbalstats.nl/topscere.php'],
+topscec:['Nederlandse clubs · Europese goals',tables.topscec,50,'Voetbalstats','https://www.voetbalstats.nl/topscec.php'],
+minutes:['Oranje · Speelminuten mannen',tables.caps.map(([n,v,m])=>[n,m]),10000,'Voetbalstats','https://www.voetbalstats.nl/caps.php'],
+season:['Premier League · Goals 2026/27',season,20,'Fantasy Premier League','https://fantasy.premierleague.com/api/bootstrap-static/'],
+custom:['Eigen categorie',[],100,'Eigen lijst','']}
+let key='career'
+for(let [k,c] of Object.entries(categories)){mode.add(new Option(c[0],k));let seen=new Map;for(let p of c[1]){if(typeof p[2]==='number')p.length=2;let n=p[0],i=(seen.get(n)||0)+1;seen.set(n,i);if(i>1)p[0]+=' ('+i+')'}}
+try{let saved=JSON.parse(localStorage.getItem('darts-custom'));if(saved){customTitle.value=saved[0];customData.value=saved[1]}}catch{}
+function readCustom(){let rows=customData.value.trim().split(/\r?\n/).filter(x=>x.trim()).map(x=>x.trim().match(/^(.+?)[,;\t ]+([0-9]+)$/));if(!customTitle.value.trim()||rows.length<2||rows.some(r=>!r||+r[2]>100000)||new Set(rows.map(r=>norm(r[1]))).size!==rows.length){alert('Vul een titel en minstens twee unieke namen met een heel aantal in. Bijvoorbeeld Jan, 10');return false}categories.custom[0]=customTitle.value.trim();categories.custom[1]=rows.map(r=>[r[1].trim(),+r[2]]);try{localStorage.setItem('darts-custom',JSON.stringify([customTitle.value,customData.value]))}catch{}return true}
+let players=career,limit=100,used=[],hits=[],idx=-1,team=[{name:'Speler 1',points:0}],turn=0,log=[],done=false
+const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+for(let i=1;i<=8;i++)num.add(new Option(i===1?'Solo':i+' spelers',i))
+function fields(values){names.replaceChildren();if(+num.value>1)for(let i=0;i<+num.value;i++){let el=document.createElement('input');el.placeholder='Speler '+(i+1);el.maxLength=18;el.setAttribute('aria-label',el.placeholder);el.value=values[i]||'';el.oninput=()=>el.setCustomValidity('');names.append(el)}}
+num.onchange=()=>fields(Array.from(names.children,x=>x.value))
+let darts=false, recent=null
+variant.onchange=()=>{classicGoal.hidden=goal.disabled=variant.value!=='classic'}
+function setup(m=false){variant.value=darts?String(limit):'classic';variant.onchange();num.value=m?Math.max(team.length,2):team.length;fields(team.length>1?team.map(t=>t.name):[]);kind.value=labels[key][0];searchTeam.value='';searchTeam.hidden=key==='custom';filterNames(labels[key][1]);filterStats(key);if(!darts)goal.value=limit;settings.showModal();settings.scrollTop=0}
+start.onsubmit=e=>{e.preventDefault();let arr=Array.from(names.children,x=>x.value.trim()||x.placeholder);let dup=arr.findIndex((a,i)=>arr.findIndex(b=>a.toLowerCase()===b.toLowerCase())!==i);if(dup>=0){let el=names.children[dup];el.setCustomValidity('Kies een andere naam.');el.reportValidity();return}if(mode.value==='custom'&&!readCustom())return;key=mode.value;team=(arr.length?arr:['Speler 1']).map(name=>({name}));players=categories[key][1];darts=!!+variant.value;limit=darts?+variant.value:+goal.value;settings.close();resetGame()}
+function resetGame(){recent=null;team.forEach(t=>{t.before=null;t.points=darts?limit:0;t.status='' });turn=0;used=[];log=[];done=false;query.value='';lastOut='';clearOptions();updateGame();draw()}
+let lastOut=""
+function passTurn(){if(done)return;let t=team[turn];recent=null;log.unshift([t.name,'Gepast',null]);lastOut='';pending++;do{turn=(turn+1)%team.length}while(team[turn].status);query.value='';query.blur();draw();animateTurn(t)}
+function remaining(t){return darts?t.points:limit-t.points}
+function animateTurn(previous){
+  if(done||team[turn]===previous||!activeCard.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  activeCard.animate([{transform:'translateY(12px)',opacity:.78},{transform:'none',opacity:1}],{duration:280,easing:'ease-out'})
+  stand.querySelector('.tone'+team.indexOf(previous))?.animate([{transform:'translateY(-12px)'},{transform:'none'}],{duration:280,easing:'ease-out'})
+}
+function move(p){
+  if(done||(!p&&darts))return
+  if(!log.length){roundStamp=stamp;pending++}
+  const t=team[turn]
+  recent=null
+  if(p){
+    t.before=remaining(t)
+    const bust=darts&&p[1]>t.before
+    const delta=bust?0:darts?-p[1]:p[1]
+    recent={player:t,from:t.points,label:bust?'No score · '+p[1]:(darts?'−':'+')+p[1]}
+    t.points+=delta
+    t.status=remaining(t)<0?'Af':remaining(t)===0?'Precies raak':''
+    log.unshift([t.name,p[0],p[1],bust])
+  }else t.status='Gestopt'
+  lastOut=t.status==='Af'?t.name:''
+  const largestRest=Math.max(...team.map(y=>y.points))
+  done=darts ? t.points===0||!players.some(x=>x[1]>0&&x[1]<=largestRest&&!used.includes(x))
+             : team.every(x=>x.status)||used.length===players.length
+  if(!done){do{turn=(turn+1)%team.length}while(team[turn].status)}
+  query.value='';draw();animateTurn(t)
+}
+
+function showMissed(){
+  missed.hidden=!done
+  if(!done)return
+  const chosen=new Set(used)
+  const available=players.filter(p=>p[1]>0&&!chosen.has(p)).sort((a,b)=>b[1]-a[1])
+  missed.innerHTML='<h2>Beste ongekozen spelers</h2>'+team.map(t=>{
+    const room=t.before??remaining(t)
+    const picks=available.filter(p=>p[1]<=room).slice(0,5)
+    return '<h3>'+esc(t.name)+' · '+(t.before===null?'nog ':'vóór laatste inzet nog ')+room+'</h3>'+
+      (picks.map(([name,value])=>'<div class="entry"><b>'+esc(name)+'</b><strong class="points">'+value+(value===room?' ✓':'')+'</strong></div>').join('')||'<p class="muted">Geen ongekozen speler met een passende positieve score.</p>')
+  }).join('')
+}
+
+function fitScore(){let len=String(score.textContent).length+.46*(String(target.textContent).length+1);numbers.style.fontSize='min('+Math.min(27,119/len)+'vw,'+Math.min(178,1080/len)+'px)';if(numbers.clientWidth){let width=numbers.clientWidth;if(numbers.scrollWidth>width)numbers.style.fontSize=Math.floor(parseFloat(getComputedStyle(numbers).fontSize)*width/numbers.scrollWidth*.97)+'px'}}
+
+
+function clearOptions(){throwBtn.disabled=!query.value.trim();options.onscroll=null;options.innerHTML='';hits=[];idx=-1;msg.textContent=''}
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/æ/g,'ae').replace(/ø/g,'o').replace(/ĳ/g,'ij').replace(/rooij/g,'rooy').replace(/cruyff/g,'cruijff').replace(/[^a-z0-9]/g,'')
+const photos=new Map(snapshot.elements.map(x=>[norm(x.first_name+' '+x.second_name),x.code]))
+function portrait(name){
+  const avatar=document.createElement('span')
+  avatar.className='avatar'
+  avatar.textContent=name.split(/ +/).slice(0,2).map(w=>w[0]).join('').toUpperCase()
+  const code=key!=='custom'&&photos.get(norm(name))
+  if(code){
+    const img=document.createElement('img')
+    img.loading='lazy';img.alt='';img.onerror=()=>img.remove()
+    img.src='https://resources.premierleague.com/premierleague25/photos/players/110x140/'+code+'.png'
+    avatar.append?.(img)
+  }
+  return avatar
+}
+query.oninput=()=>{clearOptions();let q=norm(query.value);if(!q)return
+hits=players.filter(([n,v,a])=>norm(n).includes(q)||norm(a||"").includes(q)).sort((a,b)=>a[0].localeCompare(b[0]))
+let shown=0;function showBatch(){const next=hits.slice(shown,shown+60);shown+=next.length;next.forEach(p=>{let b=document.createElement('button');b.type='button';b.textContent=p[0]+(used.includes(p)?' · al ingezet':'');b.prepend?.(portrait(p[0]));b.onclick=()=>{query.value=p[0];clearOptions();query.blur()};options.append(b)})}showBatch();options.onscroll=()=>{if(shown<hits.length&&options.scrollTop+options.clientHeight>=options.scrollHeight-60)showBatch()};options.more=showBatch
+if(!hits.length)msg.textContent='Geen speler gevonden in deze selectie.'}
+query.onkeydown=e=>{if(e.key==='Escape')clearOptions();if(hits.length&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();idx=(idx+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;while(options.children.length<=idx&&options.children.length<hits.length)options.more();Array.from(options.children).forEach((b,i)=>b.className=i===idx?'active':'');options.children[idx].scrollIntoView({block:'nearest'})}}
+pick.onsubmit=e=>{e.preventDefault();let p=hits[idx]||players.find(([n])=>norm(n)===norm(query.value))||(hits.length===1&&hits[0]);if(!p){msg.textContent='Kies een speler uit de zoeklijst.';return}clearOptions();if(used.includes(p)){msg.textContent='Deze speler heb je al ingezet.';return}used.push(p);query.value="";move(p);query.blur()}
+
+function draw(stop=false){if(stop)return move(null);clearOptions();let t=team[turn],multiPlay=team.length>1,valid=team.filter(x=>x.points<=limit),best=Math.max(...valid.map(x=>x.points)),winners=valid.filter(x=>x.points===best)
+if(darts)winners=team.filter(x=>x.points===0)
+if(done&&multiPlay&&winners.length)t=winners[0]
+let d=remaining(t)
+who.textContent=multiPlay?t.name+(done?' · eindscore':' · aan zet'):''
+activeCard.className='hero tone'+(multiPlay?team.indexOf(t):0)+(multiPlay?' expanded':'')
+score.textContent=t.points;target.textContent=darts?0:limit;bar.style.width=Math.min(100,(limit-d)/limit*100)+'%';bar.style.background=d<0?'#ffdc45':'var(--lime)'
+left.textContent=d<0?(-d)+' boven het doel':d===0?'Precies raak!':(done?'Verschil van ':'Nog ')+d+(d===1?' punt':' punten')+(done?'':' te gaan')
+heading.textContent=!done?'Kies een speler':multiPlay?(!valid.length?'Iedereen is af!':winners.length>1?'Gelijkspel · '+winners.map(x=>x.name).join(' en '):winners[0].name+' wint!'):d<0?'Je bent af!':d===0?'Bullseye! Je hebt gewonnen.':'Score vastgezet'
+if(darts&&done&&!winners.length)heading.textContent='Geen winnaar · geen passende inzet meer'
+const feedback=x=>recent?.player===x?recent.from+' '+recent.label+' → '+x.points:''
+change.textContent=feedback(t)
+stand.innerHTML=multiPlay?team.map((x,i)=>x===t?'':'<div class="person tone'+i+(x.status==='Af'?' lost':'')+'" aria-label="'+esc(x.name+(x.status==='Af'?' af':'')).replaceAll('"','&quot;')+' '+x.points+'"><b>'+esc(x.name)+(x.status==='Af'?' · Af':'')+'</b><strong>'+x.points+'</strong><small>'+feedback(x)+'</small></div>').join(''):''
+
+result.className='';result.textContent=''
+if(d<0||lastOut){result.className=d<0?'out':'out notice';result.textContent=multiPlay?(done&&!valid.length?'Iedereen is af':(lastOut||t.name)+' is af'):'Je bent af!'}
+else if(d===0){result.className='win';result.textContent='Precies raak!'}
+if(d<0)left.textContent=(-d)+((-d)===1?' punt':' punten')+' boven het doel'
+if(!multiPlay&&d<0)heading.textContent='Nog een keer proberen?'
+fitScore()
+pick.hidden=done;again.hidden=!done;hold.hidden=darts;hold.disabled=done||!log.some(x=>x[0]===t.name&&x[2]!==null);count.textContent=log.length
+query.placeholder='Zoek op voor- of achternaam'
+list.innerHTML=log.map(([a,n,v,bust],i)=>'<div class="entry"><span class="muted">'+(log.length-i)+'</span><b>'+(multiPlay?esc(a)+' · ':'')+esc(n)+'</b><strong class="points">'+(v===null?'—':bust?'No score ('+v+')':(darts?'−':'+')+v)+'</strong></div>').join('')||'<div id="empty" class="muted">Nog geen beurten gespeeld.</div>'
+category.textContent=(darts?'Darten '+limit+' · ':'')+categories[key][0];showMissed()
+}
