@@ -14,22 +14,23 @@
 <path d="M15 17L29 3m-6 6V3m0 6h7"/>
 </svg> VOETBAL<i>DARTS</i>
 </b>
-<div class="actions">
-<button id="rulesBtn" aria-label="Spelregels" onclick="rules.showModal()">Spelregels</button>
-<button id="menu" aria-haspopup="dialog" aria-controls="settings" onclick="setup()">Instellingen<svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-<path d="M3 6l5 5 5-5"/>
-</svg>
-</button>
-</div>
-</header>
-<main>
+<details id="navigation">
+<summary aria-label="Menu"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18M3 12h18M3 19h18"/></svg></summary>
+<div id="menuPanel">
 <div id="onlineBar">
 <button id="hostBtn">Spel hosten</button>
-<button id="joinBtn" class="play">Deelnemen</button>
+<button id="joinBtn">Deelnemen</button>
 </div>
+<button id="menu" onclick="setup()">Lokaal spel instellen</button>
+<button id="rulesBtn" onclick="rules.showModal()">Spelregels</button>
+</div>
+</details>
+</header>
+<main>
 <div id="connection" role="status"></div>
-<section id="lobby" hidden>
-<div class="row"><b id="roomTitle"></b><button id="leaveBtn">Verlaten</button></div>
+<details id="lobby" hidden>
+<summary id="roomTitle"></summary>
+<div id="roomPanel">
 <div id="waiting">
 <p id="roomInfo"></p>
 <strong id="roomCode"></strong>
@@ -38,8 +39,13 @@
 <div id="roster"></div>
 <button id="beginBtn" class="play">Start spel</button>
 </div>
+<div id="roomActions">
 <button id="forcePass" hidden>Beurt overslaan</button>
-</section>
+<button id="endRound" hidden>Ronde stoppen</button>
+<button id="leaveBtn">Verlaten</button>
+</div></div>
+</details>
+<div id="spectator" hidden>Je kijkt mee · Je speelt automatisch mee in de volgende ronde.</div>
 <div id="board">
 <section id="activeCard" class="hero">
 <div id="category">
@@ -143,6 +149,11 @@
 <option value="301">Darten · 301 naar 0</option>
 <option value="101">Darten · 101 naar 0</option>
 </select>
+<div id="hostOptions" hidden>
+<label for="hostName">ZELF MEESPELEN</label>
+<input id="hostName" maxlength="18" placeholder="Vul je spelersnaam in" autocomplete="given-name">
+<p class="muted">Laat leeg als je alleen het scorebord wilt tonen.</p>
+</div>
 <div id="localNames"><label for="num">DEELNEMERS</label>
 <select id="num">
 </select>

@@ -56,3 +56,11 @@ Gebruik dezelfde browser om na herladen terug te keren. Een deelnemer die vertre
 
 Voor ontwikkeling is eerst `npm ci` nodig. Met `npm test` test je ook de database lokaal via PGlite en drie gesimuleerde schermen zonder verbinding met Supabase.
 
+
+### Spelleider en toeschouwers
+
+Voer bij deze update het volledige bestand `supabase.sql` opnieuw uit in de SQL Editor. De functie wordt bijgewerkt en bestaande kamers blijven behouden. Vernieuw de site op alle apparaten.
+
+Open het menu rechtsboven en kies **Spel hosten**. Vul je naam in om mee te spelen of laat het veld leeg voor een apart scorebord. Via **Spelleider** vind je de QR-code, deelnemers en de opties om een ronde te stoppen of de kamer te sluiten. Wie later aansluit kijkt mee en speelt vanaf de volgende ronde, zolang er plek is binnen de limiet van acht.
+
+De extra fotokoppelingen in `src/portraits.json` zijn op naam gekoppeld met de [Transfermarkt-dataset van dcaribou](https://github.com/dcaribou/transfermarkt-datasets). De foto's worden extern geladen. Namen die niet eenduidig gekoppeld kunnen worden krijgen initialen.

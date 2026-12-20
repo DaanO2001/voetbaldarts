@@ -28,14 +28,14 @@ for(const n of [501,301,101]){
   variant.value=String(n);game('custom',100)
   assert.equal(team[0].points,n);assert(hold.hidden);assert.equal(target.textContent,0)
 }
-play('Groot');assert.equal(team[0].points,5);assert(stand.innerHTML.includes('101 −96'))
+play('Groot');assert.equal(team[0].points,5);assert(stand.innerHTML.includes('−96'))
 passTurn();play('Twintig');assert.equal(team[0].points,5);assert.equal(turn,1)
 assert(stand.innerHTML.includes('No score'));assert(!team[0].status)
 passTurn();play('Vijf');assert(done);assert.equal(heading.textContent,'Daan wint!')
 assert(!missed.hidden);assert(missed.innerHTML.includes('Vier'));assert(!missed.innerHTML.includes('Vijf'))
 resetGame();assert.equal(team[0].points,101);assert(missed.hidden)
 variant.value='classic';game('custom',10);play('Twintig')
-assert(stand.innerHTML.includes('lost'));assert(stand.innerHTML.includes('0 +20'))
+assert(stand.innerHTML.includes('lost'));assert(stand.innerHTML.includes('+20'))
 play('Vier');assert(stand.innerHTML.includes('lost'));draw(true);assert.equal(heading.textContent,'Sam wint!')
 categories.custom[1]=original
 

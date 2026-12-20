@@ -4,7 +4,7 @@ const lib=buildSync({entryPoints:['src/online-lib.js'],bundle:true,write:false,g
 const read = name => readFileSync('src/'+name,'utf8').trim()
 const data = name => JSON.stringify(JSON.parse(read(name+'.json'))).replaceAll('<','\\u003c')
 const template = read('template.html').replace('<!--CSS-->',()=>read('style.css'))
-const game = read('game.js').replace('/*DATA_snapshot*/null',()=>data('snapshot')).replace('/*DATA_tables*/null',()=>data('tables'))
+const game = read('game.js').replace('/*DATA_portraits*/null',()=>data('portraits')).replace('/*DATA_snapshot*/null',()=>data('snapshot')).replace('/*DATA_tables*/null',()=>data('tables'))
 function render(live){
   const script = ['const LIVE_STATS = '+live+';',game,read('catalog.js'),'const seed='+data('seed')+';',read('ui.js'),'updateGame(); draw();','if(typeof window!=="undefined"){',lib,read('online.js'),'}'].join('\n')
   new Function(script)

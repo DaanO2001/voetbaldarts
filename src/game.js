@@ -79,16 +79,20 @@ function fitScore(){let len=String(score.textContent).length+.46*(String(target.
 
 function clearOptions(){throwBtn.disabled=!query.value.trim();options.onscroll=null;options.innerHTML='';hits=[];idx=-1;msg.textContent=''}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/æ/g,'ae').replace(/ø/g,'o').replace(/ĳ/g,'ij').replace(/rooij/g,'rooy').replace(/cruyff/g,'cruijff').replace(/[^a-z0-9]/g,'')
+const extraPhotos=/*DATA_portraits*/null
 const photos=new Map(snapshot.elements.map(x=>[norm(x.first_name+' '+x.second_name),x.code]))
 function portrait(name){
   const avatar=document.createElement('span')
   avatar.className='avatar'
   avatar.textContent=name.split(/ +/).slice(0,2).map(w=>w[0]).join('').toUpperCase()
   const code=key!=='custom'&&photos.get(norm(name))
-  if(code){
+  const photo=key!=='custom'&&Object.hasOwn(extraPhotos,norm(name))&&extraPhotos[norm(name)]
+  if(code||photo){
     const img=document.createElement('img')
-    img.loading='lazy';img.alt='';img.onerror=()=>img.remove()
-    img.src='https://resources.premierleague.com/premierleague25/photos/players/110x140/'+code+'.png'
+    img.loading='lazy';img.alt='';img.referrerPolicy='no-referrer'
+    const backup=photo&&'https://img.a.transfermarkt.technology/portrait/header/'+photo+'.jpg?lm=1'
+    img.onerror=()=>{if(backup&&img.src!==backup)img.src=backup;else img.remove()}
+    img.src=!code?backup:'https://resources.premierleague.com/premierleague25/photos/players/110x140/'+code+'.png'
     avatar.append?.(img)
   }
   return avatar
@@ -110,7 +114,7 @@ score.textContent=t.points;target.textContent=darts?0:limit;bar.style.width=Math
 left.textContent=d<0?(-d)+' boven het doel':d===0?'Precies raak!':(done?'Verschil van ':'Nog ')+d+(d===1?' punt':' punten')+(done?'':' te gaan')
 heading.textContent=!done?'Kies een speler':multiPlay?(!valid.length?'Iedereen is af!':winners.length>1?'Gelijkspel · '+winners.map(x=>x.name).join(' en '):winners[0].name+' wint!'):d<0?'Je bent af!':d===0?'Bullseye! Je hebt gewonnen.':'Score vastgezet'
 if(darts&&done&&!winners.length)heading.textContent='Geen winnaar · geen passende inzet meer'
-const feedback=x=>recent?.player===x?recent.from+' '+recent.label+' → '+x.points:''
+const feedback=x=>recent?.player===x?recent.label:''
 change.textContent=feedback(t)
 stand.innerHTML=multiPlay?team.map((x,i)=>x===t?'':'<div class="person tone'+i+(x.status==='Af'?' lost':'')+'" aria-label="'+esc(x.name+(x.status==='Af'?' af':'')).replaceAll('"','&quot;')+' '+x.points+'"><b>'+esc(x.name)+(x.status==='Af'?' · Af':'')+'</b><strong>'+x.points+'</strong><small>'+feedback(x)+'</small></div>').join(''):''
 

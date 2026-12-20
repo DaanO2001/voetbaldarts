@@ -28,7 +28,7 @@ begin
      exit when not exists(select from voetbal.rooms where code=pin);
    end loop;
    insert into voetbal.rooms(code,owner_id,config,scores)
-   values(pin,u,payload-'scores',array(select jsonb_array_elements_text(payload->'scores')::int)) returning * into r;
+   values(pin,u,payload-'scores'-'name'-'stopped',array(select jsonb_array_elements_text(payload->'scores')::int)) returning * into r;
  elsif action='read' then
    select * into r from voetbal.rooms where code=pin and expires>now();
  else
@@ -40,9 +40,9 @@ begin
  goal:=(r.config->>'goal')::int;
  darts:=(r.config->>'darts')::boolean;
  n:=cardinality(r.names);
- if action='join' and seat is null and not host then
+ if (action='join' and seat is null and not host) or (action='create' and coalesce(payload->>'name','')<>'') then
    nickname:=trim(payload->>'name');
-   if r.phase<>'lobby' or n>=8 then raise exception 'Spel begonnen of kamer vol.'; end if;
+   if n>=8 then raise exception 'De kamer zit vol (8 spelers).'; end if;
    if coalesce(length(nickname),0) not between 1 and 18 or exists(select from unnest(r.names) x where lower(x)=lower(nickname)) then raise exception 'Kies een andere naam.'; end if;
    r.members:=array_append(r.members,u); r.names:=array_append(r.names,nickname); seat:=n+1;
  elsif not host and seat is null then raise exception 'Je zit niet in deze kamer.';
@@ -53,10 +53,13 @@ begin
  elsif host and action='remove' and r.phase='lobby' then
    i:=(payload->>'index')::int+1;
    r.members:=array_remove(r.members,r.members[i]); r.names:=array_remove(r.names,r.names[i]);
+ elsif host and action='stop' and r.phase='playing' then
+   r.phase:='done'; r.config:=r.config||'{"stopped":true}'::jsonb;
  elsif host and action='start' and r.phase in ('lobby','done') and n>0 then
-   r.phase:='playing'; r.moves:='[]'; r.active:=1;
+   r.phase:='playing'; r.config:=r.config-'stopped'; r.moves:='[]'; r.active:=1;
    r.remaining:=array_fill(goal,array[n]); r.finished:=array_fill(false,array[n]);
  elsif r.phase='playing' and ((seat=r.active and action in ('pick','pass','hold')) or (host and action='pass')) then
+   n:=cardinality(r.remaining);
    i:=r.active;
    if action='pick' then
      idx:=(payload->>'index')::int;
@@ -80,13 +83,13 @@ begin
      loop r.active:=r.active%n+1; exit when not r.finished[r.active]; end loop;
    end if;
  else raise exception 'Deze actie is nu niet toegestaan.'; end if;
- if action not in ('read','create') then
+ if action<>'read' then
    r.rev:=r.rev+1;
-   update voetbal.rooms set members=r.members,names=r.names,remaining=r.remaining,finished=r.finished,
+   update voetbal.rooms set config=r.config,members=r.members,names=r.names,remaining=r.remaining,finished=r.finished,
      moves=r.moves,phase=r.phase,active=r.active,rev=r.rev where code=pin;
  end if;
- return jsonb_build_object('pin',pin,'host',host,'seat',seat,'names',r.names,'config',r.config,
-   'moves',r.moves,'phase',r.phase,'active',r.active,'rev',r.rev);
+ return jsonb_build_object('pin',pin,'host',host,'seat',array_position(r.members,u),'names',r.names,'config',r.config,
+   'playingCount',cardinality(r.remaining),'moves',r.moves,'phase',r.phase,'active',r.active,'rev',r.rev);
 end $$;
 revoke execute on function public.voetbal(text,text,jsonb) from public,anon;
 grant execute on function public.voetbal(text,text,jsonb) to authenticated;

@@ -1,4 +1,9 @@
 ﻿const db=OnlineLib.createClient('https://uamknjzazogmdubodrqw.supabase.co','sb_publishable_d6Nfeva4ZCbbXdtIaOb-UQ_P2z2uHg6',{auth:{detectSessionInUrl:false}})
+const navPanel=document.getElementById('navigation')
+document.addEventListener('click',e=>{
+ if(!navPanel.contains(e.target)||e.target.closest('button'))navPanel.open=false
+})
+document.addEventListener('keydown',e=>{if(e.key==='Escape')navPanel.open=false})
 let room=null,channel=null,busy=false,reading=false,hosting=false
 const localStart=start.onsubmit, localPick=pick.onsubmit
 const storageKey='voetbal-kamer'
@@ -49,7 +54,7 @@ async function send(action,fields={},pin=room?.pin||''){
        .on('broadcast',{event:'sync'},refresh).subscribe(status=>{if(status==='SUBSCRIBED')refresh()})
    }
    if(action!=='read')channel.send({type:'broadcast',event:'sync',payload:{}})
-   if(action==='pick'||action==='pass'||action==='hold')query.value=''
+   if(['pick','pass','hold','stop','start'].includes(action))query.value=''
    renderRoom(next)
    localStorage.setItem(storageKey,next.pin)
    settings.close();joinDialog.close();say('')
@@ -70,33 +75,37 @@ function renderRoom(next){
  onlineBar.hidden=menu.hidden=true
  lobby.hidden=false
  board.hidden=phase==='lobby'
- waiting.hidden=!board.hidden
- roomTitle.textContent=(host?'Spelleider':next.names[seat-1])+' · '+pin
+ if(!previous||previous.phase!==phase)lobby.open=board.hidden
+ const count=next.playingCount??next.names.length
+ spectator.hidden=!seat||seat<=count||board.hidden
+ endRound.hidden=!host||phase!=='playing'||next.playingCount===undefined
+ waiting.hidden=false
+ roomTitle.textContent=(host?'Spelleider':next.names[seat-1])+' · Spelkamer'
  leaveBtn.textContent=host?'Kamer sluiten':'Verlaten'
- forcePass.hidden=!host||phase!=='playing'
- if(phase==='lobby'){
+ forcePass.hidden=!host||phase!=='playing'||seat===next.active
+ {
    roomInfo.textContent=categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
    roomCode.textContent=pin.slice(0,3)+' '+pin.slice(3)
    qr.hidden=!host
-   invite.textContent=host?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Wacht tot de spelleider start.'
+   invite.textContent=next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe kamerfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':host?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Wacht tot de spelleider start.'
    if(host&&!previous)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{width:210,margin:2})
    roster.replaceChildren()
    next.names.forEach((name,i)=>{
      const row=document.createElement('div')
-     row.className='entry';row.textContent=name
-     if(host){
+     row.className='entry';row.textContent=name+(i+1===seat?' · jij':'')+(phase!=='lobby'&&i>=count?' · volgende ronde':'')
+     if(host&&phase==='lobby'){
        const btn=document.createElement('button')
        btn.textContent='Verwijder';btn.onclick=()=>send('remove',{index:i});row.append(btn)
      }
      roster.append(row)
    })
-   beginBtn.hidden=!host
+   beginBtn.hidden=!host||phase!=='lobby'
    beginBtn.disabled=!next.names.length
    beginBtn.textContent='Start spel · '+next.names.length+'/8'
-   return
+   if(phase==='lobby')return
  }
  key=config.key;players=categories[key][1];limit=config.goal;darts=config.darts
- team=next.names.map(name=>({name,points:darts?limit:0,status:'',before:null}))
+ team=next.names.slice(0,count).map(name=>({name,points:darts?limit:0,status:'',before:null}))
  used=[];log=[];recent=null;lastOut=''
  for(const m of next.moves){
    const t=team[m.seat-1]
@@ -114,25 +123,32 @@ function renderRoom(next){
  }
  turn=next.active-1;done=phase==='done'
  draw()
+ if(config.stopped){
+   heading.textContent='Ronde gestopt door de spelleider'
+   result.textContent='';result.className=''
+ }
+ hold.textContent='Score vastzetten'
  const mine=seat===next.active
  pick.hidden=done||!mine
  again.hidden=!done||!host
+ if(previous?.phase==='done'&&!done){query.value='';clearOptions()}
+ if(team.length===1)who.textContent=team[0].name+(done?' · eindscore':' · aan zet')
  if(!done){
    heading.textContent=mine?'Jij bent aan de beurt!':team[turn].name+' is aan de beurt'
-   if(!host&&!mine)heading.textContent+=' · Jouw score '+team[seat-1].points
+   if(seat&&seat<=count&&!mine)heading.textContent+=' · Jouw score '+team[seat-1].points
    if(mine&&query.value)query.oninput()
    if(previous?.phase==='playing'&&previous.active!==next.active)animateTurn(team[previous.active-1])
  }
 }
 hostBtn.onclick=()=>{
- hosting=true;localNames.hidden=true;hostError.textContent=''
+ hostOptions.hidden=false;hosting=true;localNames.hidden=true;hostError.textContent=''
  setupTitle.textContent='Spel hosten';submitGame.textContent='Kamer maken'
  setup()
  kind.querySelector('option:last-child').disabled=true
  if(kind.value==='Eigen lijst'){kind.value='Competitie';kind.onchange()}
 }
 settings.onclose=()=>{
- hosting=false;localNames.hidden=false;hostError.textContent=''
+ hostOptions.hidden=true;hosting=false;localNames.hidden=false;hostError.textContent=''
  kind.querySelector('option:last-child').disabled=false
  setupTitle.textContent='Spel instellen';submitGame.textContent='Start spel'
 }
@@ -140,7 +156,7 @@ start.onsubmit=e=>{
  if(!hosting)return localStart(e)
  e.preventDefault()
  if(!mode.value||mode.value==='custom')return
- send('create',{key:mode.value,goal:+variant.value||+goal.value,darts:!!+variant.value,scores:categories[mode.value][1].map(p=>p[1])})
+ send('create',{name:hostName.value.trim(),key:mode.value,goal:+variant.value||+goal.value,darts:!!+variant.value,scores:categories[mode.value][1].map(p=>p[1])})
 }
 joinBtn.onclick=()=>{joinError.textContent='';joinDialog.showModal()}
 joinForm.onsubmit=e=>{e.preventDefault();send('join',{name:nickname.value.trim()},roomPin.value)}
@@ -149,6 +165,7 @@ leaveBtn.onclick=()=>{
  if(room.host){if(confirm('Kamer voor iedereen sluiten?'))send('close')}
  else leave()
 }
+endRound.onclick=()=>{if(confirm('Ronde voor iedereen stoppen en de eindstand tonen?'))send('stop')}
 forcePass.onclick=()=>{if(confirm('Deze beurt overslaan?'))send('pass')}
 skipBtn.onclick=()=>room?send('pass'):passTurn()
 hold.onclick=()=>room?send('hold'):draw(true)
@@ -156,7 +173,7 @@ again.onclick=()=>room?send('start'):resetGame()
 pick.onsubmit=e=>{
  if(!room)return localPick(e)
  e.preventDefault()
- if(room.host||room.seat!==room.active||done)return
+ if(room.seat!==room.active||done)return
  const p=hits[idx]||players.find(([name])=>norm(name)===norm(query.value))||(hits.length===1&&hits[0])
  if(!p||used.includes(p)){msg.textContent=p?'Deze speler is al ingezet.':'Kies een speler uit de zoeklijst.';return}
  send('pick',{index:players.indexOf(p)})
