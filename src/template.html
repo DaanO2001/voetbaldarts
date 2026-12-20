@@ -130,8 +130,8 @@
 </form>
 </dialog>
 
-<dialog id="rules">
-<h2>Zo speel je</h2>
+<dialog id="rules" aria-labelledby="rulesHeading">
+<h2 id="rulesHeading" tabindex="-1" autofocus>Zo speel je</h2>
 <div id="rankRules" hidden>
 <h3>Eredivisie Top 1000</h3>
 <p>Iedere ronde kiest iemand een Eredivisiespeler. Is er nog geen plek bekend? Kies dan opnieuw.</p>
@@ -147,7 +147,7 @@
 <div>
 </div>
 </div>
-<div style="margin-top:8px">Dennis Bergkamp　<b>+87</b>
+<div class="exampleScore">Dennis Bergkamp　<b>+87</b>
 </div>
 </div>
 <div class="exrow">
@@ -170,7 +170,7 @@
 <div class="example">Voorbeeld · Premier League · Carrièregoals<br>
 <strong id="dartExample"></strong>
 <div class="track"><div id="dartProgress"></div></div>
-<div style="margin-top:8px">Dennis Bergkamp　<b>−87</b></div>
+<div class="exampleScore">Dennis Bergkamp　<b>−87</b></div>
 </div>
 <p>Stel dat je nog <b>5 punten</b> over hebt.</p>
 <div class="exrow"><b>−3</b><span>Je houdt 2 punten over.</span></div>
@@ -222,7 +222,7 @@
 </p>
 <div id="customBox" hidden>
 <input id="customTitle" maxlength="60" placeholder="Bijv. Assists voor Ajax">
-<textarea id="customData" rows="5" style="width:100%;margin:8px 0;font:inherit" placeholder="Eén naam en aantal per regel&#10;Speler A, 15&#10;Speler B, 8">
+<textarea id="customData" rows="5"  placeholder="Eén naam en aantal per regel&#10;Speler A, 15&#10;Speler B, 8">
 </textarea>
 </div>
 </div>

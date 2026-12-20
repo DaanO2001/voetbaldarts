@@ -1,6 +1,16 @@
 import worker from './dist/server/index.js'
 import assert from 'node:assert/strict'
 const h=await (await worker.fetch(new Request('https://test/'),{})).text()
+const css=h.split('<style>')[1].split('</style>')[0]
+for(const [,property,value] of css.matchAll(/(?:^|[;{])\s*((?:margin|padding|gap|row-gap|column-gap)(?:-[a-z-]+)?):([^;}]+)/g)){
+  for(const [,size] of value.matchAll(/([\d.]+)px/g)){
+    assert.equal(Number(size)%4,0,property+' '+value)
+  }
+}
+for(const [,step,size] of css.matchAll(/--space-(\d+):\s*(\d+)px/g)){
+  assert.equal(Number(step)%4,0)
+  assert.equal(step,size)
+}
 globalThis.Option=class{constructor(t,v){this.value=v}}
 globalThis.document={createElement:()=>({})}
 for(let [,id] of h.matchAll(/id="(\w+)"/g))globalThis[id]={style:{},value:'',focus(){},blur(){},add(o){if(!this.value)this.value=o.value},replaceChildren(){this.children=[];this.value=''},append(){},close(){},showModal(){},children:[]}
