@@ -432,3 +432,8 @@ summary::-webkit-details-marker{display:none}
 #playPanel:has(#pick[hidden]):has(#again[hidden]):has(#heading:empty){display:none}
 #roster .entry button{display:grid;place-items:center;flex:0 0 44px;height:44px;color:#a6bdd8;border:0;background:transparent}
 #roster .entry button:is(:hover,:focus-visible,:active){background:#ff65721a;color:#ffb6b9}
+
+.playerLabel,.entry b{min-width:0;overflow-wrap:anywhere}
+.clubLine{display:block;color:#abc6e4;font-size:13px;font-weight:500;line-height:1.35;margin-top:3px}
+.clubLine.retired{color:#c3bcd9}
+#options button:is(:hover,.active) .clubLine{color:#e0edff}

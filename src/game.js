@@ -70,7 +70,7 @@ function showMissed(){
     const room=t.before??remaining(t)
     const picks=available.filter(p=>p[1]<=room).slice(0,5)
     return '<h3>'+esc(t.name)+' · '+(t.before===null?'nog ':'vóór laatste inzet nog ')+room+'</h3>'+
-      (picks.map(([name,value])=>'<div class="entry"><b>'+esc(name)+'</b><strong class="points">'+value+(value===room?' ✓':'')+'</strong></div>').join('')||'<p class="muted">Geen ongekozen speler met een passende positieve score.</p>')
+      (picks.map(([name,value])=>'<div class="entry"><b>'+esc(name)+clubMarkup(name)+'</b><strong class="points">'+value+(value===room?' ✓':'')+'</strong></div>').join('')||'<p class="muted">Geen ongekozen speler met een passende positieve score.</p>')
   }).join('')
 }
 
@@ -131,7 +131,7 @@ function portrait(name){
 }
 query.oninput=()=>{clearOptions();let q=norm(query.value);if(!q)return
 hits=players.filter(([n,v,a])=>norm(n).includes(q)||norm(a||"").includes(q)).sort((a,b)=>a[0].localeCompare(b[0]))
-let shown=0;function showBatch(){const next=hits.slice(shown,shown+60);shown+=next.length;next.forEach(p=>{let b=document.createElement('button');b.type='button';b.textContent=p[0]+(used.includes(p)?' · al ingezet':'');b.prepend?.(portrait(p[0]));b.onclick=()=>{query.value=p[0];clearOptions();query.blur()};options.append(b)})}showBatch();options.onscroll=()=>{if(shown<hits.length&&options.scrollTop+options.clientHeight>=options.scrollHeight-60)showBatch()};options.more=showBatch
+let shown=0;function showBatch(){const next=hits.slice(shown,shown+60);shown+=next.length;next.forEach(p=>{let b=document.createElement('button');b.type='button';b.innerHTML='<span class="playerLabel">'+esc(p[0])+(used.includes(p)?' · al ingezet':'')+clubMarkup(p[0])+'</span>';b.prepend?.(portrait(p[0]));b.onclick=()=>{query.value=p[0];clearOptions();query.blur()};options.append(b)});linkClubs(options)}showBatch();options.onscroll=()=>{if(shown<hits.length&&options.scrollTop+options.clientHeight>=options.scrollHeight-60)showBatch()};options.more=showBatch
 if(!hits.length)msg.textContent='Geen speler gevonden in deze selectie.'}
 query.onkeydown=e=>{if(e.key==='Escape')clearOptions();if(hits.length&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();idx=(idx+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;while(options.children.length<=idx&&options.children.length<hits.length)options.more();Array.from(options.children).forEach((b,i)=>b.className=i===idx?'active':'');options.children[idx].scrollIntoView({block:'nearest'})}}
 pick.onsubmit=e=>{e.preventDefault();let p=hits[idx]||players.find(([n])=>norm(n)===norm(query.value))||(hits.length===1&&hits[0]);if(!p){msg.textContent='Kies een speler uit de zoeklijst.';return}clearOptions();if(used.includes(p)){msg.textContent='Deze speler heb je al ingezet.';return}used.push(p);query.value="";move(p);query.blur()}
@@ -145,7 +145,7 @@ function updateRules(countdown,goalPoints){
     dartProgress.style.width=(87/goalPoints*100)+'%'
   }else classicTitle.textContent='Klassiek · Doel '+goalPoints
 }
-function draw(stop=false){if(stop)return move(null);updateRules(darts,limit);clearOptions();let t=team[turn],multiPlay=team.length>1,valid=team.filter(x=>x.points<=limit),best=Math.max(...valid.map(x=>x.points)),winners=valid.filter(x=>x.points===best)
+function draw(stop=false){clubObserver?.disconnect();visibleClubs.clear();if(stop)return move(null);updateRules(darts,limit);clearOptions();let t=team[turn],multiPlay=team.length>1,valid=team.filter(x=>x.points<=limit),best=Math.max(...valid.map(x=>x.points)),winners=valid.filter(x=>x.points===best)
 if(darts)winners=team.filter(x=>x.points===0)
 if(done&&multiPlay&&winners.length)t=winners[0]
 let d=remaining(t)
@@ -167,6 +167,6 @@ if(!multiPlay&&d<0)heading.textContent='Nog een keer proberen?'
 fitScore()
 pick.hidden=done;again.hidden=!done;hold.hidden=darts;hold.disabled=done||!log.some(x=>x[0]===t.name&&x[2]!==null);count.textContent=log.length
 query.placeholder='Zoek op voor- of achternaam'
-list.innerHTML=log.map(([a,n,v,bust],i)=>'<div class="entry"><span class="muted">'+(log.length-i)+'</span><b>'+(multiPlay||a!==t.name?esc(a)+' · ':'')+esc(n)+'</b><strong class="points">'+(v===null?'—':bust?'No score ('+v+')':(darts?'−':'+')+v)+'</strong></div>').join('')||'<div id="empty" class="muted">Nog geen beurten gespeeld.</div>'
-category.textContent=(darts?'Darten '+limit+' · ':'')+categories[key][0];showMissed()
+list.innerHTML=log.map(([a,n,v,bust],i)=>'<div class="entry"><span class="muted">'+(log.length-i)+'</span><b>'+(multiPlay||a!==t.name?esc(a)+' · ':'')+esc(n)+(v===null?'':clubMarkup(n))+'</b><strong class="points">'+(v===null?'—':bust?'No score ('+v+')':(darts?'−':'+')+v)+'</strong></div>').join('')||'<div id="empty" class="muted">Nog geen beurten gespeeld.</div>'
+category.textContent=(darts?'Darten '+limit+' · ':'')+categories[key][0];showMissed();linkClubs(list);if(done)linkClubs(missed)
 }

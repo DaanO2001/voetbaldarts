@@ -108,9 +108,21 @@ assert.equal(b.who.textContent,'Sam is aan de beurt')
 assert(b.playPanel.hidden&&b.stand.querySelector('.mine').textContent.includes('Daan (jij)'))
 assert(host.activeCard.contains(host.forcePass)&&!host.forcePass.hidden)
 assert(host.lobby.contains(host.endRound)&&!host.lobby.contains(host.forcePass))
+for(const [player,club] of [['Erling Haaland','Manchester City'],['Dennis Bergkamp','Laatste club · Arsenal']]){
+ a.query.value=player
+ a.query.oninput()
+ assert.equal(a.options.querySelector('.clubLine').textContent,club)
+ a.options.querySelector('button').click()
+ assert.equal(a.query.value,player)
+}
+const careerBox=(role,year,total)=>'<table class="infobox"><tr><th>Current team</th><td>'+role+'</td></tr><tr><th>Senior career*</th></tr><tr><th>'+year+'</th><td>Ajax</td></tr>'+total+'<tr><th>International career</th></tr><tr><th>2014</th><td>Netherlands</td></tr></table>'
+assert.equal(a.readClubProfile(careerBox('PSV (manager)','2000–2010','<tr><th>Total</th></tr>')),'!Ajax')
+assert.equal(a.readClubProfile(careerBox('Ajax','2023–','')),'Ajax')
+assert.equal(a.readClubProfile(careerBox('','2022–2023','')),null)
 await a.requestRoom('pick',{index:a.eval("getPlayers().findIndex(p=>p[0]==='Dennis Bergkamp')")})
 await host.syncRoom();await b.syncRoom()
 assert(host.stand.textContent.includes('87'))
+assert.equal(host.list.querySelector('.clubLine').textContent,'Laatste club · Arsenal')
 assert(!b.pick.hidden&&a.pick.hidden&&host.who.textContent.includes('Daan'))
 assert(!b.playPanel.hidden&&a.playPanel.hidden&&a.forcePass.hidden)
 assert.equal(a.heading.textContent,'')

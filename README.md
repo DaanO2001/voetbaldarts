@@ -64,3 +64,7 @@ Voer bij deze update het volledige bestand `supabase.sql` opnieuw uit in de SQL 
 Open het menu rechtsboven en kies **Spel hosten**. Vul je naam in om mee te spelen of laat het veld leeg voor een apart scorebord. Via **Spelleider** vind je de QR-code, deelnemers en de opties om een ronde te stoppen of de kamer te sluiten. Wie later aansluit kijkt mee en speelt vanaf de volgende ronde, zolang er plek is binnen de limiet van acht.
 
 De extra fotokoppelingen in `src/portraits.json` zijn op naam gekoppeld met de [Transfermarkt-dataset van dcaribou](https://github.com/dcaribou/transfermarkt-datasets). De foto's worden extern geladen. Namen die niet eenduidig gekoppeld kunnen worden krijgen initialen.
+
+### Clubnamen
+
+`src/clubs.json` bevat een selectie uit de spelers- en transferlijsten van [dcaribou](https://github.com/dcaribou/transfermarkt-datasets) en gecontroleerde loopbaanvermeldingen. Een uitroepteken vóór een club markeert de laatste club van een gestopte voetballer. De browser raadpleegt voor zichtbare namen waar mogelijk het Engelstalige Wikipedia-profiel via de REST API en gebruikt alleen de seniorenloopbaan. Trainersteams en nationale teams tellen niet mee. De offline lijst kan na transfers achterlopen. Eigen lijsten worden niet opgezocht.
