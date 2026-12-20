@@ -3,7 +3,17 @@ import {buildSync} from 'esbuild'
 const lib=buildSync({entryPoints:['src/online-lib.js'],bundle:true,write:false,globalName:'OnlineLib',minify:true}).outputFiles[0].text
 const read = name => readFileSync('src/'+name,'utf8').trim()
 const data = name => JSON.stringify(JSON.parse(read(name+'.json'))).replaceAll('<','\\u003c')
-const template = read('template.html').replace('<!--CSS-->',()=>read('style.css'))
+// Keep the standalone page and the server version self-contained.
+const fontDir='node_modules/@fontsource/poppins/'
+const fonts=[400,500,600,700,800,900,'900-italic'].map(weight=>{
+  const css=readFileSync(fontDir+weight+'.css','utf8')
+  return css.slice(css.indexOf('/* poppins-latin-ext-')).replace(
+    /src: url\(\.\/files\/([a-z0-9-]+\.woff2)\)[^;]+;/g,
+    (_,file)=>"src:url(data:font/woff2;base64,"+readFileSync(fontDir+'files/'+file).toString('base64')+") format('woff2');"
+  )
+}).join('\n')
+const license=readFileSync(fontDir+'LICENSE','utf8')
+const template = read('template.html').replace('<!--CSS-->',()=>'/* '+license+' */\n'+fonts+'\n'+read('style.css'))
 const game = read('game.js').replace('/*DATA_portraits*/null',()=>data('portraits')).replace('/*DATA_snapshot*/null',()=>data('snapshot')).replace('/*DATA_tables*/null',()=>data('tables'))
 function render(live){
   const clubs=read('clubs.js').replace('/*DATA_clubs*/null',()=>data('clubs')).replace('/*DATA_badges*/null',()=>data('badges')).replace('/*DATA_rankLogos*/null',()=>data('rank-logos'))

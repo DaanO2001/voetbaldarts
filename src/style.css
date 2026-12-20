@@ -11,12 +11,12 @@
 @media(max-width:600px){:root{--dialog-space:var(--space-16)}}
 
 *{box-sizing:border-box}
-body{margin:0;background:#0d0e16;color:#fafaff;font:16px Arial,sans-serif;--lime:#ffdc45;--line:#30313f;--muted:#acadc2}
+body{margin:0;font:400 16px/1.4 Poppins,sans-serif}
 main,header{width:min(800px,calc(100% - var(--space-32)));margin:auto}
 header,.row,nav,form,.entry{display:flex;align-items:center;justify-content:space-between;gap:var(--space-12)}
 header{padding:var(--space-24) 0;border-bottom:1px solid var(--line)}
 b,strong{font-weight:900}
-header b{font:italic 1000 24px Arial;letter-spacing:-1.3px}
+header b{font:italic 900 24px/1.2 Poppins,sans-serif;letter-spacing:-1.3px}
 i,em{color:var(--lime)}
 button,input{font:inherit;color:inherit;border:1px solid #414254;background:#20212f;border-radius:11px;padding:var(--space-16);font-weight:bold}
 button{cursor:pointer}
@@ -105,7 +105,6 @@ nav b{width:100%}
 #settings h2{margin-bottom:var(--space-16)}
 #settings .row{position:sticky;bottom:calc(-1 * var(--dialog-space));background:#1b1c2a;padding:var(--space-16) 0 var(--dialog-space);margin-bottom:calc(-1 * var(--dialog-space));z-index:1}
 #source{overflow-wrap:anywhere}
-body{background:#0e0e19;font-family:system-ui,sans-serif}
 
 header,main{width:min(800px,calc(100% - var(--space-32)))}
 
@@ -356,7 +355,7 @@ dialog::backdrop{background:#061933}
 #stand .person b{min-width:0;word-break:normal}
 #stand .person{flex-wrap:wrap;row-gap:var(--space-4)}
 #stand .person strong{margin-left:auto}
-#stand .person b{flex:1 1 4ch}
+#stand .person b{flex:1 1 max-content}
 #stand .person strong{font-variant-numeric:tabular-nums}
 #stand .person b,#stand .person strong{color:#fff}
 .hero.expanded h1 span{color:white}

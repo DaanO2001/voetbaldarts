@@ -87,6 +87,7 @@ function showMissed(){
 function fitScore(){let len=String(score.textContent).length+.46*(String(target.textContent).length+1);numbers.style.fontSize='min('+Math.min(27,119/len)+'vw,'+Math.min(178,1080/len)+'px)';if(numbers.clientWidth){let width=numbers.clientWidth;if(numbers.scrollWidth>width)numbers.style.fontSize=Math.floor(parseFloat(getComputedStyle(numbers).fontSize)*width/numbers.scrollWidth*.97)+'px'}}
 
 
+document.fonts?.ready.then(fitScore)
 function clearOptions(){visiblePortraits?.disconnect();throwBtn.disabled=!query.value.trim();options.onscroll=null;options.innerHTML='';hits=[];idx=-1;msg.textContent=''}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/æ/g,'ae').replace(/ø/g,'o').replace(/ĳ/g,'ij').replace(/rooij/g,'rooy').replace(/cruyff/g,'cruijff').replace(/[^a-z0-9]/g,'')
 const extraPhotos=/*DATA_portraits*/null
