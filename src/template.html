@@ -113,7 +113,8 @@
 
 <dialog id="rules">
 <h2>Zo speel je</h2>
-<h3>Klassiek</h3><div class="example">Premier League · Carrièregoals<br>
+<div id="classicRules">
+<h3 id="classicTitle">Klassiek</h3><div class="example">Voorbeeld · Premier League · Carrièregoals<br>
 <strong>87 / 100</strong>
 <div class="track">
 <div>
@@ -124,7 +125,7 @@
 </div>
 <div class="exrow">
 <b>87</b>
-<span>Stop of kies nog een speler.</span>
+<span>Zet je score vast of speel verder.</span>
 </div>
 <div class="exrow">
 <b>100 ✓</b>
@@ -134,10 +135,23 @@
 <b>101 ✕</b>
 <span>Eén te veel en je bent af.</span>
 </div>
-<div class="muted">Met Passen sla je één beurt over zonder puntenverlies. Stoppen zet je score vast. Elke naam mag maar één keer. De hoogste score binnen het doel wint. Bij gelijke stand deel je de winst.</div>
-<h3>Darten</h3>
-<p>Wie als eerste precies op nul komt, wint. Heb je nog 5 en kies je 20? Dan krijg je no score. Je houdt 5 over en je beurt is voorbij. Ook die naam is verbruikt.</p>
-<p>Je mag passen. Als niemand meer op nul kan komen, eindigt het spel zonder winnaar. In beide spelmodi mag je elke naam maar één keer gebruiken.</p>
+<p>Je begint op nul en telt de punten van elke gekozen voetballer erbij op. De hoogste score binnen het doel wint. Bij een gelijke stand deel je de winst.</p>
+</div>
+<div id="dartRules" hidden>
+<h3 id="dartTitle"></h3>
+<p>Trek de punten van elke gekozen voetballer af van je score. Wie als eerste precies op nul komt, wint.</p>
+<div class="example">Voorbeeld · Premier League · Carrièregoals<br>
+<strong id="dartExample"></strong>
+<div class="track"><div id="dartProgress"></div></div>
+<div style="margin-top:8px">Dennis Bergkamp　<b>−87</b></div>
+</div>
+<p>Stel dat je nog <b>5 punten</b> over hebt.</p>
+<div class="exrow"><b>−3</b><span>Je houdt 2 punten over.</span></div>
+<div class="exrow"><b>−5 ✓</b><span>Precies nul. Je wint!</span></div>
+<div class="exrow"><b>−20 ✕</b><span>No score. Je houdt 5 punten over en je beurt is voorbij. De naam is verbruikt.</span></div>
+<p>Als geen enkele overgebleven voetballer nog punten kan opleveren, eindigt de ronde zonder winnaar.</p>
+</div>
+<p class="muted">Elke voetballer mag maar één keer per ronde worden ingezet. Met ‘Beurt overslaan’ blijft je score gelijk.</p>
 <button class="play" onclick="rules.close()">Begrepen</button>
 </dialog>
 <dialog id="settings">

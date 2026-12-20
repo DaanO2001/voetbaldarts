@@ -103,7 +103,9 @@ function renderRoom(next){
      row.className='entry';row.textContent=name+(i+1===seat?' · jij':'')+(phase!=='lobby'&&i>=count?' · volgende ronde':'')
      if(host&&i+1!==seat){
        const btn=document.createElement('button')
-       btn.textContent='Verwijder'
+       btn.type='button'
+       btn.title=name+' verwijderen'
+       btn.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/></svg>'
        btn.setAttribute('aria-label',name+' verwijderen')
        btn.onclick=()=>{if(confirm(name+' uit de kamer verwijderen?'))send('remove',{index:i})}
        row.append(btn)
@@ -113,7 +115,7 @@ function renderRoom(next){
    beginBtn.hidden=!host||phase!=='lobby'
    beginBtn.disabled=!next.names.length
    beginBtn.textContent='Start spel · '+next.names.length+'/8'
-   if(phase==='lobby'){query.value='';return}
+   if(phase==='lobby'){query.value='';updateRules(config.darts,config.goal);return}
  }
  key=config.key;players=categories[key][1];limit=config.goal;darts=config.darts
  team=next.names.slice(0,count).map(name=>({name,points:darts?limit:0,status:'',before:null}))

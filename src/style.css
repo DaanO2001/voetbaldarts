@@ -430,4 +430,5 @@ summary::-webkit-details-marker{display:none}
 #history .entry:first-child .points{color:var(--lime)}
 #heading{font-size:clamp(18px,4vw,23px)}
 #playPanel:has(#pick[hidden]):has(#again[hidden]):has(#heading:empty){display:none}
-#roster .entry button{flex-shrink:0;min-height:44px;color:#ffcbcb;border-color:#784459;background:transparent}
+#roster .entry button{display:grid;place-items:center;flex:0 0 44px;height:44px;color:#a6bdd8;border:0;background:transparent}
+#roster .entry button:is(:hover,:focus-visible,:active){background:#ff65721a;color:#ffb6b9}

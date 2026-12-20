@@ -136,7 +136,16 @@ if(!hits.length)msg.textContent='Geen speler gevonden in deze selectie.'}
 query.onkeydown=e=>{if(e.key==='Escape')clearOptions();if(hits.length&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();idx=(idx+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;while(options.children.length<=idx&&options.children.length<hits.length)options.more();Array.from(options.children).forEach((b,i)=>b.className=i===idx?'active':'');options.children[idx].scrollIntoView({block:'nearest'})}}
 pick.onsubmit=e=>{e.preventDefault();let p=hits[idx]||players.find(([n])=>norm(n)===norm(query.value))||(hits.length===1&&hits[0]);if(!p){msg.textContent='Kies een speler uit de zoeklijst.';return}clearOptions();if(used.includes(p)){msg.textContent='Deze speler heb je al ingezet.';return}used.push(p);query.value="";move(p);query.blur()}
 
-function draw(stop=false){if(stop)return move(null);clearOptions();let t=team[turn],multiPlay=team.length>1,valid=team.filter(x=>x.points<=limit),best=Math.max(...valid.map(x=>x.points)),winners=valid.filter(x=>x.points===best)
+function updateRules(countdown,goalPoints){
+  classicRules.hidden=countdown
+  dartRules.hidden=!countdown
+  if(countdown){
+    dartTitle.textContent='Darten · '+goalPoints+' naar 0'
+    dartExample.textContent=goalPoints+' → '+(goalPoints-87)
+    dartProgress.style.width=(87/goalPoints*100)+'%'
+  }else classicTitle.textContent='Klassiek · Doel '+goalPoints
+}
+function draw(stop=false){if(stop)return move(null);updateRules(darts,limit);clearOptions();let t=team[turn],multiPlay=team.length>1,valid=team.filter(x=>x.points<=limit),best=Math.max(...valid.map(x=>x.points)),winners=valid.filter(x=>x.points===best)
 if(darts)winners=team.filter(x=>x.points===0)
 if(done&&multiPlay&&winners.length)t=winners[0]
 let d=remaining(t)
