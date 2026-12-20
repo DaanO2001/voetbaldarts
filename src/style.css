@@ -378,6 +378,10 @@ dialog::backdrop{background:#061933}
 #lobby button:not(.play){padding:9px 12px;font-size:14px}
 #connection:not(:empty),#joinError,#hostError{color:var(--lime);margin:10px 0}
 #beginBtn:disabled{opacity:.55}
+#lobbyHost{text-align:left;margin:18px 0 4px}
+#lobbyHost label{color:white;font-weight:700;font-size:16px;letter-spacing:0}
+#lobbyName{width:100%;margin:7px 0}
+#lobbyHint{display:block;color:#b9cde5;font-size:14px;overflow-wrap:anywhere}
 
 /* Navigatie en spelkamer */
 header{position:relative;z-index:5}

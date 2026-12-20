@@ -94,7 +94,26 @@ begin
  elsif host and action='stop' and r.phase='playing' then
    r.phase:='done'; r.config:=r.config||'{"stopped":true}'::jsonb;
    if ranking then r.moves:='[]'; r.quiz:=r.quiz-'answer'-'chosen'; end if;
- elsif host and action='start' and r.phase in ('lobby','done') and n>0 then
+ elsif host and action='start' and r.phase in ('lobby','done') then
+   if r.phase='lobby' and payload ? 'hostName' then
+     nickname:=trim(coalesce(payload->>'hostName',''));
+     if nickname='' and seat is not null then
+       r.names:=array_remove(r.names,r.names[seat]);
+       r.members:=array_remove(r.members,u);
+     elsif nickname<>'' then
+       if length(nickname)>18 or exists(
+         select from unnest(r.names) with ordinality t(name,k)
+         where k is distinct from seat and lower(name)=lower(nickname)
+       ) then raise exception 'Kies een andere naam.'; end if;
+       if seat is null then
+         if n>=8 then raise exception 'De kamer zit vol (8 spelers).'; end if;
+         r.members:=array_prepend(u,r.members);
+         r.names:=array_prepend(nickname,r.names);
+       else r.names[seat]:=nickname; end if;
+     end if;
+     n:=cardinality(r.names);
+   end if;
+   if n=0 then raise exception 'Minimaal één speler nodig.'; end if;
    if ranking then
      if n<2 then raise exception 'Minimaal twee spelers nodig.'; end if;
      r.active:=case when r.phase='done' then r.active%n+1 else 1 end;
@@ -159,7 +178,7 @@ begin
    if r.phase='done' then public_quiz:=public_quiz||jsonb_build_object('answer',r.quiz->'answer');
    else r.moves:='[]'; end if;
  end if;
- return jsonb_build_object('quiz',public_quiz,'pin',pin,'host',host,'seat',array_position(r.members,u),'names',r.names,'config',r.config,
+ return jsonb_build_object('canEditHost',true,'quiz',public_quiz,'pin',pin,'host',host,'seat',array_position(r.members,u),'names',r.names,'config',r.config,
    'playingCount',cardinality(r.remaining),'moves',r.moves,'phase',r.phase,'active',r.active,'rev',r.rev);
 end $$;
 revoke execute on function public.voetbal(text,text,jsonb) from public,anon;

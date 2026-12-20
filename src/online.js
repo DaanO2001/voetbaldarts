@@ -116,9 +116,11 @@ function renderRoom(next){
      }
      roster.append(row)
    })
-   beginBtn.hidden=!host||phase!=='lobby'
-   beginBtn.disabled=next.names.length<(ranking?2:1)
-   beginBtn.textContent='Start spel · '+next.names.length+'/8'
+   lobbyHost.hidden=beginBtn.hidden=!host||phase!=='lobby'
+   if(!lobbyHost.hidden){
+     if(previous?.phase!=='lobby')lobbyName.value=seat?next.names[seat-1]:''
+     updateLobbyStart()
+   }
    if(phase==='lobby'){query.value='';updateRules(config.darts,config.goal);return}
  }
  key=config.key;players=categories[key][1];limit=config.goal;darts=config.darts
@@ -197,7 +199,23 @@ start.onsubmit=e=>{
 }
 joinBtn.onclick=()=>{joinError.textContent='';joinDialog.showModal()}
 joinForm.onsubmit=e=>{e.preventDefault();send('join',{name:nickname.value.trim()},roomPin.value)}
-beginBtn.onclick=()=>send('start')
+function updateLobbyStart(){
+ const name=lobbyName.value.trim()
+ const others=room.names.filter((_,i)=>i+1!==room.seat)
+ const total=others.length+Number(!!name)
+ const minimum=room.config.key==='top1000'?2:1
+ const changed=name!==(room.names[room.seat-1]||'')
+ let issue=''
+ if(changed&&!room.canEditHost)issue='Voer eerst de nieuwe supabase.sql uit om je naam hier te wijzigen.'
+ else if(total>8)issue='De kamer zit vol. Maak een plek vrij of laat je naam leeg.'
+ else if(name&&others.some(n=>n.toLowerCase()===name.toLowerCase()))issue='Deze naam is al in gebruik.'
+ lobbyHint.textContent=issue||(name?'Je speelt mee als '+name+'.':'Laat leeg voor alleen het scorebord.')
+ beginBtn.disabled=!!issue||total<minimum
+ beginBtn.textContent='Start spel · '+Math.min(total,8)+'/8'
+}
+lobbyName.oninput=updateLobbyStart
+lobbyName.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();beginBtn.click()}}
+beginBtn.onclick=()=>send('start',{hostName:lobbyName.value.trim()})
 leaveBtn.onclick=()=>{
  if(room.host){if(confirm('Kamer voor iedereen sluiten?'))send('close')}
  else leave()
