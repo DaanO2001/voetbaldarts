@@ -455,3 +455,19 @@ summary::-webkit-details-marker{display:none}
   .positionTag{padding:4px;font-size:10px}
   #options .clubLine{letter-spacing:0;font-size:12px}
 }
+
+#rankPanel{background:linear-gradient(145deg,#134ca4,#0d294e 75%);overflow-wrap:anywhere}
+.rankLabel{display:flex;justify-content:space-between;font-size:14px;color:#c5dcff;font-weight:700}
+#rankMessage{font-size:clamp(25px,6vw,38px);letter-spacing:-.7px;line-height:1.12;margin:20px 0;color:var(--lime)}
+#rankPlayer:not(:empty){display:flex;gap:14px;align-items:center;font-size:21px}
+#rankPlayer small{display:block;color:#ccdef8;font-size:14px;font-weight:500;margin-top:4px}
+#rankHint{line-height:1.5}
+#rankForm{flex-direction:row;gap:8px}
+#rankForm .play{margin:0;width:auto}
+#rankNumber{min-width:0;flex:1}
+#rankCount:not(:empty){font-size:14px;color:#d0e6ff;margin-top:20px}
+#rankGuesses{display:flex;flex-wrap:wrap;gap:8px}
+#rankGuesses span{padding:9px 14px;background:#082248;border-radius:12px;font-size:22px;font-weight:800;margin-top:10px}
+#rankResults .entry{display:grid;grid-template-columns:1fr auto 1fr;font-size:14px;border-color:#41628a}
+#rankResults strong{text-align:right}
+#rankResults .closest,#rankRules a{color:var(--lime)}

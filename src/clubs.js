@@ -59,7 +59,7 @@ function decorateTile(el,club){
   const tile=el.closest('#options button')
   if(!tile)return
   const id=norm(el.dataset.footballer)
-  const code=Object.hasOwn(roles,id)&&roles[id]
+  const code=el.dataset.role||(Object.hasOwn(roles,id)&&roles[id])
   if(code&&!tile.querySelector('.positionTag')){
     const tag=document.createElement('span')
     tag.className='positionTag '+code

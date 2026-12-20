@@ -46,6 +46,20 @@
 </details>
 <div id="spectator" hidden>Je kijkt mee · Je speelt automatisch mee in de volgende ronde.</div>
 <div id="board">
+<section id="rankPanel" hidden>
+<div class="rankLabel">Eredivisie Top 1000 <span id="rankRound"></span></div>
+<h2 id="rankMessage" aria-live="polite"></h2>
+<div id="rankPlayer"></div>
+<p id="rankHint"></p>
+<form id="rankForm" hidden>
+<input id="rankNumber" type="number" min="1" max="1000" required inputmode="numeric" placeholder="1 – 1000" aria-label="Jouw schatting">
+<button class="play">Indienen</button>
+</form>
+<div id="rankCount"></div>
+<div id="rankGuesses"></div>
+<div id="rankResults"></div>
+<button id="nextRank" class="play" hidden>Volgende ronde</button>
+</section>
 <section id="activeCard" class="hero">
 <div class="turnLine">
 <div id="who" role="status" aria-atomic="true"></div>
@@ -113,6 +127,14 @@
 
 <dialog id="rules">
 <h2>Zo speel je</h2>
+<div id="rankRules" hidden>
+<h3>Eredivisie Top 1000</h3>
+<p>Iedere ronde kiest iemand een Eredivisiespeler. Is er nog geen plek bekend? Kies dan opnieuw.</p>
+<p>De anderen raden elk één keer een plek van 1 t/m 1.000. Alleen de getallen zijn zichtbaar tot iedereen heeft geraden. Daarna zie je per persoon het verschil met de echte plek. Wie het dichtstbij zit wint. Bij gelijke afstand deel je de winst.</p>
+<p>De spelleider start de volgende ronde. De volgende deelnemer kiest dan een voetballer.</p>
+<a href="https://top1000.vriendenloterijeredivisie.nl/nl/results" target="_blank" rel="noopener">Officiële ranglijst van de Eredivisie en ESPN</a>
+</div>
+<div id="scoreRules">
 <div id="classicRules">
 <h3 id="classicTitle">Klassiek</h3><div class="example">Voorbeeld · Premier League · Carrièregoals<br>
 <strong>87 / 100</strong>
@@ -152,6 +174,7 @@
 <p>Als geen enkele overgebleven voetballer nog punten kan opleveren, eindigt de ronde zonder winnaar.</p>
 </div>
 <p class="muted">Elke voetballer mag maar één keer per ronde worden ingezet. Met ‘Beurt overslaan’ blijft je score gelijk.</p>
+</div>
 <button class="play" onclick="rules.close()">Begrepen</button>
 </dialog>
 <dialog id="settings">
@@ -163,7 +186,9 @@
 <option value="501">Darten · 501 naar 0</option>
 <option value="301">Darten · 301 naar 0</option>
 <option value="101">Darten · 101 naar 0</option>
+<option id="rankOption" value="top1000" hidden>Eredivisie Top 1000</option>
 </select>
+<p id="rankIntro" class="muted" hidden>Vanaf 2 spelers. Kies om de beurt een voetballer en raad zijn plek. Plaatsen 11 t/m 1.000 zijn bekend.</p>
 <div id="hostOptions" hidden>
 <label for="hostName">ZELF MEESPELEN</label>
 <input id="hostName" maxlength="18" placeholder="Vul je spelersnaam in" autocomplete="given-name">
@@ -175,7 +200,7 @@
 <div id="names">
 </div>
 </div>
-<label for="kind">CATEGORIE</label>
+<div id="scoreSettings"><label for="kind">CATEGORIE</label>
 <select id="kind">
 <option>Club</option>
 <option>Competitie</option>
@@ -194,6 +219,7 @@
 <input id="customTitle" maxlength="60" placeholder="Bijv. Assists voor Ajax">
 <textarea id="customData" rows="5" style="width:100%;margin:8px 0;font:inherit" placeholder="Eén naam en aantal per regel&#10;Speler A, 15&#10;Speler B, 8">
 </textarea>
+</div>
 </div>
 <div id="classicGoal"><label for="goal">DOEL</label>
 <input type="number" inputmode="numeric" aria-label="Doel" required min="1" max="100000" id="goal">

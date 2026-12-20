@@ -78,5 +78,5 @@ if(failed)stamp+=' · Bron tijdelijk niet bereikbaar'
 if(!log.length&&!done){players=categories[k][1];draw();if(query.value)query.oninput()}else stamp=roundStamp
 }
 let roundStamp=''
-function updateGame(){if(key==='custom')return;roundStamp=stamp;sync(key)}
+function updateGame(){if(key==='custom'||key==='top1000')return;roundStamp=stamp;sync(key)}
 setInterval(()=>{if(!log.length&&!done&&!document.hidden)updateGame()},3600000)

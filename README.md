@@ -68,3 +68,9 @@ De extra fotokoppelingen in `src/portraits.json` zijn op naam gekoppeld met de [
 ### Clubnamen
 
 `src/clubs.json` bevat een selectie uit de spelers- en transferlijsten van [dcaribou](https://github.com/dcaribou/transfermarkt-datasets) en gecontroleerde loopbaanvermeldingen. Een uitroepteken vóór een club markeert de laatste club van een gestopte voetballer. De browser raadpleegt voor zichtbare namen waar mogelijk het Engelstalige Wikipedia-profiel via de REST API en gebruikt alleen de seniorenloopbaan. Trainersteams en nationale teams tellen niet mee. De offline lijst kan na transfers achterlopen. Eigen lijsten worden niet opgezocht.
+
+## Eredivisie Top 1000
+
+Kies in **Spel hosten** de modus **Eredivisie Top 1000**. Minimaal twee spelers, inclusief de spelleider als die een naam heeft ingevuld. De kiezer wisselt per ronde. Alleen actieve deelnemers behalve de kiezer mogen een schatting indienen. Tot de onthulling geeft de database uitsluitend de gesorteerde getallen en de eigen inzendstatus terug. Deelnemers die later aansluiten spelen de volgende ronde mee.
+
+De [spelerslijst](https://top1000.vriendenloterijeredivisie.nl/nl/players) en [uitslag](https://top1000.vriendenloterijeredivisie.nl/nl/results) zijn een momentopname van 20 december 2026. De 8.009 spelers staan in src/eredivisie.json. De gepubliceerde posities 1.000 tot en met 11 staan als aflopende reeks officiële speler-ID's in supabase.sql. Voor de top 10 is na de bekendmaking een data-update nodig. Voer het bijgewerkte SQL-script eenmaal uit in Supabase om deze modus te activeren.

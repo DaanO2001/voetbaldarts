@@ -62,7 +62,7 @@ async function send(action,fields={},pin=room?.pin||''){
        .on('broadcast',{event:'sync'},refresh).subscribe(status=>{if(status==='SUBSCRIBED')refresh()})
    }
    if(action!=='read')channel.send({type:'broadcast',event:'sync',payload:{}})
-   if(['pick','pass','hold','stop','start'].includes(action))query.value=''
+   if(['pick','pass','hold','stop','start','choose'].includes(action))query.value=''
    renderRoom(next)
    localStorage.setItem(storageKey,next.pin)
    settings.close();joinDialog.close();say('')
@@ -77,6 +77,10 @@ async function send(action,fields={},pin=room?.pin||''){
 function renderRoom(next){
  const previous=room
  const {config,host,seat,phase,pin}=next
+ const ranking=config.key==='top1000'
+ if(ranking&&!next.quiz)throw Error('Werk eerst supabase.sql bij om Top 1000 te spelen.')
+ scoreRules.hidden=ranking
+ rankRules.hidden=!ranking
  if(!Object.hasOwn(categories,config.key))throw Error('Onbekende spelcategorie.')
  room=next
  pending++
@@ -90,9 +94,9 @@ function renderRoom(next){
  waiting.hidden=false
  roomTitle.textContent=(host?'Spelleider':next.names[seat-1])+' · Spelkamer'
  leaveBtn.textContent=host?'Kamer sluiten':'Verlaten'
- forcePass.hidden=!host||phase!=='playing'||seat===next.active
+ forcePass.hidden=ranking||!host||phase!=='playing'||seat===next.active
  {
-   roomInfo.textContent=categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
+   roomInfo.textContent=ranking?'Eredivisie Top 1000 · Minimaal 2 spelers':categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
    roomCode.textContent=pin.slice(0,3)+' '+pin.slice(3)
    qr.hidden=!host
    invite.textContent=next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe kamerfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':host?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Wacht tot de spelleider start.'
@@ -113,11 +117,12 @@ function renderRoom(next){
      roster.append(row)
    })
    beginBtn.hidden=!host||phase!=='lobby'
-   beginBtn.disabled=!next.names.length
+   beginBtn.disabled=next.names.length<(ranking?2:1)
    beginBtn.textContent='Start spel · '+next.names.length+'/8'
    if(phase==='lobby'){query.value='';updateRules(config.darts,config.goal);return}
  }
  key=config.key;players=categories[key][1];limit=config.goal;darts=config.darts
+ if(ranking)return renderRanking(next,previous)
  team=next.names.slice(0,count).map(name=>({name,points:darts?limit:0,status:'',before:null}))
  used=[];log=[];recent=null;lastOut=''
  for(const m of next.moves){
@@ -169,6 +174,7 @@ function renderRoom(next){
  }
 }
 hostBtn.onclick=()=>{
+ rankOption.hidden=false
  hostOptions.hidden=false;hosting=true;localNames.hidden=true;hostError.textContent=''
  setupTitle.textContent='Spel hosten';submitGame.textContent='Kamer maken'
  setup()
@@ -176,6 +182,8 @@ hostBtn.onclick=()=>{
  if(kind.value==='Eigen lijst'){kind.value='Competitie';kind.onchange()}
 }
 settings.onclose=()=>{
+ scoreSettings.hidden=false
+ rankOption.hidden=rankIntro.hidden=true
  hostOptions.hidden=true;hosting=false;localNames.hidden=false;hostError.textContent=''
  kind.querySelector('option:last-child').disabled=false
  setupTitle.textContent='Spel instellen';submitGame.textContent='Start spel'
@@ -183,6 +191,7 @@ settings.onclose=()=>{
 start.onsubmit=e=>{
  if(!hosting)return localStart(e)
  e.preventDefault()
+ if(variant.value==='top1000')return send('create',{name:hostName.value.trim(),key:'top1000',goal:1000,darts:false,scores:rankingPlayers.map(p=>p[1])})
  if(!mode.value||mode.value==='custom')return
  send('create',{name:hostName.value.trim(),key:mode.value,goal:+variant.value||+goal.value,darts:!!+variant.value,scores:categories[mode.value][1].map(p=>p[1])})
 }
@@ -193,7 +202,7 @@ leaveBtn.onclick=()=>{
  if(room.host){if(confirm('Kamer voor iedereen sluiten?'))send('close')}
  else leave()
 }
-endRound.onclick=()=>{if(confirm('Ronde voor iedereen stoppen en de eindstand tonen?'))send('stop')}
+endRound.onclick=()=>{if(confirm(room.quiz?'Ronde stoppen zonder de namen te onthullen?':'Ronde voor iedereen stoppen en de eindstand tonen?'))send('stop')}
 forcePass.onclick=()=>{if(confirm('Beurt van '+team[turn].name+' overslaan?'))send('pass')}
 skipBtn.onclick=()=>room?send('pass'):passTurn()
 hold.onclick=()=>room?send('hold'):draw(true)
@@ -204,6 +213,7 @@ pick.onsubmit=e=>{
  if(room.seat!==room.active||done)return
  const p=hits[idx]||players.find(([name])=>norm(name)===norm(query.value))||(hits.length===1&&hits[0])
  if(!p||used.includes(p)){msg.textContent=p?'Deze speler is al ingezet.':'Kies een speler uit de zoeklijst.';return}
+ if(key==='top1000')return chooseRankPlayer(p)
  send('pick',{index:players.indexOf(p)})
 }
 setInterval(()=>{if(!document.hidden)refresh()},5000)
