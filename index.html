@@ -381,7 +381,6 @@ dialog::backdrop{background:#061933}
 #roster{margin-top:16px}
 #roomTitle,#roster .entry{overflow-wrap:anywhere}
 #lobby button:not(.play){padding:9px 12px;font-size:14px}
-#forcePass{margin-top:12px}
 #connection:not(:empty),#joinError,#hostError{color:var(--lime);margin:10px 0}
 #beginBtn:disabled{opacity:.55}
 
@@ -403,18 +402,31 @@ summary::-webkit-details-marker{display:none}
 #roomTitle:after{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
 #lobby[open] #roomTitle:after{transform:rotate(225deg)}
 #roomPanel{padding:0 16px 18px}
-#roomActions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}
-#roomActions button{background:transparent}
+#roomActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:8px;margin-top:12px}
+#roomActions button{background:transparent;min-height:44px}
 #roomActions #endRound{color:#ffb6b9;border-color:#a4495b}
 #spectator{background:#16375a;border-left:3px solid var(--lime);padding:12px 15px;margin-bottom:12px;border-radius:8px;line-height:1.5}
 #activeCard #category{font-size:14px;color:#d9e8ff;font-weight:600}
-#activeCard #who{font-size:clamp(22px,5vw,30px);line-height:1.15;overflow-wrap:anywhere}
-#who:empty{display:none}
+.turnLine{margin-bottom:10px}
+.turnLine:has(#who:empty){display:none}
+#activeCard #who{margin:0;font-size:clamp(24px,5.6vw,36px);line-height:1.12;letter-spacing:-.7px;font-weight:900;color:#fff;overflow-wrap:anywhere;text-wrap:balance}
+#who:before{content:'';display:inline-block;width:.32em;height:.76em;background:var(--lime);border-radius:3px;margin-right:.36em;transform:skew(-10deg)}
+#forcePass{margin-top:16px;align-self:flex-end;min-height:44px;font-size:14px;padding:10px 14px;background:#031c4066;border:1px solid #ffffff70;color:white}
+#forcePass:hover{background:#031c4099}
+#stand .person.mine{border-left-color:var(--lime);background:#17385e}
+#stand .person.mine b{color:var(--lime)}
 #stand .person{background:color-mix(in srgb,var(--card) 38%,#0b2441);border-left:4px solid var(--card)}
 #stand .person b{font-size:15px;color:#d3e2f5}
 #stand .person strong{font-size:25px}
 #stand .person small{flex:0 0 auto;margin:0 0 0 3px;font-size:14px}
-#choices #hold{overflow-wrap:anywhere}
+#choices,#choices:has(#hold[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+#choices #throwBtn{grid-column:1/-1}
+#choices:has(#hold[hidden]) #skipBtn{grid-column:1/-1}
+#choices #skipBtn,#choices #hold{min-height:44px;padding:10px 6px;font-size:14px}
+@media(max-width:500px){
+  #forcePass{width:100%}
+
+}
 #choices #skipBtn,#choices #hold:not(:disabled){background:transparent;color:#c5d6e9;border-color:#365477}
 #history{background:transparent;border:0;padding:8px 4px 20px}
 #history h2{color:#a7c1dc;font-size:17px}
@@ -457,7 +469,6 @@ summary::-webkit-details-marker{display:none}
 <button id="beginBtn" class="play">Start spel</button>
 </div>
 <div id="roomActions">
-<button id="forcePass" hidden>Beurt overslaan</button>
 <button id="endRound" hidden>Ronde stoppen</button>
 <button id="leaveBtn">Verlaten</button>
 </div></div>
@@ -465,10 +476,11 @@ summary::-webkit-details-marker{display:none}
 <div id="spectator" hidden>Je kijkt mee · Je speelt automatisch mee in de volgende ronde.</div>
 <div id="board">
 <section id="activeCard" class="hero">
-<div id="category">
+<div class="turnLine">
+<div id="who" role="status" aria-atomic="true"></div>
+
 </div>
-<div id="who">
-</div>
+<div id="category"></div>
 <div id="result" role="status">
 </div>
 <div id="change" role="status"></div>
@@ -483,10 +495,11 @@ summary::-webkit-details-marker{display:none}
 <div id="bar">
 </div>
 </div>
+<button id="forcePass" hidden>Beurt overslaan</button>
 </section>
 <div id="stand">
 </div>
-<section>
+<section id="playPanel">
 <h2 id="heading">Kies een speler</h2>
 <form id="pick">
 <div class="field">
@@ -496,7 +509,7 @@ summary::-webkit-details-marker{display:none}
 </div>
 <div id="choices">
 <button id="throwBtn" class="play" disabled>Inzetten</button>
-<button type="button" id="skipBtn" onclick="passTurn()">Passen</button>
+<button type="button" id="skipBtn" onclick="passTurn()">Beurt overslaan</button>
 <button type="button" id="hold" onclick="draw(true)">Stoppen</button>
 </div>
 </form>
@@ -717,7 +730,7 @@ function draw(stop=false){if(stop)return move(null);clearOptions();let t=team[tu
 if(darts)winners=team.filter(x=>x.points===0)
 if(done&&multiPlay&&winners.length)t=winners[0]
 let d=remaining(t)
-who.textContent=multiPlay?t.name+(done?' · eindscore':' · aan zet'):''
+who.textContent=multiPlay?t.name+(done?' · eindscore':' is aan de beurt'):''
 activeCard.className='hero tone'+(multiPlay?team.indexOf(t):0)+(multiPlay?' expanded':'')
 score.textContent=t.points;target.textContent=darts?0:limit;bar.style.width=Math.min(100,(limit-d)/limit*100)+'%';bar.style.background=d<0?'#ffdc45':'var(--lime)'
 left.textContent=d<0?(-d)+' boven het doel':d===0?'Precies raak!':(done?'Verschil van ':'Nog ')+d+(d===1?' punt':' punten')+(done?'':' te gaan')
@@ -1010,10 +1023,15 @@ function renderRoom(next){
  pick.hidden=done||!mine
  again.hidden=!done||!host
  if(previous?.phase==='done'&&!done){query.value='';clearOptions()}
- if(team.length===1)who.textContent=team[0].name+(done?' · eindscore':' · aan zet')
+ playPanel.hidden=!done&&!mine
+ if(team.length===1&&done)who.textContent=team[0].name+' · eindscore'
  if(!done){
-   heading.textContent=mine?'Jij bent aan de beurt!':team[turn].name+' is aan de beurt'
-   if(seat&&seat<=count&&!mine)heading.textContent+=' · Jouw score '+team[seat-1].points
+   who.textContent=mine?'Jij bent aan de beurt':team[turn].name+' is aan de beurt'
+   if(seat&&seat<=count&&!mine){
+     const tile=stand.querySelector('.tone'+(seat-1))
+     tile.classList.add('mine')
+     tile.querySelector('b').textContent+=' (jij)'
+   }
    if(mine&&query.value)query.oninput()
    if(previous?.phase==='playing'&&previous.active!==next.active)animateTurn(team[previous.active-1])
  }
@@ -1044,7 +1062,7 @@ leaveBtn.onclick=()=>{
  else leave()
 }
 endRound.onclick=()=>{if(confirm('Ronde voor iedereen stoppen en de eindstand tonen?'))send('stop')}
-forcePass.onclick=()=>{if(confirm('Deze beurt overslaan?'))send('pass')}
+forcePass.onclick=()=>{if(confirm('Beurt van '+team[turn].name+' overslaan?'))send('pass')}
 skipBtn.onclick=()=>room?send('pass'):passTurn()
 hold.onclick=()=>room?send('hold'):draw(true)
 again.onclick=()=>room?send('start'):resetGame()

@@ -40,7 +40,6 @@
 <button id="beginBtn" class="play">Start spel</button>
 </div>
 <div id="roomActions">
-<button id="forcePass" hidden>Beurt overslaan</button>
 <button id="endRound" hidden>Ronde stoppen</button>
 <button id="leaveBtn">Verlaten</button>
 </div></div>
@@ -48,10 +47,11 @@
 <div id="spectator" hidden>Je kijkt mee · Je speelt automatisch mee in de volgende ronde.</div>
 <div id="board">
 <section id="activeCard" class="hero">
-<div id="category">
+<div class="turnLine">
+<div id="who" role="status" aria-atomic="true"></div>
+
 </div>
-<div id="who">
-</div>
+<div id="category"></div>
 <div id="result" role="status">
 </div>
 <div id="change" role="status"></div>
@@ -66,10 +66,11 @@
 <div id="bar">
 </div>
 </div>
+<button id="forcePass" hidden>Beurt overslaan</button>
 </section>
 <div id="stand">
 </div>
-<section>
+<section id="playPanel">
 <h2 id="heading">Kies een speler</h2>
 <form id="pick">
 <div class="field">
@@ -79,7 +80,7 @@
 </div>
 <div id="choices">
 <button id="throwBtn" class="play" disabled>Inzetten</button>
-<button type="button" id="skipBtn" onclick="passTurn()">Passen</button>
+<button type="button" id="skipBtn" onclick="passTurn()">Beurt overslaan</button>
 <button type="button" id="hold" onclick="draw(true)">Stoppen</button>
 </div>
 </form>

@@ -108,7 +108,7 @@ function draw(stop=false){if(stop)return move(null);clearOptions();let t=team[tu
 if(darts)winners=team.filter(x=>x.points===0)
 if(done&&multiPlay&&winners.length)t=winners[0]
 let d=remaining(t)
-who.textContent=multiPlay?t.name+(done?' · eindscore':' · aan zet'):''
+who.textContent=multiPlay?t.name+(done?' · eindscore':' is aan de beurt'):''
 activeCard.className='hero tone'+(multiPlay?team.indexOf(t):0)+(multiPlay?' expanded':'')
 score.textContent=t.points;target.textContent=darts?0:limit;bar.style.width=Math.min(100,(limit-d)/limit*100)+'%';bar.style.background=d<0?'#ffdc45':'var(--lime)'
 left.textContent=d<0?(-d)+' boven het doel':d===0?'Precies raak!':(done?'Verschil van ':'Nog ')+d+(d===1?' punt':' punten')+(done?'':' te gaan')

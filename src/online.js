@@ -132,10 +132,15 @@ function renderRoom(next){
  pick.hidden=done||!mine
  again.hidden=!done||!host
  if(previous?.phase==='done'&&!done){query.value='';clearOptions()}
- if(team.length===1)who.textContent=team[0].name+(done?' · eindscore':' · aan zet')
+ playPanel.hidden=!done&&!mine
+ if(team.length===1&&done)who.textContent=team[0].name+' · eindscore'
  if(!done){
-   heading.textContent=mine?'Jij bent aan de beurt!':team[turn].name+' is aan de beurt'
-   if(seat&&seat<=count&&!mine)heading.textContent+=' · Jouw score '+team[seat-1].points
+   who.textContent=mine?'Jij bent aan de beurt':team[turn].name+' is aan de beurt'
+   if(seat&&seat<=count&&!mine){
+     const tile=stand.querySelector('.tone'+(seat-1))
+     tile.classList.add('mine')
+     tile.querySelector('b').textContent+=' (jij)'
+   }
    if(mine&&query.value)query.oninput()
    if(previous?.phase==='playing'&&previous.active!==next.active)animateTurn(team[previous.active-1])
  }
@@ -166,7 +171,7 @@ leaveBtn.onclick=()=>{
  else leave()
 }
 endRound.onclick=()=>{if(confirm('Ronde voor iedereen stoppen en de eindstand tonen?'))send('stop')}
-forcePass.onclick=()=>{if(confirm('Deze beurt overslaan?'))send('pass')}
+forcePass.onclick=()=>{if(confirm('Beurt van '+team[turn].name+' overslaan?'))send('pass')}
 skipBtn.onclick=()=>room?send('pass'):passTurn()
 hold.onclick=()=>room?send('hold'):draw(true)
 again.onclick=()=>room?send('start'):resetGame()

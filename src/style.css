@@ -376,7 +376,6 @@ dialog::backdrop{background:#061933}
 #roster{margin-top:16px}
 #roomTitle,#roster .entry{overflow-wrap:anywhere}
 #lobby button:not(.play){padding:9px 12px;font-size:14px}
-#forcePass{margin-top:12px}
 #connection:not(:empty),#joinError,#hostError{color:var(--lime);margin:10px 0}
 #beginBtn:disabled{opacity:.55}
 
@@ -398,18 +397,31 @@ summary::-webkit-details-marker{display:none}
 #roomTitle:after{content:'';width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
 #lobby[open] #roomTitle:after{transform:rotate(225deg)}
 #roomPanel{padding:0 16px 18px}
-#roomActions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:12px}
-#roomActions button{background:transparent}
+#roomActions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:8px;margin-top:12px}
+#roomActions button{background:transparent;min-height:44px}
 #roomActions #endRound{color:#ffb6b9;border-color:#a4495b}
 #spectator{background:#16375a;border-left:3px solid var(--lime);padding:12px 15px;margin-bottom:12px;border-radius:8px;line-height:1.5}
 #activeCard #category{font-size:14px;color:#d9e8ff;font-weight:600}
-#activeCard #who{font-size:clamp(22px,5vw,30px);line-height:1.15;overflow-wrap:anywhere}
-#who:empty{display:none}
+.turnLine{margin-bottom:10px}
+.turnLine:has(#who:empty){display:none}
+#activeCard #who{margin:0;font-size:clamp(24px,5.6vw,36px);line-height:1.12;letter-spacing:-.7px;font-weight:900;color:#fff;overflow-wrap:anywhere;text-wrap:balance}
+#who:before{content:'';display:inline-block;width:.32em;height:.76em;background:var(--lime);border-radius:3px;margin-right:.36em;transform:skew(-10deg)}
+#forcePass{margin-top:16px;align-self:flex-end;min-height:44px;font-size:14px;padding:10px 14px;background:#031c4066;border:1px solid #ffffff70;color:white}
+#forcePass:hover{background:#031c4099}
+#stand .person.mine{border-left-color:var(--lime);background:#17385e}
+#stand .person.mine b{color:var(--lime)}
 #stand .person{background:color-mix(in srgb,var(--card) 38%,#0b2441);border-left:4px solid var(--card)}
 #stand .person b{font-size:15px;color:#d3e2f5}
 #stand .person strong{font-size:25px}
 #stand .person small{flex:0 0 auto;margin:0 0 0 3px;font-size:14px}
-#choices #hold{overflow-wrap:anywhere}
+#choices,#choices:has(#hold[hidden]){grid-template-columns:repeat(2,minmax(0,1fr))}
+#choices #throwBtn{grid-column:1/-1}
+#choices:has(#hold[hidden]) #skipBtn{grid-column:1/-1}
+#choices #skipBtn,#choices #hold{min-height:44px;padding:10px 6px;font-size:14px}
+@media(max-width:500px){
+  #forcePass{width:100%}
+
+}
 #choices #skipBtn,#choices #hold:not(:disabled){background:transparent;color:#c5d6e9;border-color:#365477}
 #history{background:transparent;border:0;padding:8px 4px 20px}
 #history h2{color:#a7c1dc;font-size:17px}
