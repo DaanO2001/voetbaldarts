@@ -141,6 +141,44 @@ function portrait(name){
   return avatar
 }
 let onFootballerChosen=null
+// iOS can pan the visual viewport without resizing the layout viewport.
+if(typeof window!=='undefined' && query.addEventListener){
+  const viewport=window.visualViewport
+  let frame,settled
+  function fitPlayerSearch(){
+    if(document.activeElement!==query || !(window.innerWidth<=768 || window.matchMedia?.('(pointer: coarse)').matches))return
+    const height=viewport?.height || window.innerHeight
+    const rect=query.getBoundingClientRect()
+    const space=Math.max(68,Math.min(290,height-rect.height-40))
+    options.style.maxHeight=space+'px'
+    const top=rect.top-(viewport?.offsetTop || 0)
+    const shift=Math.min(top-16,Math.max(0,top+rect.height+8+space+16-height))
+    if(Math.abs(shift)<1)return
+    // Leave enough scroll room even before the first result appears.
+    const missing=window.scrollY+shift+window.innerHeight-document.documentElement.scrollHeight
+    if(missing>0)document.body.style.paddingBottom=((parseFloat(document.body.style.paddingBottom)||0)+Math.ceil(missing))+'px'
+    window.scrollBy(0,shift)
+  }
+  function scheduleSearch(){
+    if(document.activeElement!==query)return
+    window.cancelAnimationFrame(frame)
+    frame=window.requestAnimationFrame(fitPlayerSearch)
+    clearTimeout(settled)
+    settled=setTimeout(fitPlayerSearch,400)
+  }
+  query.addEventListener('focus',scheduleSearch)
+  query.addEventListener('input',scheduleSearch)
+  ;(viewport || window).addEventListener('resize',scheduleSearch)
+  query.addEventListener('blur',()=>{
+    clearTimeout(settled)
+    // Let a tap on a result finish before changing the layout.
+    setTimeout(()=>{
+      if(document.activeElement===query)return
+      options.style.maxHeight=''
+      document.body.style.paddingBottom=''
+    },250)
+  })
+}
 query.oninput=()=>{clearOptions();let q=norm(query.value);if(!q)return
 hits=players.filter(([n,v,a])=>norm(n).includes(q)||norm(a||"").includes(q)).sort((a,b)=>a[0].localeCompare(b[0]))
 let shown=0;function showBatch(){const next=hits.slice(shown,shown+60);shown+=next.length;next.forEach(p=>{let b=document.createElement('button');b.type='button';if(key==='top1000')rankTile(b,p,used.includes(p));else{b.innerHTML='<span class="playerLabel">'+esc(p[0])+(used.includes(p)?' · al ingezet':'')+clubMarkup(p[0])+'</span>';b.prepend?.(portrait(p[0]))}b.onclick=()=>{if(onFootballerChosen)return onFootballerChosen(p);query.value=p[0];clearOptions();query.blur()};options.append(b)});linkClubs(options)}showBatch();options.onscroll=()=>{if(shown<hits.length&&options.scrollTop+options.clientHeight>=options.scrollHeight-60)showBatch()};options.more=showBatch
