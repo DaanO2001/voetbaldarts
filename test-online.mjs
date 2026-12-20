@@ -112,9 +112,18 @@ for(const [player,club] of [['Erling Haaland','Manchester City'],['Dennis Bergka
  a.query.value=player
  a.query.oninput()
  assert.equal(a.options.querySelector('.clubLine').textContent,club)
+ assert.equal(a.options.querySelector('.positionTag').textContent,'AAN')
+ assert.equal(a.options.querySelector('button').lastElementChild.dataset.id,player==='Erling Haaland'?'281':'11')
  a.options.querySelector('button').click()
  assert.equal(a.query.value,player)
 }
+for(const [name,code] of [['David Raya','KEE'],['Virgil van Dijk','VER'],['Declan Rice','MID']]){
+ a.query.value=name
+ a.query.oninput()
+ assert.equal(a.options.querySelector('.positionTag').textContent,code)
+}
+assert.equal(a.positionCode('Defensive midfielder'),'MID')
+assert.equal(a.positionCode('Centre-back'),'VER')
 const careerBox=(role,year,total)=>'<table class="infobox"><tr><th>Current team</th><td>'+role+'</td></tr><tr><th>Senior career*</th></tr><tr><th>'+year+'</th><td>Ajax</td></tr>'+total+'<tr><th>International career</th></tr><tr><th>2014</th><td>Netherlands</td></tr></table>'
 assert.equal(a.readClubProfile(careerBox('PSV (manager)','2000–2010','<tr><th>Total</th></tr>')),'!Ajax')
 assert.equal(a.readClubProfile(careerBox('Ajax','2023–','')),'Ajax')

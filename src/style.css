@@ -437,3 +437,21 @@ summary::-webkit-details-marker{display:none}
 .clubLine{display:block;color:#abc6e4;font-size:13px;font-weight:500;line-height:1.35;margin-top:3px}
 .clubLine.retired{color:#c3bcd9}
 #options button:is(:hover,.active) .clubLine{color:#e0edff}
+#options button{gap:10px;padding-inline:12px}
+#options .playerLabel{flex:1;line-height:1.2}
+.positionTag{flex:none;padding:4px 6px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.04em;line-height:1.1}
+.positionTag.KEE{background:#ffbf3626;color:#ffda80}
+.positionTag.VER{background:#4da6ff2b;color:#a6d9ff}
+.positionTag.MID{background:#36da9824;color:#82edbb}
+.positionTag.AAN{background:#ff67782b;color:#ffa9b2}
+#options .active .positionTag,#options button:hover .positionTag{background:#072447}
+.clubCrest{width:36px;height:36px;flex:none;display:grid;place-items:center;border-radius:50%;background:#f4f7fc;overflow:hidden}
+.clubCrest img{width:26px;height:26px;object-fit:contain}
+@media(max-width:410px){
+  #options button{gap:7px;padding-inline:8px;font-size:15px}
+  #options .avatar{width:38px;height:38px}
+  .clubCrest{width:31px;height:31px}
+  .clubCrest img{width:23px;height:23px}
+  .positionTag{padding:4px;font-size:10px}
+  #options .clubLine{letter-spacing:0;font-size:12px}
+}

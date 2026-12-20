@@ -1,7 +1,16 @@
 // ! marks a completed playing career. Keep coaching and international roles separate.
 const clubSnapshot=/*DATA_clubs*/null
+const {crests,roles}=/*DATA_badges*/null
+const roleTitles={KEE:'Keeper',VER:'Verdediger',MID:'Middenvelder',AAN:'Aanvaller'}
+function positionCode(text){
+  const first=text.toLowerCase().split(/[,;/]|\band\b/)[0]
+  if(/goalkeeper/.test(first))return 'KEE'
+  if(/midfield/.test(first))return 'MID'
+  if(/defen[cd]er|back|sweeper/.test(first))return 'VER'
+  if(/winger|forward|striker|attacker/.test(first))return 'AAN'
+}
 const clubCache=new Map()
-function readClubProfile(html){
+function readClubProfile(html,name){
   const fragment=document.createElement('template')
   fragment.innerHTML=html
   const root=fragment.content
@@ -9,6 +18,10 @@ function readClubProfile(html){
   let senior=false,total=false,last='',active='',current=''
   for(const row of root.querySelectorAll('table.infobox tr')){
     const [label,team]=Array.from(row.cells,c=>c.textContent.trim().replace(/\s+/g,' '))
+    if(name&&team&&/^positions?$/i.test(label)&&!Object.hasOwn(roles,norm(name))){
+      const code=positionCode(team)
+      if(code)roles[norm(name)]=code
+    }
     if(/^Current team$/i.test(label))current=team
     if(/^Senior career/i.test(label)){senior=true;continue}
     if(!senior)continue
@@ -40,12 +53,45 @@ async function fetchClub(name){
       html+=decoder.decode(part.value,{stream:true})
     }
   }finally{reader.cancel().catch(()=>{})}
-  return readClubProfile(html.split('</section>')[0])
+  return readClubProfile(html.split('</section>')[0],name)
+}
+function decorateTile(el,club){
+  const tile=el.closest('#options button')
+  if(!tile)return
+  const id=norm(el.dataset.footballer)
+  const code=Object.hasOwn(roles,id)&&roles[id]
+  if(code&&!tile.querySelector('.positionTag')){
+    const tag=document.createElement('span')
+    tag.className='positionTag '+code
+    tag.textContent=code
+    tag.title=roleTitles[code]
+    tag.setAttribute('aria-label',roleTitles[code])
+    tile.querySelector('.playerLabel').after(tag)
+  }
+  const clubKey=norm(club||'')
+  const crestId=Object.hasOwn(crests,clubKey)&&crests[clubKey]
+  const previous=tile.querySelector('.clubCrest')
+  if(previous?.dataset.id===String(crestId))return
+  previous?.remove()
+  if(!crestId)return
+  const circle=document.createElement('span')
+  circle.className='clubCrest'
+  circle.dataset.id=crestId
+  circle.title=club.replace(/^!/,'')
+  const image=document.createElement('img')
+  image.alt=''
+  image.loading='lazy'
+  image.referrerPolicy='no-referrer'
+  image.onerror=()=>circle.remove()
+  image.src='https://tmssl.akamaized.net/images/wappen/head/'+crestId+'.png'
+  circle.append(image)
+  tile.append(circle)
 }
 function setClubLabel(el,value){
   const retired=value?.startsWith('!')
   el.textContent=retired?'Laatste club · '+value.slice(1):value||'Club onbekend'
   el.classList.toggle('retired',!!retired)
+  decorateTile(el,value)
 }
 const visibleClubs=new Set()
 let loadingClubs=false
@@ -63,7 +109,7 @@ async function processClubs(){
         let value=null
         try{value=await fetchClub(name)}catch{}
         if(value)clubCache.set(name,value)
-        if(el.isConnected&&value)setClubLabel(el,value)
+        if(el.isConnected)setClubLabel(el,value||clubSnapshot[norm(name)])
         await new Promise(resolve=>setTimeout(resolve,500))
       }else if(clubCache.get(name))setClubLabel(el,clubCache.get(name))
     }
