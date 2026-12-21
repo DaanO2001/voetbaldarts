@@ -619,17 +619,17 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 .browseHead{display:flex;align-items:center;gap:12px;margin-bottom:24px}
 #browseBack{padding:0;width:48px;font-size:24px}
 #browseTitle{margin:0;font-size:clamp(18px,5vw,24px);outline:none}
-#tileGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#tileGrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:white;color:#061933;border:2px solid white;border-radius:16px;padding:16px 4px;line-height:1.2;font-size:clamp(12px,3.3vw,16px);min-height:144px}
-#tileGrid img{width:min(80px,19vw);aspect-ratio:1;object-fit:contain;padding:4px}
-#tileGrid button:is(:hover,:focus-visible){background:#f0f6ff;border-color:var(--lime)}
+:is(#tileGrid,#gameModes){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+:is(#tileGrid,#gameModes) button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:white;color:#061933;border:2px solid white;border-radius:16px;padding:16px 4px;line-height:1.2;font-size:clamp(12px,3.3vw,16px);min-height:144px}
+:is(#tileGrid,#gameModes) img{width:min(80px,19vw);aspect-ratio:1;object-fit:contain;padding:4px}
+:is(#tileGrid,#gameModes) button:is(:hover,:focus-visible){background:#f0f6ff;border-color:var(--lime)}
 #findTeam{margin-top:24px;width:100%}
 #findTeam label{font-size:16px;text-transform:none;letter-spacing:0;margin-bottom:8px}
 #teamMatches{display:grid;gap:8px;margin-top:8px;max-height:32dvh;overflow:auto}
 #teamMatches button{text-align:left}
-@media(max-width:440px){#tileGrid:has(:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
-#tileGrid button{min-height:120px;padding:12px 0}}
-@media(prefers-reduced-motion:no-preference){#tileGrid button{animation:revealItem .2s ease-out backwards}}
+@media(max-width:440px){:is(#tileGrid,#gameModes):has(:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+:is(#tileGrid,#gameModes) button{min-height:120px;padding:12px 0}}
+@media(prefers-reduced-motion:no-preference){:is(#tileGrid,#gameModes) button{animation:revealItem .2s ease-out backwards}}
 
 #browse.searching{position:fixed;inset:var(--search-top,8px) 0 auto;margin:0 auto;max-height:var(--search-height,90dvh);display:flex;flex-direction:column;overflow:hidden}
 #browse.searching .browseHead{margin-bottom:8px}
@@ -640,9 +640,14 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 #teamMatches button{flex:none;min-height:48px}
 #teamMatches button:has(img){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px}
 #teamMatches img{flex:none;width:40px;height:40px;padding:4px;box-sizing:border-box;object-fit:contain;background:white;border-radius:50%}
-#gameModes,#statButtons{display:grid;gap:8px}
-#gameModes button,#statButtons button{text-align:left;padding:16px;white-space:normal}
-#gameModes button:is(:hover,:focus-visible),#statButtons button:is(:hover,:focus-visible){background:var(--blue)}
+#statButtons{display:grid;gap:8px}
+#statButtons button{text-align:left;padding:16px;white-space:normal}
+#statButtons button:is(:hover,:focus-visible){background:var(--blue)}
 #selectionSummary{color:#c3d9fa;font-weight:600}
 #setupTitle{outline:none}
 #restartRoom{width:100%;margin-top:16px}
+
+#gameModes{grid-template-columns:repeat(2,minmax(0,1fr))}
+#gameModes button{font-size:clamp(16px,4vw,20px);padding:16px 8px;gap:8px}
+#gameModes button:last-child:nth-child(odd){grid-column:1/-1}
+#gameModes small{font-size:13px;font-weight:600;color:#405979}

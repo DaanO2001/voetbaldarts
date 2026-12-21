@@ -120,7 +120,15 @@ local.tileGrid.firstChild.click()
 local.teamQuery.focus()
 assert(local.browse.classList.contains('searching')&&local.tileGrid.hidden)
 assert(!/\d/.test(local.teamQuery.placeholder))
-assert(local.teamMatches.children.length>6)
+assert(local.teamMatches.children.length>=67)
+for(const search of ['Inter Milaan','Inter Milan','Internazionale','FC Internazionale Milano']){
+ local.teamQuery.value=search
+ local.teamQuery.oninput()
+ assert.equal(local.teamMatches.firstChild.textContent,'Inter Milaan')
+ assert.equal(local.teamMatches.firstChild.querySelector('img').getAttribute('src'),'icons/teams/46.png')
+}
+assert.equal(local.categories['46:1'][1].find(p=>p[0]==='Javier Zanetti')[1],858)
+assert.equal(local.categories['46:2'][1].find(p=>p[0]==='Wesley Sneijder')[1],22)
 local.teamQuery.value='does-not-exist'
 local.teamQuery.oninput()
 assert.equal(local.teamMatches.textContent,'Geen resultaten')
@@ -179,6 +187,7 @@ for(let group=0;group<3;group++){
    entry.click()
    assert.equal(local.selectionSummary.textContent,entry.textContent)
    assert(local.statButtons.children.length)
+   if(group===0)assert.equal(local.statButtons.children.length,6,entry.textContent)
    for(const button of local.statButtons.children){
      button.click()
      assert(local.goal.checkValidity())

@@ -1,4 +1,11 @@
 const clubIds=new Map(Object.entries(catalog).filter(([,item])=>item.group==='Club').map(([id,item])=>[item.name,id]))
+const clubAliases={
+  'Inter Milaan':['Inter Milan','Internazionale','FC Internazionale Milano'],
+  'AC Milan':['AC Milaan'],'Paris Saint-Germain':['PSG'],'Bayern München':['Bayern Munich'],
+  'Atlético Madrid':['Atletico de Madrid'],'Olympique Marseille':['Olympique de Marseille'],
+  'Sporting CP':['Sporting Lissabon'],'Manchester United':['Man United','Man Utd'],
+  'Manchester City':['Man City'],'Borussia Dortmund':['BVB'],'Bayer Leverkusen':['Bayer 04 Leverkusen']
+}
 const featured={
   Club:[610,383,234,1090,200,317].map(id=>[catalog[id].name,id]),
   Competitie:['NL1','GB1','ES1','L1','IT1','FR1'].map(id=>[catalog[id].name,id]),
@@ -50,7 +57,15 @@ function browseGames(online,selected,group){
       const rank=option.value==='top1000'
       if(rank&&!online)continue
       const button=document.createElement('button')
-      button.textContent=option.textContent
+      const [title,hint]=option.textContent.split(' · ')
+      const label=document.createElement('span')
+      label.textContent=title
+      button.append(label)
+      if(hint){
+        const subtitle=document.createElement('small')
+        subtitle.textContent=hint
+        button.append(subtitle)
+      }
       button.value=option.value
       button.onclick=()=>rank?configure():browseGames(online,option.value)
       gameModes.append(button)
@@ -83,7 +98,7 @@ function browseGames(online,selected,group){
       const q=norm(teamQuery.value)
       teamMatches.replaceChildren()
       tileGrid.hidden=true
-      for(const name of names.filter(n=>norm(n).includes(q))){
+      for(const name of names.filter(n=>norm(n).includes(q)||(group==='Club'&&clubAliases[n]?.some(alias=>norm(alias).includes(q))))){
         const button=document.createElement('button')
         button.textContent=name
         if(group==='Club'&&clubIds.has(name)){
