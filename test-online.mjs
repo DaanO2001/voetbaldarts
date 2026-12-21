@@ -162,6 +162,12 @@ for(let group=0;group<3;group++){
  const entries=[...local.teamMatches.children]
  assert(entries.length>=6)
  for(const entry of entries){
+   const crest=entry.querySelector('img')
+   assert.equal(!!crest,group===0)
+   if(crest){
+     assert.equal(crest.alt,'')
+     assert.equal(readFileSync('dist/site/'+crest.getAttribute('src')).toString('ascii',1,4),'PNG')
+   }
    entry.click()
    assert.equal(local.selectionSummary.textContent,entry.textContent)
    assert(local.statButtons.children.length)

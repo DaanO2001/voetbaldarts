@@ -638,6 +638,8 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 #browse.searching #teamQuery{flex:none}
 #browse.searching label{position:absolute;width:1px;height:1px;overflow:hidden}
 #teamMatches button{flex:none;min-height:48px}
+#teamMatches button:has(img){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px}
+#teamMatches img{flex:none;width:40px;height:40px;padding:4px;box-sizing:border-box;object-fit:contain;background:white;border-radius:50%}
 #statButtons{display:grid;gap:8px}
 #statButtons button{text-align:left;padding:16px;white-space:normal}
 #statButtons button:is(:hover,:focus-visible){background:var(--blue)}

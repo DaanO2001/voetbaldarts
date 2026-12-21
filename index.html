@@ -874,6 +874,8 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 #browse.searching #teamQuery{flex:none}
 #browse.searching label{position:absolute;width:1px;height:1px;overflow:hidden}
 #teamMatches button{flex:none;min-height:48px}
+#teamMatches button:has(img){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px}
+#teamMatches img{flex:none;width:40px;height:40px;padding:4px;box-sizing:border-box;object-fit:contain;background:white;border-radius:50%}
 #statButtons{display:grid;gap:8px}
 #statButtons button{text-align:left;padding:16px;white-space:normal}
 #statButtons button:is(:hover,:focus-visible){background:var(--blue)}
@@ -2140,6 +2142,7 @@ const savedPin=localStorage.getItem(storageKey)
 if(invitePin&&invitePin!==savedPin){roomPin.value=invitePin;joinBtn.click()}
 else if(savedPin?.startsWith('watch:'))send('watch',{},savedPin.slice(6))
 else if(savedPin)send('read',{},savedPin)
+const clubIds=new Map(Object.entries(catalog).filter(([,item])=>item.group==='Club').map(([id,item])=>[item.name,id]))
 const featured={
   Club:[610,383,234,1090,200,317].map(id=>[catalog[id].name,id]),
   Competitie:['NL1','GB1','ES1','L1','IT1','FR1'].map(id=>[catalog[id].name,id]),
@@ -2218,6 +2221,12 @@ function browseGames(online,group){
       for(const name of names.filter(n=>norm(n).includes(q))){
         const button=document.createElement('button')
         button.textContent=name
+        if(group==='Club'&&clubIds.has(name)){
+          const crest=document.createElement('img')
+          crest.alt=''
+          crest.src='icons/teams/'+clubIds.get(name)+'.png'
+          button.append(crest)
+        }
         button.onclick=()=>configure(name)
         teamMatches.append(button)
       }

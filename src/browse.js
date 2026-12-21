@@ -1,3 +1,4 @@
+const clubIds=new Map(Object.entries(catalog).filter(([,item])=>item.group==='Club').map(([id,item])=>[item.name,id]))
 const featured={
   Club:[610,383,234,1090,200,317].map(id=>[catalog[id].name,id]),
   Competitie:['NL1','GB1','ES1','L1','IT1','FR1'].map(id=>[catalog[id].name,id]),
@@ -76,6 +77,12 @@ function browseGames(online,group){
       for(const name of names.filter(n=>norm(n).includes(q))){
         const button=document.createElement('button')
         button.textContent=name
+        if(group==='Club'&&clubIds.has(name)){
+          const crest=document.createElement('img')
+          crest.alt=''
+          crest.src='icons/teams/'+clubIds.get(name)+'.png'
+          button.append(crest)
+        }
         button.onclick=()=>configure(name)
         teamMatches.append(button)
       }
