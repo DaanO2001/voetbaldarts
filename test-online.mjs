@@ -87,9 +87,13 @@ await call(1,'start')
 assert.equal((await call(1,'remove',{index:0})).phase,'lobby')
 await call(1,'close')
 import {JSDOM} from 'jsdom'
-const html=readFileSync('index.html','utf8')
+const html=readFileSync('dist/site/index.html','utf8')
 function screen(id){
  const w=new JSDOM(html,{url:'https://test.local',runScripts:'outside-only'}).window
+ w.fetch=async url=>{
+   assert.match(url,/^\/clubs\/\d+\.json$/)
+   return Response.json(JSON.parse(readFileSync('dist/site'+url)))
+ }
  w.matchMedia=()=>({matches:true})
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true}
  w.HTMLDialogElement.prototype.close=function(){this.open=false}
@@ -109,18 +113,18 @@ const local=screen(8)
 assert(local.board.hidden&&!local.welcome.hidden)
 local.newGame.click()
 assert.equal(local.browseTitle.textContent,'Kies je spelmodus')
-assert.deepEqual([...local.gameModes.children].map(b=>b.value),['classic','501','301','101'])
-local.gameModes.firstChild.click()
+assert.deepEqual([...local.gameModes.children].map(b=>b.value),['501','301','101','customDarts','classic'])
+local.gameModes.querySelector('[value=classic]').click()
 local.browseBack.click()
 assert(!local.gameModes.hidden)
-local.gameModes.firstChild.click()
+local.gameModes.querySelector('[value=classic]').click()
 assert.equal(local.tileGrid.children.length,3)
 assert(local.gameModes.hidden)
 local.tileGrid.firstChild.click()
 local.teamQuery.focus()
 assert(local.browse.classList.contains('searching')&&local.tileGrid.hidden)
 assert(!/\d/.test(local.teamQuery.placeholder))
-assert(local.teamMatches.children.length>=67)
+assert(local.teamMatches.children.length>=220)
 for(const search of ['Inter Milaan','Inter Milan','Internazionale','FC Internazionale Milano']){
  local.teamQuery.value=search
  local.teamQuery.oninput()
@@ -172,7 +176,7 @@ assert(!local.rankIntro.hidden)
 local.settings.close()
 for(let group=0;group<3;group++){
  local.newGame.click()
- local.gameModes.firstChild.click()
+ local.gameModes.querySelector('[value=classic]').click()
  local.tileGrid.children[group].click()
  local.teamQuery.focus()
  const entries=[...local.teamMatches.children]
@@ -184,7 +188,7 @@ for(let group=0;group<3;group++){
      assert.equal(crest.alt,'')
      assert.equal(readFileSync('dist/site/'+crest.getAttribute('src')).toString('ascii',1,4),'PNG')
    }
-   entry.click()
+   await entry.onclick()
    assert.equal(local.selectionSummary.textContent,entry.textContent)
    assert(local.statButtons.children.length)
    if(group===0)assert.equal(local.statButtons.children.length,6,entry.textContent)
@@ -197,6 +201,35 @@ for(let group=0;group<3;group++){
    local.settings.close()
  }
 }
+local.newGame.click()
+local.gameModes.querySelector('[value=customDarts]').click()
+for(const number of ['','0','-1','1.5','100001']){
+ local.dartStart.value=number
+ assert(!local.dartStart.checkValidity())
+}
+local.dartStart.value='37'
+local.dartCustom.onsubmit({preventDefault(){}})
+local.tileGrid.firstChild.click()
+local.tileGrid.firstChild.click()
+local.statButtons.firstChild.click()
+local.start.onsubmit({preventDefault(){}})
+assert.equal(local.score.textContent,'37')
+assert.equal(local.dartExample.textContent,'37 → 37')
+assert.equal(local.dartCaption.textContent,'No score')
+local.newGame.click()
+local.gameModes.firstChild.click()
+local.tileGrid.firstChild.click()
+local.teamQuery.value='Salzburg'
+local.teamQuery.oninput()
+local.fetch=async url=>{
+ if(url==='/api/clubs?q=Salzburg&page=1')return Response.json({clubs:[['Red Bull Salzburg','red-bull-salzburg','409']],more:false})
+ assert.equal(url,'/api/clubs?id=409&slug=red-bull-salzburg')
+ return Response.json({rows:[['Andreas Ulmer',582,23,98,48,0,2],['Test',1,0,0,0,0,0]]})
+}
+await local.searchMore.onclick()
+await local.teamMatches.firstChild.onclick()
+assert.equal(local.statButtons.children.length,6)
+assert.equal(local.categories['tm409:1'][1][0][1],582)
 local.close()
 await host.requestRoom('create',{key:'career',darts:false,goal:100,scores:host.eval('categories.career[1].map(p=>p[1])')},'')
 await a.requestRoom('join',{name:'Sam'},pin)
@@ -450,6 +483,24 @@ const restarted=await call(1,'read')
 assert.equal(restarted.quiz.round,1)
 assert.deepEqual(restarted.quiz.used,[])
 assert.equal(restarted.playingCount,3)
+quizHost.restartRoom.click()
+quizHost.gameModes.querySelector('[value=customDarts]').click()
+quizHost.dartStart.value='701'
+quizHost.dartCustom.onsubmit({preventDefault(){}})
+quizHost.tileGrid.firstChild.click()
+quizHost.teamQuery.value='Brighton'
+quizHost.teamQuery.oninput()
+await quizHost.teamMatches.firstChild.onclick()
+quizHost.statButtons.children[1].click()
+await submit()
+await quizHost.beginBtn.onclick()
+await guesser.syncRoom()
+const extraGame=await call(1,'read')
+assert.equal(extraGame.config.goal,701)
+assert.equal(extraGame.config.darts,true)
+assert.equal(extraGame.config.key,'tm1237:2')
+assert(guesser.category.textContent.includes('Brighton'))
+assert.deepEqual(guesser.getPlayers(),quizHost.getPlayers())
 await call(1,'close')
 for(const w of [quizHost,guesser,other])w.close()
 await db.close()

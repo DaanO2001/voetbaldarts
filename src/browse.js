@@ -1,4 +1,37 @@
 const clubIds=new Map(Object.entries(catalog).filter(([,item])=>item.group==='Club').map(([id,item])=>[item.name,id]))
+const extraByName=new Map(extraClubs.map(([name,slug,id])=>[name,{slug,id}]))
+for(const [name,{id}] of extraByName)clubIds.set(name,id)
+let clubRequest
+function cancelClubRequest(){
+  clubRequest?.abort()
+  searchNotice.textContent=''
+  searchMore.hidden=true
+  searchMore.disabled=false
+}
+async function requestClubs(path){
+  clubRequest?.abort()
+  const controller=clubRequest=new AbortController()
+  try{
+    const response=await fetch(path,{signal:controller.signal})
+    if(!response.ok)throw Error()
+    const result=await response.json()
+    if(!controller.signal.aborted)return result
+  }catch{
+    if(!controller.signal.aborted)searchNotice.textContent='Geen clubgegevens beschikbaar. Probeer het later opnieuw.'
+  }finally{
+    if(!controller.signal.aborted)searchMore.disabled=false
+  }
+}
+function clubGoal(col){return [0,500,35,35,35,5,5][col]}
+function registerClub(name,id,rows){
+  for(let col=1;col<=6;col++){
+    const k='tm'+id+':'+col
+    if(!labels[k])keys.push(k)
+    labels[k]=['Club',name,stats[col-1],'']
+    categories[k]=[name+' · '+stats[col-1],unique(project(k,rows)),clubGoal(col),'Transfermarkt','']
+  }
+}
+browse.addEventListener('close',cancelClubRequest)
 const clubAliases={
   'Inter Milaan':['Inter Milan','Internazionale','FC Internazionale Milano'],
   'AC Milan':['AC Milaan'],'Paris Saint-Germain':['PSG'],'Bayern München':['Bayern Munich'],
@@ -12,6 +45,8 @@ const featured={
   Land:[['Nederland','nl'],['België','be'],['Duitsland','de'],['Frankrijk','fr'],['Spanje','es'],['Italië','it']]
 }
 function browseGames(online,selected,group){
+  cancelClubRequest()
+  dartCustom.hidden=true
   const titles={Club:'Kies je club',Competitie:'Kies je competitie',Land:'Kies je land'}
   browseTitle.textContent=!selected?'Kies je spelmodus':titles[group]||'Kies je categorie'
   browseBack.onclick=()=>{
@@ -20,6 +55,17 @@ function browseGames(online,selected,group){
     if(selected)return browseGames(online)
     browse.close()
   }
+  function customDarts(){
+    gameModes.hidden=true
+    dartCustom.hidden=false
+    browseTitle.textContent='Darts · eigen score'
+    browseBack.onclick=()=>browseGames(online)
+    dartStart.focus()
+  }
+  dartCustom.onsubmit=e=>{
+    e.preventDefault()
+    if(dartStart.checkValidity())browseGames(online,String(dartStart.valueAsNumber))
+  }
   function configure(name){
     browse.close()
     hosting=online
@@ -27,6 +73,13 @@ function browseGames(online,selected,group){
     hostOptions.hidden=!online||!!room
     localNames.hidden=online
     setup(group||null,name||null)
+    const custom=variant.querySelector('[data-custom]')
+    if(custom)custom.remove()
+    if(selected&&Number(selected)&&!['101','301','501'].includes(selected)){
+      const opt=new Option(selected,selected)
+      opt.dataset.custom='true'
+      variant.add(opt)
+    }
     variant.value=selected||'top1000'
     variant.onchange()
     statButtons.replaceChildren()
@@ -54,20 +107,20 @@ function browseGames(online,selected,group){
   gameModes.replaceChildren()
   if(!selected){
     for(const option of variant.options){
+      if(option.dataset.custom)continue
       const rank=option.value==='top1000'
       if(rank&&!online)continue
       const button=document.createElement('button')
-      const [title,hint]=option.textContent.split(' · ')
-      const label=document.createElement('span')
-      label.textContent=title
-      button.append(label)
-      if(hint){
-        const subtitle=document.createElement('small')
-        subtitle.textContent=hint
-        button.append(subtitle)
+      if(Number(option.value)){
+        button.className='dartTile'
+        button.setAttribute('aria-label','Darts '+option.value+' naar 0')
+        button.innerHTML='<span>Darts</span><strong>'+option.value+'</strong><strong><i aria-hidden="true"></i>0</strong>'
+      }else{
+        button.className='wideMode'
+        button.textContent=option.value==='customDarts'?'Darts · eigen startscore':option.textContent
       }
       button.value=option.value
-      button.onclick=()=>rank?configure():browseGames(online,option.value)
+      button.onclick=()=>rank?configure():option.value==='customDarts'?customDarts():browseGames(online,option.value)
       gameModes.append(button)
     }
   }
@@ -87,6 +140,11 @@ function browseGames(online,selected,group){
   teamMatches.replaceChildren()
   if(group){
     const names=[...new Set(keys.filter(k=>labels[k][0]===group).map(k=>labels[k][1]))].sort((a,b)=>a.localeCompare(b,'nl'))
+    const clubs=group==='Club'
+    if(clubs){
+      for(const name of extraByName.keys())if(!names.includes(name))names.push(name)
+      names.sort((a,b)=>a.localeCompare(b,'nl'))
+    }
     teamQuery.placeholder={Club:'Zoek een club',Competitie:'Zoek een competitie',Land:'Zoek een land'}[group]
     teamQuery.onfocus=()=>{
       browse.classList.add('searching')
@@ -95,20 +153,62 @@ function browseGames(online,selected,group){
       fitSearchDialog()
     }
     teamQuery.oninput=()=>{
+      cancelClubRequest()
       const q=norm(teamQuery.value)
+      const queryText=teamQuery.value.trim()
+      let page=1
+      searchMore.hidden=!clubs||q.length<2||location.protocol==='file:'
+      searchMore.textContent='Zoek verder op Transfermarkt'
+      searchMore.onclick=async()=>{
+        searchMore.disabled=true
+        searchNotice.textContent='Clubs zoeken…'
+        const data=await requestClubs('/api/clubs?q='+encodeURIComponent(queryText)+'&page='+page)
+        if(!data)return
+        const seen=new Set([...clubIds.values(),...Array.from(teamMatches.children,b=>b.dataset.id)])
+        const count=teamMatches.children.length
+        for(const [name,slug,id] of data.clubs){
+          if(seen.has(id))continue
+          seen.add(id)
+          addMatch(clubIds.has(name)?name+' ('+id+')':name,{id,slug})
+        }
+        page++
+        searchMore.hidden=!data.more
+        searchMore.textContent='Meer clubs tonen'
+        searchNotice.textContent=teamMatches.children.length===count?'Geen extra clubs gevonden.':''
+        teamMatches.children[count]?.scrollIntoView?.({block:'nearest'})
+      }
       teamMatches.replaceChildren()
       tileGrid.hidden=true
-      for(const name of names.filter(n=>norm(n).includes(q)||(group==='Club'&&clubAliases[n]?.some(alias=>norm(alias).includes(q))))){
+      function addMatch(name,remote){
+        if(!teamMatches.children.length)teamMatches.textContent=''
+        const id=remote?.id||clubIds.get(name)
         const button=document.createElement('button')
         button.textContent=name
-        if(group==='Club'&&clubIds.has(name)){
+        if(clubs&&id){
           const crest=document.createElement('img')
           crest.alt=''
-          crest.src='icons/teams/'+clubIds.get(name)+'.png'
+          button.dataset.id=id
+          crest.loading='lazy'
+          crest.onerror=()=>crest.remove()
+          crest.src=remote||(!extraByName.has(name)&&!catalog[id])?'https://tmssl.akamaized.net/images/wappen/head/'+id+'.png':'icons/teams/'+id+'.png'
           button.append(crest)
         }
-        button.onclick=()=>configure(name)
+        button.onclick=async()=>{
+          if(clubs&&(remote||extraByName.has(name))&&!labels['tm'+id+':1']){
+            searchNotice.textContent='Statistieken van '+name+' ophalen…'
+            const rows=clubPacks?.[id]||(remote?
+              (await requestClubs('/api/clubs?id='+id+'&slug='+encodeURIComponent(remote.slug)))?.rows:
+              await requestClubs('/clubs/'+id+'.json'))
+            if(!rows)return
+            registerClub(name,id,rows)
+            clubIds.set(name,id)
+          }
+          configure(name)
+        }
         teamMatches.append(button)
+      }
+      for(const name of names){
+        if(norm(name).includes(q)||(clubs&&clubAliases[name]?.some(alias=>norm(alias).includes(q))))addMatch(name)
       }
       if(!teamMatches.children.length)teamMatches.textContent='Geen resultaten'
     }

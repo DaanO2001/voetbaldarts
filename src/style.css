@@ -647,7 +647,15 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 #setupTitle{outline:none}
 #restartRoom{width:100%;margin-top:16px}
 
-#gameModes{grid-template-columns:repeat(2,minmax(0,1fr))}
-#gameModes button{font-size:clamp(16px,4vw,20px);padding:16px 8px;gap:8px}
-#gameModes button:last-child:nth-child(odd){grid-column:1/-1}
-#gameModes small{font-size:13px;font-weight:600;color:#405979}
+#browse #gameModes{grid-template-columns:repeat(3,minmax(0,1fr))}
+#gameModes button{padding:12px 4px;gap:4px;min-height:88px;font-size:clamp(16px,5vw,24px);text-transform:uppercase;line-height:1;font-weight:900}
+#gameModes .wideMode{grid-column:1/-1}
+#gameModes [value="customDarts"]{min-height:52px;font-weight:700;font-size:15px;text-transform:none}
+#gameModes .dartTile span{font-size:clamp(14px,4vw,18px);font-weight:500}
+.dartTile strong{display:flex;align-items:center;gap:8px;font-size:clamp(28px,8vw,36px);font-weight:900;line-height:.96}
+.dartTile i{display:block;width:.68em;height:.72em;background:var(--lime);clip-path:polygon(0 0,48% 0,100% 50%,48% 100%,0 100%,52% 50%)}
+#dartCustom{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#dartCustom label{margin:0}
+
+#searchMore,#searchNotice:not(:empty){flex:none;margin-top:8px}
+#searchNotice{display:block;color:#d0e6ff}

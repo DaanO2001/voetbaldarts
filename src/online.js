@@ -81,6 +81,13 @@ function renderRoom(next){
  if(ranking&&!next.quiz)throw Error('Werk eerst supabase.sql bij om Top 1000 te spelen.')
  scoreRules.hidden=ranking
  rankRules.hidden=!ranking
+ if(/^tm[1-9]\d{0,7}:[1-6]$/.test(config.key)){
+   const rows=config.clubPlayers
+   if(typeof config.clubName!=='string'||!Array.isArray(rows)||rows.length<2||rows.length>30000||
+     !rows.every(r=>Array.isArray(r)&&typeof r[0]==='string'&&Number.isSafeInteger(r[1])&&r[1]>=0))throw Error('Ongeldige clubgegevens.')
+   const col=Number(config.key.split(':')[1])
+   categories[config.key]=[config.clubName+' · '+stats[col-1],rows,clubGoal(col),'Transfermarkt','']
+ }
  if(!Object.hasOwn(categories,config.key))throw Error('Onbekende spelcategorie.')
  room=next
  document.body.classList.toggle('watching',!!next.watching)
@@ -205,6 +212,7 @@ start.onsubmit=e=>{
  if(!selected)return
  return send(room?'configure':'create',{
    name:hostName.value.trim(),key:selected,goal:rank?1000:+variant.value||+goal.value,
+   ...(selected.startsWith('tm')?{clubName:labels[selected][1],clubPlayers:categories[selected][1].map(([n,v])=>[n,v])}:{}),
    darts:!rank&&!!+variant.value,scores:categories[selected][1].map(p=>p[1])
  })
 }

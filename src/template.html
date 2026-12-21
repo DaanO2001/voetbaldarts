@@ -183,7 +183,7 @@
 <div class="example">Voorbeeld · Premier League · Carrièregoals<br>
 <strong id="dartExample"></strong>
 <div class="track"><div id="dartProgress"></div></div>
-<div class="exampleScore">Dennis Bergkamp　<b>−87</b></div>
+<div class="exampleScore">Dennis Bergkamp　<b id="dartCaption">−87</b></div>
 </div>
 <p>Stel dat je nog <b>5 punten</b> over hebt.</p>
 <div class="exrow"><b>−3</b><span>Je houdt 2 punten over.</span></div>
@@ -202,8 +202,15 @@
 <label for="teamQuery">Of zoek op naam</label>
 <input id="teamQuery" type="search" autocomplete="off">
 <div id="teamMatches"></div>
+<button id="searchMore" hidden>Zoek verder op Transfermarkt</button>
+<small id="searchNotice" role="status"></small>
 </div>
 <div id="gameModes"></div>
+<form id="dartCustom" hidden>
+<label for="dartStart">Startscore</label>
+<input id="dartStart" type="number" inputmode="numeric" min="1" max="100000" required step="1" placeholder="Bijvoorbeeld 701">
+<button class="play">Verder</button>
+</form>
 </dialog>
 <dialog id="settings">
 <h2 id="setupTitle" tabindex="-1"></h2>
@@ -211,10 +218,11 @@
 <form id="start" style="display:block">
 <div id="goalStep">
 <select id="variant" hidden>
-<option value="classic">Klassiek · naar je doel</option>
 <option value="501">Darten · 501 naar 0</option>
 <option value="301">Darten · 301 naar 0</option>
 <option value="101">Darten · 101 naar 0</option>
+<option value="customDarts">Eigen startscore</option>
+<option value="classic">Klassieke modus</option>
 <option id="rankOption" value="top1000" hidden>Eredivisie Top 1000</option>
 </select>
 <div id="classicGoal"><label for="goal">DOEL</label>

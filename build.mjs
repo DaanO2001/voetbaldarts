@@ -15,9 +15,9 @@ const fonts=[400,500,600,700,800,900,'900-italic'].map(weight=>{
 const license=readFileSync(fontDir+'LICENSE','utf8')
 const template = read('template.html').replace('<!--CSS-->',()=>'/* '+license+' */\n'+fonts+'\n'+read('style.css'))
 const game = read('game.js').replace('/*DATA_portraits*/null',()=>data('portraits')).replace('/*DATA_snapshot*/null',()=>data('snapshot')).replace('/*DATA_tables*/null',()=>data('tables'))
-function render(live){
+function render(live,split=false){
   const clubs=read('clubs.js').replace('/*DATA_clubs*/null',()=>data('clubs')).replace('/*DATA_badges*/null',()=>data('badges')).replace('/*DATA_rankLogos*/null',()=>data('rank-logos'))
-  const script = ['const LIVE_STATS = '+live+';',game,clubs,read('catalog.js'),'const seed='+data('seed')+';',read('ui.js'),'updateGame(); draw();','if(typeof window!=="undefined"){',lib,'const rankingPlayers='+data('eredivisie')+';',read('ranking.js'),read('online.js'),read('browse.js'),'}'].join('\n')
+  const script = ['const LIVE_STATS = '+live+';',game,clubs,read('catalog.js'),'const seed='+data('seed')+';',read('ui.js'),'updateGame(); draw();','if(typeof window!=="undefined"){',lib,'const rankingPlayers='+data('eredivisie')+';',read('ranking.js'),read('online.js'),'const extraClubs='+data('extra-clubs')+';const clubPacks='+(split?'null':data('club-packs'))+';',read('browse.js'),'}'].join('\n')
   new Function(script)
   return template.replace('<!--JS-->',()=>script)
 }
@@ -25,6 +25,8 @@ mkdirSync('dist/server',{recursive:true})
 writeFileSync('index.html',render(false))
 mkdirSync('dist/site',{recursive:true})
 cpSync('icons','dist/site/icons',{recursive:true})
-writeFileSync('dist/site/index.html',render(false))
-const modules = ['catalog','parse','premier','dutch','fm','wf','api'].map(name=>read(name+'.js'))
+writeFileSync('dist/site/index.html',render(false,true))
+mkdirSync('dist/site/clubs',{recursive:true})
+for(const [id,rows] of Object.entries(JSON.parse(read('club-packs.json'))))writeFileSync('dist/site/clubs/'+id+'.json',JSON.stringify(rows))
+const modules = ['transfer','catalog','parse','premier','dutch','fm','wf','api'].map(name=>read(name+'.js').replace(/^export function unpack/,'function unpack'))
 writeFileSync('dist/server/index.js',['const PAGE='+JSON.stringify(render(true))+';',...modules].join('\n'))

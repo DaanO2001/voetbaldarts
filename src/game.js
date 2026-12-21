@@ -197,8 +197,10 @@ function updateRules(countdown,goalPoints){
   dartRules.hidden=!countdown
   if(countdown){
     dartTitle.textContent='Darten · '+goalPoints+' naar 0'
-    dartExample.textContent=goalPoints+' → '+(goalPoints-87)
-    dartProgress.style.width=(87/goalPoints*100)+'%'
+    const bust=goalPoints<87
+    dartExample.textContent=goalPoints+' → '+(bust?goalPoints:goalPoints-87)
+    dartCaption.textContent=bust?'No score':'−87'
+    dartProgress.style.width=(bust?0:87/goalPoints*100)+'%'
   }else classicTitle.textContent='Klassiek · Doel '+goalPoints
 }
 function draw(stop=false){clubObserver?.disconnect();visibleClubs.clear();if(stop)return move(null);updateRules(darts,limit);clearOptions();let t=team[turn],multiPlay=team.length>1,valid=team.filter(x=>x.points<=limit),best=Math.max(...valid.map(x=>x.points)),winners=valid.filter(x=>x.points===best)
