@@ -16,11 +16,9 @@ topscere:['Eredivisie · Goals',tables.topscere,250,'Voetbalstats','https://www.
 topscec:['Nederlandse clubs · Europese goals',tables.topscec,50,'Voetbalstats','https://www.voetbalstats.nl/topscec.php'],
 minutes:['Oranje · Speelminuten mannen',tables.caps.map(([n,v,m])=>[n,m]),10000,'Voetbalstats','https://www.voetbalstats.nl/caps.php'],
 season:['Premier League · Goals 2026/27',season,20,'Fantasy Premier League','https://fantasy.premierleague.com/api/bootstrap-static/'],
-custom:['Eigen categorie',[],100,'Eigen lijst','']}
+}
 let key='career'
 for(let [k,c] of Object.entries(categories)){mode.add(new Option(c[0],k));let seen=new Map;for(let p of c[1]){if(typeof p[2]==='number')p.length=2;let n=p[0],i=(seen.get(n)||0)+1;seen.set(n,i);if(i>1)p[0]+=' ('+i+')'}}
-try{let saved=JSON.parse(localStorage.getItem('darts-custom'));if(saved){customTitle.value=saved[0];customData.value=saved[1]}}catch{}
-function readCustom(){let rows=customData.value.trim().split(/\r?\n/).filter(x=>x.trim()).map(x=>x.trim().match(/^(.+?)[,;\t ]+([0-9]+)$/));if(!customTitle.value.trim()||rows.length<2||rows.some(r=>!r||+r[2]>100000)||new Set(rows.map(r=>norm(r[1]))).size!==rows.length){alert('Vul een titel en minstens twee unieke namen met een heel aantal in. Bijvoorbeeld Jan, 10');return false}categories.custom[0]=customTitle.value.trim();categories.custom[1]=rows.map(r=>[r[1].trim(),+r[2]]);try{localStorage.setItem('darts-custom',JSON.stringify([customTitle.value,customData.value]))}catch{}return true}
 let players=career,limit=100,used=[],hits=[],idx=-1,team=[{name:'Speler 1',points:0}],turn=0,log=[],done=false
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 for(let i=1;i<=8;i++)num.add(new Option(i===1?'Solo':i+' spelers',i))
@@ -28,8 +26,16 @@ function fields(values){names.replaceChildren();if(+num.value>1)for(let i=0;i<+n
 num.onchange=()=>fields(Array.from(names.children,x=>x.value))
 let darts=false, recent=null
 variant.onchange=()=>{classicGoal.hidden=goal.disabled=variant.value!=='classic'}
-function setup(m=false){variant.value=darts?String(limit):'classic';variant.onchange();num.value=m?Math.max(team.length,2):team.length;fields(team.length>1?team.map(t=>t.name):[]);kind.value=labels[key][0];searchTeam.value='';searchTeam.hidden=key==='custom';filterNames(labels[key][1]);filterStats(key);if(!darts)goal.value=limit;settings.showModal();settings.scrollTop=0}
-start.onsubmit=e=>{e.preventDefault();let arr=Array.from(names.children,x=>x.value.trim()||x.placeholder);let dup=arr.findIndex((a,i)=>arr.findIndex(b=>a.toLowerCase()===b.toLowerCase())!==i);if(dup>=0){let el=names.children[dup];el.setCustomValidity('Kies een andere naam.');el.reportValidity();return}if(mode.value==='custom'&&!readCustom())return;key=mode.value;team=(arr.length?arr:['Speler 1']).map(name=>({name}));players=categories[key][1];darts=!!+variant.value;limit=darts?+variant.value:+goal.value;settings.close();resetGame()}
+function setup(group=labels[key][0],name=labels[key][1]){
+  variant.value=darts?String(limit):'classic'
+  num.value=team.length
+  fields(team.length>1?team.map(t=>t.name):[])
+  filterStats(group,name)
+  variant.onchange()
+  settings.showModal()
+  settings.scrollTop=0
+}
+start.onsubmit=e=>{e.preventDefault();let arr=Array.from(names.children,x=>x.value.trim()||x.placeholder);let dup=arr.findIndex((a,i)=>arr.findIndex(b=>a.toLowerCase()===b.toLowerCase())!==i);if(dup>=0){let el=names.children[dup];el.setCustomValidity('Kies een andere naam.');el.reportValidity();return}key=mode.value;team=(arr.length?arr:['Speler 1']).map(name=>({name}));players=categories[key][1];darts=!!+variant.value;limit=darts?+variant.value:+goal.value;settings.close();resetGame()}
 function resetGame(){recent=null;team.forEach(t=>{t.before=null;t.points=darts?limit:0;t.status='' });turn=0;used=[];log=[];done=false;query.value='';lastOut='';clearOptions();updateGame();draw()}
 let lastOut=""
 function passTurn(){if(done)return;let t=team[turn];recent=null;log.unshift([t.name,'Gepast',null]);lastOut='';pending++;do{turn=(turn+1)%team.length}while(team[turn].status);query.value='';query.blur();draw();animateTurn(t)}
@@ -116,9 +122,9 @@ function portrait(name){
   const avatar=document.createElement('span')
   avatar.className='avatar'
   avatar.textContent=name.split(/ +/).slice(0,2).map(w=>w[0]).join('').toUpperCase()
-  const code=key!=='custom'&&photos.get(norm(name))
-  const photo=key!=='custom'&&Object.hasOwn(extraPhotos,norm(name))&&extraPhotos[norm(name)]
-  if(key!=='custom'){
+  const code=photos.get(norm(name))
+  const photo=Object.hasOwn(extraPhotos,norm(name))&&extraPhotos[norm(name)]
+  {
     const img=document.createElement('img')
     img.alt='';img.referrerPolicy='no-referrer'
     img.onload=()=>avatar.append(img)

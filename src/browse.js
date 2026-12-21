@@ -6,19 +6,41 @@ const featured={
 function browseGames(online,group){
   const titles={Club:'Kies je club',Competitie:'Kies je competitie',Land:'Kies je land'}
   browseTitle.textContent=titles[group]||'Kies je categorie'
-  browseBack.onclick=()=>group?browseGames(online):browse.close()
+  browseBack.onclick=()=>{
+    if(browse.classList.contains('searching'))return browseGames(online,group)
+    if(group)return browseGames(online)
+    browse.close()
+  }
   function configure(name){
     browse.close()
-    if(online)prepareHost()
-    else setup()
-    if(!name&&online){
+    hosting=online
+    hostError.textContent=''
+    hostOptions.hidden=!online||!!room
+    localNames.hidden=online
+    setup(group||null,name||null)
+    if(!name){
       variant.value='top1000'
       variant.onchange()
-    }else{
-      kind.value=group||'Eigen lijst'
-      kind.onchange()
-      if(name)filterNames(name)
     }
+    statButtons.replaceChildren()
+    for(const option of mode.options){
+      const button=document.createElement('button')
+      button.type='button'
+      button.textContent=option.textContent
+      button.onclick=()=>{
+        mode.value=option.value
+        info()
+        showStep('goal')
+      }
+      statButtons.append(button)
+    }
+    stepBack.onclick=()=>{
+      if(settings.dataset.step==='players'&&name)return showStep('goal')
+      if(settings.dataset.step==='goal')return showStep('stat')
+      settings.close()
+      browseGames(online,group)
+    }
+    showStep(name?'stat':'players')
   }
   tileGrid.replaceChildren()
   const items=group?featured[group]:[['Clubs',610],['Competitie','NL1'],['Land','nl']]
@@ -31,20 +53,26 @@ function browseGames(online,group){
     tile.onclick=()=>group?configure(name):browseGames(online,name==='Clubs'?'Club':name)
     tileGrid.append(tile)
   }
-  specialGame.hidden=!!group
-  specialGame.textContent=online?'Eredivisie Top 1000':'Eigen lijst'
+  specialGame.hidden=!!group||!online
+  specialGame.textContent='Eredivisie Top 1000'
   specialGame.onclick=()=>configure()
   findTeam.hidden=!group
+  browse.classList.remove('searching')
   teamQuery.value=''
   teamMatches.replaceChildren()
   if(group){
     const names=[...new Set(keys.filter(k=>labels[k][0]===group).map(k=>labels[k][1]))].sort((a,b)=>a.localeCompare(b,'nl'))
-    teamQuery.placeholder=names.length+' '+({Club:'clubs',Competitie:'competities',Land:'landen'})[group]
+    teamQuery.placeholder={Club:'Zoek een club',Competitie:'Zoek een competitie',Land:'Zoek een land'}[group]
+    teamQuery.onfocus=()=>{
+      browse.classList.add('searching')
+      teamQuery.oninput()
+      browse.scrollTop=0
+      fitSearchDialog()
+    }
     teamQuery.oninput=()=>{
       const q=norm(teamQuery.value)
       teamMatches.replaceChildren()
-      tileGrid.hidden=!!q
-      if(!q)return
+      tileGrid.hidden=true
       for(const name of names.filter(n=>norm(n).includes(q))){
         const button=document.createElement('button')
         button.textContent=name
@@ -64,3 +92,30 @@ function browseGames(online,group){
 }
 newGame.onclick=menu.onclick=()=>browseGames(false)
 hostBtn.onclick=()=>browseGames(true)
+
+function showStep(step){
+  const rank=variant.value==='top1000'
+  const stat=step==='stat',target=step==='goal'
+  settings.dataset.step=step
+  statButtons.hidden=!stat
+  goalStep.hidden=!target
+  participants.hidden=step!=='players'
+  details.hidden=!target
+  submitGame.hidden=stat
+  goal.disabled=!target||variant.value!=='classic'
+  for(const input of names.children)input.disabled=hosting||step!=='players'
+  setupTitle.textContent=stat?'Kies je statistiek':target?'Stel je doel in':hosting?'Spel hosten':'Wie spelen er mee?'
+  selectionSummary.textContent=rank?'Eredivisie Top 1000':stat?labels[mode.value][1]:
+    labels[mode.value].slice(1,3).join(' · ')+(target?'':variant.value==='classic'?' · Doel '+goal.value:' · Darten vanaf '+variant.value)
+  submitGame.textContent=target?'Verder':room?'Terug naar lobby':hosting?'Kamer maken':'Start spel'
+  settings.scrollTop=0
+  setupTitle.focus({preventScroll:true})
+}
+function fitSearchDialog(){
+  if(!browse.open||!browse.classList.contains('searching'))return
+  const view=window.visualViewport
+  browse.style.setProperty('--search-top',((view?.offsetTop||0)+8)+'px')
+  browse.style.setProperty('--search-height',((view?.height||window.innerHeight)-16)+'px')
+}
+window.visualViewport?.addEventListener('resize',fitSearchDialog)
+window.visualViewport?.addEventListener('scroll',fitSearchDialog)

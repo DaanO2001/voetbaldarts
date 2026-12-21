@@ -1,4 +1,4 @@
-const labels={career:['Competitie','Premier League','Carrièregoals','GB1'],season:['Competitie','Premier League','Goals 2026/27','season'],caps:['Land','Nederland','Interlands','caps'],minutes:['Land','Nederland','Speelminuten','caps'],topscnedxi:['Land','Nederland','Interlandgoals','topscnedxi'],bosch:['Club','FC Den Bosch','Goals','bosch'],topscere:['Competitie','Eredivisie','Goals','topscere'],topscec:['Competitie','Nederlandse clubs in Europa','Goals','topscec'],custom:['Eigen lijst','Zelf invoeren','Eigen statistiek','']}
+const labels={career:['Competitie','Premier League','Carrièregoals','GB1'],season:['Competitie','Premier League','Goals 2026/27','season'],caps:['Land','Nederland','Interlands','caps'],minutes:['Land','Nederland','Speelminuten','caps'],topscnedxi:['Land','Nederland','Interlandgoals','topscnedxi'],bosch:['Club','FC Den Bosch','Goals','bosch'],topscere:['Competitie','Eredivisie','Goals','topscere'],topscec:['Competitie','Nederlandse clubs in Europa','Goals','topscec']}
 const stats=['Wedstrijden','Goals','Assists','Gele kaarten','Tweede gele kaarten','Directe rode kaarten']
 const unique=rows=>{let seen=new Map;return rows.map(([n,v,a])=>{n=n.trim().replace(/\s+/g,' ');let count=(seen.get(n)||0)+1;seen.set(n,count);return [n+(count>1?' ('+count+')':''),v,typeof a==='string'?a:'']})}
 function totals(id,live){
@@ -50,19 +50,15 @@ categories.topscere[0]='Eredivisie · Carrièregoals'
 categories.topscec[0]='Nederlandse clubs in Europa · Carrièregoals'
 const keys=Object.keys(labels)
 const fill=(node,items,val)=>{node.replaceChildren();for(let [v,t] of items)node.add(new Option(t,v));if(items.some(a=>a[0]===val))node.value=val}
-function filterNames(wanted){
-const list=[...new Set(keys.filter(k=>labels[k][0]===kind.value&&norm(labels[k][1]).includes(norm(searchTeam.value))).map(k=>labels[k][1]))].sort((a,b)=>a.localeCompare(b,'nl'))
-fill(entity,list.map(n=>[n,n]),wanted);entity.disabled=!list.length;filterStats()}
-function filterStats(preferred){
-const choices=keys.filter(k=>labels[k][0]===kind.value&&labels[k][1]===entity.value)
-fill(mode,choices.map(k=>[k,labels[k][2]]),preferred);mode.disabled=!choices.length;info()}
-function info(){
-let k=mode.value;submitGame.disabled=!k;customBox.hidden=k!=='custom';if(!k){details.textContent='Geen resultaat. Probeer een andere naam of kies Eigen lijst.';return}
-goal.value=categories[k][2];details.textContent=k==='custom'?'Plak je eigen namen en aantallen.':categories[k][1].length.toLocaleString('nl-NL')+' spelers'+(k==='totalNL2'?' · Vóór 1996/97 ontbreken nog clubgegevens.':k==='totalFR1'?' · Vóór 1948/49 ontbreken nog seizoenen.':k==='totalCL'?' · Vanaf 1992/93, zonder voorrondes.':'')
+function filterStats(group,name){
+  const choices=keys.filter(k=>labels[k][0]===group&&labels[k][1]===name)
+  fill(mode,choices.map(k=>[k,labels[k][2]]),key)
+  info()
 }
-kind.onchange=()=>{searchTeam.value='';searchTeam.hidden=kind.value==='Eigen lijst';filterNames()}
-searchTeam.oninput=()=>filterNames()
-entity.onchange=()=>filterStats()
+function info(){
+let k=mode.value;submitGame.disabled=!k;if(!k)return
+goal.value=categories[k][2];details.textContent=categories[k][1].length.toLocaleString('nl-NL')+' spelers'+(k==='totalNL2'?' · Vóór 1996/97 ontbreken nog clubgegevens.':k==='totalFR1'?' · Vóór 1948/49 ontbreken nog seizoenen.':k==='totalCL'?' · Vanaf 1992/93, zonder voorrondes.':'')
+}
 mode.onchange=info
 categories['GB1:2'][0]='Premier League · Geregistreerde minuten';labels['GB1:2'][2]='Geregistreerde minuten';
 let stamp='',pending=0
@@ -78,5 +74,5 @@ if(failed)stamp+=' · Bron tijdelijk niet bereikbaar'
 if(!log.length&&!done){players=categories[k][1];draw();if(query.value)query.oninput()}else stamp=roundStamp
 }
 let roundStamp=''
-function updateGame(){if(key==='custom'||key==='top1000')return;roundStamp=stamp;sync(key)}
+function updateGame(){if(key==='top1000')return;roundStamp=stamp;sync(key)}
 setInterval(()=>{if(!log.length&&!done&&!document.hidden)updateGame()},3600000)

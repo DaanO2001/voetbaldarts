@@ -49,6 +49,7 @@
 <select id="pickerSelect"></select>
 <small id="pickerNotice" hidden>Werk supabase.sql bij om zelf de volgende kiezer te bepalen.</small>
 </div>
+<button id="restartRoom" hidden>Nieuw spel beginnen</button>
 <div id="roomActions">
 <button id="endRound" hidden>Ronde stoppen</button>
 <button id="leaveBtn">Verlaten</button>
@@ -205,9 +206,10 @@
 <button id="specialGame"></button>
 </dialog>
 <dialog id="settings">
-<h2 id="setupTitle">Spel instellen</h2>
+<h2 id="setupTitle" tabindex="-1"></h2>
+<p id="selectionSummary"></p>
 <form id="start" style="display:block">
-<label for="variant">SPELMODUS</label>
+<div id="goalStep"><label for="variant">SPELMODUS</label>
 <select id="variant">
 <option value="classic">Klassiek · naar je doel</option>
 <option value="501">Darten · 501 naar 0</option>
@@ -215,7 +217,12 @@
 <option value="101">Darten · 101 naar 0</option>
 <option id="rankOption" value="top1000" hidden>Eredivisie Top 1000</option>
 </select>
-<p id="rankIntro" class="muted" hidden>Vanaf 2 spelers. Kies om de beurt een voetballer en raad zijn plek. Plaatsen 11 t/m 1.000 zijn bekend.</p>
+<div id="classicGoal"><label for="goal">DOEL</label>
+<input type="number" inputmode="numeric" aria-label="Doel" required min="1" max="100000" id="goal">
+<div class="muted">Kies 1 tot 100.000. Je begint weer op nul.</div></div>
+</div>
+<div id="participants">
+<p id="rankIntro" hidden>Vanaf 2 spelers. Iedereen raadt de positie, ook de kiezer.</p>
 <div id="hostOptions" hidden>
 <label for="hostName">ZELF MEESPELEN</label>
 <input id="hostName" maxlength="18" placeholder="Vul je spelersnaam in" autocomplete="given-name">
@@ -227,32 +234,12 @@
 <div id="names">
 </div>
 </div>
-<div id="scoreSettings"><label for="kind">CATEGORIE</label>
-<select id="kind">
-<option>Club</option>
-<option>Competitie</option>
-<option>Land</option>
-<option>Eigen lijst</option>
-</select>
-<input id="searchTeam" aria-label="Zoek op naam" placeholder="Zoek op naam…" autocomplete="off">
-<select id="entity" aria-label="Kies club, competitie of land">
-</select>
-<label for="mode">STATISTIEK</label>
-<select id="mode">
-</select>
-<p id="details" class="muted">
-</p>
-<div id="customBox" hidden>
-<input id="customTitle" maxlength="60" placeholder="Bijv. Assists voor Ajax">
-<textarea id="customData" rows="5"  placeholder="Eén naam en aantal per regel&#10;Speler A, 15&#10;Speler B, 8">
-</textarea>
 </div>
-</div>
-<div id="classicGoal"><label for="goal">DOEL</label>
-<input type="number" inputmode="numeric" aria-label="Doel" required min="1" max="100000" id="goal">
-<div class="muted">Kies 1 tot 100.000. Je begint weer op nul.</div></div>
+<select id="mode" hidden></select>
+<div id="statButtons"></div>
+<p id="details" class="muted"></p>
 <div class="row">
-<button type="button" onclick="settings.close()">Annuleren</button>
+<button type="button" id="stepBack">Terug</button>
 <button id="submitGame" class="play">Start spel</button>
 </div>
 </form>

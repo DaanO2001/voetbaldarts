@@ -540,13 +540,12 @@ dialog select{margin:0 0 var(--space-16)}
 #settings{scroll-padding-bottom:calc(80px + var(--dialog-space))}
 #settings .row,#joinDialog .row{gap:var(--space-8)}
 dialog .row button{padding:var(--space-12) var(--space-16)}
-#joinForm input,#searchTeam{margin-bottom:var(--space-8)}
+#joinForm input{margin-bottom:var(--space-8)}
 #joinForm input+label,#joinForm .row{margin-top:var(--space-16)}
 #hostOptions p,#classicGoal .muted,#details{margin:var(--space-8) 0 0}
-#scoreSettings,#classicGoal,#customBox{margin-top:var(--space-16)}
+#scoreSettings,#classicGoal{margin-top:var(--space-16)}
 #kind,#mode,#num:has(~ #names:not(:empty)){margin-bottom:var(--space-8)}
 #names{margin:0;gap:var(--space-8)}
-#customData{width:100%;margin-top:var(--space-8);padding:var(--space-12);font:inherit}
 #hostError:empty,#joinError:empty,#names:empty,#options:empty{display:none}
 .exampleScore,#options:not(:empty){margin-top:var(--space-8)}
 #rules .play,#rankResults:not(:empty),#nextRank{margin-top:var(--space-16)}
@@ -621,9 +620,9 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 #browseBack{padding:0;width:48px;font-size:24px}
 #browseTitle{margin:0;font-size:clamp(18px,5vw,24px);outline:none}
 #tileGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-#tileGrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-radius:16px;padding:16px 4px;line-height:1.2;font-size:clamp(12px,3.3vw,16px);min-height:144px}
-#tileGrid img{width:min(80px,19vw);aspect-ratio:1;border-radius:50%;background:white;object-fit:contain;padding:8px}
-#tileGrid button:is(:hover,:focus-visible){background:#1255d9;border-color:var(--lime)}
+#tileGrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:white;color:#061933;border:2px solid white;border-radius:16px;padding:16px 4px;line-height:1.2;font-size:clamp(12px,3.3vw,16px);min-height:144px}
+#tileGrid img{width:min(80px,19vw);aspect-ratio:1;object-fit:contain;padding:4px}
+#tileGrid button:is(:hover,:focus-visible){background:#f0f6ff;border-color:var(--lime)}
 #specialGame,#findTeam{margin-top:24px;width:100%}
 #findTeam label{font-size:16px;text-transform:none;letter-spacing:0;margin-bottom:8px}
 #teamMatches{display:grid;gap:8px;margin-top:8px;max-height:32dvh;overflow:auto}
@@ -631,3 +630,17 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 @media(max-width:440px){#tileGrid:has(:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
 #tileGrid button{min-height:120px;padding:12px 0}}
 @media(prefers-reduced-motion:no-preference){#tileGrid button{animation:revealItem .2s ease-out backwards}}
+
+#browse.searching{position:fixed;inset:var(--search-top,8px) 0 auto;margin:0 auto;max-height:var(--search-height,90dvh);display:flex;flex-direction:column;overflow:hidden}
+#browse.searching .browseHead{margin-bottom:8px}
+#browse.searching #findTeam{display:flex;flex-direction:column;min-height:0;margin:0}
+#browse.searching #teamMatches{max-height:none;min-height:0;overscroll-behavior:contain}
+#browse.searching #teamQuery{flex:none}
+#browse.searching label{position:absolute;width:1px;height:1px;overflow:hidden}
+#teamMatches button{flex:none;min-height:48px}
+#statButtons{display:grid;gap:8px}
+#statButtons button{text-align:left;padding:16px;white-space:normal}
+#statButtons button:is(:hover,:focus-visible){background:var(--blue)}
+#selectionSummary{color:#c3d9fa;font-weight:600}
+#setupTitle{outline:none}
+#restartRoom{width:100%;margin-top:16px}

@@ -53,6 +53,15 @@ begin
  elsif not host and seat is null then raise exception 'Je zit niet in deze kamer.';
  elsif action in ('read','join','create') then null;
  elsif not (ranking and action='guess') and (payload->>'rev')::int is distinct from r.rev then raise exception 'De beurt is al veranderd.';
+ elsif host and action='configure' then
+   if octet_length(payload::text)>1000000 or coalesce(jsonb_array_length(payload->'scores'),0) not between 2 and 30000
+     or coalesce((payload->>'goal')::int,0) not between 1 and 100000 then raise exception 'Ongeldige instellingen.'; end if;
+   r.config:=payload-'scores'-'name'-'stopped'-'rev';
+   r.scores:=array(select jsonb_array_elements_text(payload->'scores')::int);
+   ranking:=coalesce(r.config->>'key'='top1000',false);
+   r.phase:='lobby'; r.active:=1; r.moves:='[]'; r.quiz:='{}';
+   r.remaining:='{}'; r.finished:='{}';
+   update voetbal.rooms set scores=r.scores where code=pin;
  elsif host and action='close' then
    delete from voetbal.rooms where code=pin; return '{}';
  elsif host and action='remove' then
@@ -184,7 +193,7 @@ begin
    if r.phase='done' then public_quiz:=public_quiz||jsonb_build_object('answer',r.quiz->'answer');
    else r.moves:='[]'; end if;
  end if;
- return jsonb_build_object('watching',action='watch','canPickNext',true,'canEditHost',true,'quiz',public_quiz,'pin',pin,'host',host,'seat',case when action<>'watch' then array_position(r.members,u) end,'names',r.names,'config',r.config,
+ return jsonb_build_object('watching',action='watch','canConfigure',true,'canPickNext',true,'canEditHost',true,'quiz',public_quiz,'pin',pin,'host',host,'seat',case when action<>'watch' then array_position(r.members,u) end,'names',r.names,'config',r.config,
    'playingCount',cardinality(r.remaining),'moves',r.moves,'phase',r.phase,'active',r.active,'rev',r.rev);
 end $$;
 revoke execute on function public.voetbal(text,text,jsonb) from public,anon;

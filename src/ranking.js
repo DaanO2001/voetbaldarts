@@ -3,7 +3,6 @@ const changeVariant=variant.onchange
 variant.onchange=()=>{
   changeVariant()
   const rank=variant.value==='top1000'
-  scoreSettings.hidden=rank
   rankIntro.hidden=!rank
   submitGame.disabled=!rank&&!mode.value
 }

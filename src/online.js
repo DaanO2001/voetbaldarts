@@ -97,6 +97,7 @@ function renderRoom(next){
  if(!pickerSettings.hidden)updatePicker(next,previous)
  waiting.hidden=false
  roomTitle.textContent=next.watching?'Kijkstand · '+pin:(host?'Spelleider':next.names[seat-1])+' · Spelkamer'
+ restartRoom.hidden=!host
  leaveBtn.textContent=host?'Kamer sluiten':'Verlaten'
  forcePass.hidden=ranking||!host||phase!=='playing'||seat===next.active
  {
@@ -130,6 +131,11 @@ function renderRoom(next){
  }
  key=config.key;players=categories[key][1];limit=config.goal;darts=config.darts
  if(ranking)return renderRanking(next,previous)
+ rankPanel.hidden=true
+ activeCard.hidden=stand.hidden=skipBtn.hidden=document.getElementById('history').hidden=false
+ onFootballerChosen=null
+ throwBtn.textContent='Inzetten'
+ query.placeholder='Zoek op voor- of achternaam'
  team=next.names.slice(0,count).map(name=>({name,points:darts?limit:0,status:'',before:null}))
  used=[];log=[];recent=null;lastOut=''
  for(const m of next.moves){
@@ -182,27 +188,25 @@ function renderRoom(next){
    animateTurn(team[previous.active-1])
  }else if(previous?.phase!==phase)microEnter(board)
 }
-function prepareHost(){
- rankOption.hidden=false
- hostOptions.hidden=false;hosting=true;localNames.hidden=true;hostError.textContent=''
- setupTitle.textContent='Spel hosten';submitGame.textContent='Kamer maken'
- setup()
- kind.querySelector('option:last-child').disabled=true
- if(kind.value==='Eigen lijst'){kind.value='Competitie';kind.onchange()}
-}
-settings.onclose=()=>{
- scoreSettings.hidden=false
- rankOption.hidden=rankIntro.hidden=true
- hostOptions.hidden=true;hosting=false;localNames.hidden=false;hostError.textContent=''
- kind.querySelector('option:last-child').disabled=false
- setupTitle.textContent='Spel instellen';submitGame.textContent='Start spel'
-}
+restartRoom.onclick=()=>browseGames(true)
 start.onsubmit=e=>{
- if(!hosting){localStart(e);if(!settings.open){welcome.hidden=true;board.hidden=false;fitScore()}return}
  e.preventDefault()
- if(variant.value==='top1000')return send('create',{name:hostName.value.trim(),key:'top1000',goal:1000,darts:false,scores:rankingPlayers.map(p=>p[1])})
- if(!mode.value||mode.value==='custom')return
- send('create',{name:hostName.value.trim(),key:mode.value,goal:+variant.value||+goal.value,darts:!!+variant.value,scores:categories[mode.value][1].map(p=>p[1])})
+ if(settings.dataset.step==='goal')return showStep('players')
+ if(settings.dataset.step!=='players')return
+ if(!hosting){
+   localStart(e)
+   if(!settings.open){welcome.hidden=true;board.hidden=false;fitScore()}
+   return
+ }
+ if(room&&!room.canConfigure){hostError.textContent='Voer eerst de nieuwe supabase.sql uit om in deze kamer van spel te wisselen.';return}
+ if(room?.phase==='playing'&&!confirm('Het huidige spel stopt. Terug naar de lobby met dezelfde spelers?'))return
+ const rank=variant.value==='top1000'
+ const selected=rank?'top1000':mode.value
+ if(!selected)return
+ return send(room?'configure':'create',{
+   name:hostName.value.trim(),key:selected,goal:rank?1000:+variant.value||+goal.value,
+   darts:!rank&&!!+variant.value,scores:categories[selected][1].map(p=>p[1])
+ })
 }
 function openJoin(watch){
  nickname.disabled=nickname.hidden=nicknameLabel.hidden=watch

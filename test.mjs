@@ -19,7 +19,7 @@ const net=globalThis.fetch
 globalThis.fetch=async()=>Response.json({rows:[],stale:true})
 globalThis.setInterval=()=>{}
 eval(h.split('<script>')[1].split('</script>')[0]+`
-assert.equal(players.length,5227);assert.equal(players.find(p=>p[0]==='Dennis Bergkamp')[1],87);assert(players.some(p=>p[1]===0));for(const k of ['topscere','topscec','totalCL','totalNL2','totalL1','totalIT1','totalES1','totalFR1']){assert(categories[k][1].some(p=>p[1]===0),k);assert(categories[k][1].every(p=>Number.isInteger(p[1])),k)}assert.equal(categories.topscere[1].length,8150);setup();assert.equal(mode.value,'career');kind.value='Land';searchTeam.value='brazilie';filterNames();assert.equal(entity.value,'Brazilië');assert.equal(categories['3439:1'][1][0][1],143);assert.equal(categories['610:2'][1].find(p=>p[0]==='Johan Cruijff')[1],270)
+assert.equal(players.length,5227);assert.equal(players.find(p=>p[0]==='Dennis Bergkamp')[1],87);assert(players.some(p=>p[1]===0));for(const k of ['topscere','topscec','totalCL','totalNL2','totalL1','totalIT1','totalES1','totalFR1']){assert(categories[k][1].some(p=>p[1]===0),k);assert(categories[k][1].every(p=>Number.isInteger(p[1])),k)}assert.equal(categories.topscere[1].length,8150);setup();assert.equal(mode.value,'career');filterStats('Land','Brazilië');assert.equal(mode.value,'3439:1');assert.equal(categories['3439:1'][1][0][1],143);assert.equal(categories['610:2'][1].find(p=>p[0]==='Johan Cruijff')[1],270)
 let e={preventDefault(){}}
 function play(value){query.value=value;pick.onsubmit(e)}
 function game(k,g){names.children=[{value:'Daan'},{value:'Sam'}];mode.value=k;goal.value=g;start.onsubmit(e)}
@@ -32,11 +32,9 @@ game('bosch',70);play('Stefan Jansen');play('Wim van der Horst');assert(done&&he
 for(let n=2;n<=8;n++){
 names.children=Array.from({length:n},(_,i)=>({value:'Test'+i}));mode.value='career';goal.value=100;start.onsubmit(e)
 for(let i=0;i<n;i++){assert.equal(turn,i);assert.equal((stand.innerHTML.match(/class="person /g)||[]).length,n-1);assert(!stand.innerHTML.includes('Wacht'));assert(who.textContent.includes(team[i].name));for(let j=0;j<n;j++)assert.equal(stand.innerHTML.includes(team[j].name),i!==j);passTurn()}}
-const original=categories.custom[1]
-customTitle.value='Test'
-customData.value=['Groot, 96','Twintig, 20','Vijf, 5','Vier, 4','Drie, 3','Een, 1'].join(String.fromCharCode(10))
+categories.fixture=['Test',[['Groot',96],['Twintig',20],['Vijf',5],['Vier',4],['Drie',3],['Een',1]],100,'Test',''];labels.fixture=['Test','Test','Test','']
 for(const n of [501,301,101]){
-  variant.value=String(n);game('custom',100)
+  variant.value=String(n);game('fixture',100)
   assert.equal(team[0].points,n);assert(hold.hidden);assert.equal(target.textContent,0)
   assert(classicRules.hidden&&!dartRules.hidden)
   assert.equal(dartExample.textContent,n+' → '+(n-87))
@@ -47,11 +45,11 @@ assert(stand.innerHTML.includes('No score'));assert(!team[0].status)
 passTurn();play('Vijf');assert(done);assert.equal(heading.textContent,'Daan wint!')
 assert(!missed.hidden);assert(missed.innerHTML.includes('Vier'));assert(!missed.innerHTML.includes('Vijf'))
 resetGame();assert.equal(team[0].points,101);assert(missed.hidden)
-variant.value='classic';game('custom',10);play('Twintig')
+variant.value='classic';game('fixture',10);play('Twintig')
 assert(!classicRules.hidden&&dartRules.hidden)
 assert(stand.innerHTML.includes('lost'));assert(stand.innerHTML.includes('+20'))
 play('Vier');assert(stand.innerHTML.includes('lost'));draw(true);assert.equal(heading.textContent,'Sam wint!')
-categories.custom[1]=original
+delete categories.fixture
 
 game('418:1',741);play('Raúl');assert.equal(team[0].points,741);console.log('OK',keys.length,category.textContent)
 `)

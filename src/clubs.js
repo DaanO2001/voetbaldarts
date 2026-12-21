@@ -155,7 +155,7 @@ const clubObserver=typeof IntersectionObserver==='undefined'?null:new Intersecti
   if(visibleClubs.size)processClubs()
 })
 function linkClubs(container){
-  if(key==='custom'||!container.querySelectorAll)return
+  if(!container.querySelectorAll)return
   for(const el of container.querySelectorAll('.clubLine:not([data-linked])')){
     el.dataset.linked='1'
     const name=el.dataset.footballer,id=norm(name)
@@ -165,5 +165,5 @@ function linkClubs(container){
   }
 }
 function clubMarkup(name){
-  return key==='custom'?'':'<small class="clubLine" data-footballer="'+esc(name).replaceAll('"','&quot;')+'"></small>'
+  return '<small class="clubLine" data-footballer="'+esc(name).replaceAll('"','&quot;')+'"></small>'
 }
