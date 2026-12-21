@@ -4,12 +4,13 @@ const featured={
   Competitie:['NL1','GB1','ES1','L1','IT1','FR1'].map(id=>[catalog[id].name,id]),
   Land:[['Nederland','nl'],['België','be'],['Duitsland','de'],['Frankrijk','fr'],['Spanje','es'],['Italië','it']]
 }
-function browseGames(online,group){
+function browseGames(online,selected,group){
   const titles={Club:'Kies je club',Competitie:'Kies je competitie',Land:'Kies je land'}
-  browseTitle.textContent=titles[group]||'Kies je categorie'
+  browseTitle.textContent=!selected?'Kies je spelmodus':titles[group]||'Kies je categorie'
   browseBack.onclick=()=>{
-    if(browse.classList.contains('searching'))return browseGames(online,group)
-    if(group)return browseGames(online)
+    if(browse.classList.contains('searching'))return browseGames(online,selected,group)
+    if(group)return browseGames(online,selected)
+    if(selected)return browseGames(online)
     browse.close()
   }
   function configure(name){
@@ -19,10 +20,8 @@ function browseGames(online,group){
     hostOptions.hidden=!online||!!room
     localNames.hidden=online
     setup(group||null,name||null)
-    if(!name){
-      variant.value='top1000'
-      variant.onchange()
-    }
+    variant.value=selected||'top1000'
+    variant.onchange()
     statButtons.replaceChildren()
     for(const option of mode.options){
       const button=document.createElement('button')
@@ -31,32 +30,42 @@ function browseGames(online,group){
       button.onclick=()=>{
         mode.value=option.value
         info()
-        showStep('goal')
+        showStep(selected==='classic'?'goal':'players')
       }
       statButtons.append(button)
     }
     stepBack.onclick=()=>{
-      if(settings.dataset.step==='players'&&name)return showStep('goal')
+      if(settings.dataset.step==='players'&&name)return showStep(selected==='classic'?'goal':'stat')
       if(settings.dataset.step==='goal')return showStep('stat')
       settings.close()
-      browseGames(online,group)
+      browseGames(online,selected,group)
     }
     showStep(name?'stat':'players')
   }
   tileGrid.replaceChildren()
-  const items=group?featured[group]:[['Clubs',610],['Competitie','NL1'],['Land','nl']]
+  gameModes.hidden=!!selected
+  gameModes.replaceChildren()
+  if(!selected){
+    for(const option of variant.options){
+      const rank=option.value==='top1000'
+      if(rank&&!online)continue
+      const button=document.createElement('button')
+      button.textContent=option.textContent
+      button.value=option.value
+      button.onclick=()=>rank?configure():browseGames(online,option.value)
+      gameModes.append(button)
+    }
+  }
+  const items=!selected?[]:group?featured[group]:[['Clubs',610],['Competitie','NL1'],['Land','nl']]
   for(const [name,id] of items){
     const tile=document.createElement('button')
     const logo=document.createElement('img')
     logo.alt=''
     logo.src='icons/teams/'+id+'.png'
     tile.append(logo,name)
-    tile.onclick=()=>group?configure(name):browseGames(online,name==='Clubs'?'Club':name)
+    tile.onclick=()=>group?configure(name):browseGames(online,selected,name==='Clubs'?'Club':name)
     tileGrid.append(tile)
   }
-  specialGame.hidden=!!group||!online
-  specialGame.textContent='Eredivisie Top 1000'
-  specialGame.onclick=()=>configure()
   findTeam.hidden=!group
   browse.classList.remove('searching')
   teamQuery.value=''
@@ -92,7 +101,7 @@ function browseGames(online,group){
       if(e.key==='Enter'&&teamMatches.children.length===1)teamMatches.firstChild.click()
     }
   }
-  tileGrid.hidden=false
+  tileGrid.hidden=!selected
   if(!browse.open)browse.showModal()
   browse.scrollTop=0
   browseTitle.focus({preventScroll:true})

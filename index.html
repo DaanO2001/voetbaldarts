@@ -859,7 +859,7 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 #tileGrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:white;color:#061933;border:2px solid white;border-radius:16px;padding:16px 4px;line-height:1.2;font-size:clamp(12px,3.3vw,16px);min-height:144px}
 #tileGrid img{width:min(80px,19vw);aspect-ratio:1;object-fit:contain;padding:4px}
 #tileGrid button:is(:hover,:focus-visible){background:#f0f6ff;border-color:var(--lime)}
-#specialGame,#findTeam{margin-top:24px;width:100%}
+#findTeam{margin-top:24px;width:100%}
 #findTeam label{font-size:16px;text-transform:none;letter-spacing:0;margin-bottom:8px}
 #teamMatches{display:grid;gap:8px;margin-top:8px;max-height:32dvh;overflow:auto}
 #teamMatches button{text-align:left}
@@ -876,9 +876,9 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 #teamMatches button{flex:none;min-height:48px}
 #teamMatches button:has(img){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px}
 #teamMatches img{flex:none;width:40px;height:40px;padding:4px;box-sizing:border-box;object-fit:contain;background:white;border-radius:50%}
-#statButtons{display:grid;gap:8px}
-#statButtons button{text-align:left;padding:16px;white-space:normal}
-#statButtons button:is(:hover,:focus-visible){background:var(--blue)}
+#gameModes,#statButtons{display:grid;gap:8px}
+#gameModes button,#statButtons button{text-align:left;padding:16px;white-space:normal}
+#gameModes button:is(:hover,:focus-visible),#statButtons button:is(:hover,:focus-visible){background:var(--blue)}
 #selectionSummary{color:#c3d9fa;font-weight:600}
 #setupTitle{outline:none}
 #restartRoom{width:100%;margin-top:16px}
@@ -1077,14 +1077,14 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 <input id="teamQuery" type="search" autocomplete="off">
 <div id="teamMatches"></div>
 </div>
-<button id="specialGame"></button>
+<div id="gameModes"></div>
 </dialog>
 <dialog id="settings">
 <h2 id="setupTitle" tabindex="-1"></h2>
 <p id="selectionSummary"></p>
 <form id="start" style="display:block">
-<div id="goalStep"><label for="variant">SPELMODUS</label>
-<select id="variant">
+<div id="goalStep">
+<select id="variant" hidden>
 <option value="classic">Klassiek · naar je doel</option>
 <option value="501">Darten · 501 naar 0</option>
 <option value="301">Darten · 301 naar 0</option>
@@ -2148,12 +2148,13 @@ const featured={
   Competitie:['NL1','GB1','ES1','L1','IT1','FR1'].map(id=>[catalog[id].name,id]),
   Land:[['Nederland','nl'],['België','be'],['Duitsland','de'],['Frankrijk','fr'],['Spanje','es'],['Italië','it']]
 }
-function browseGames(online,group){
+function browseGames(online,selected,group){
   const titles={Club:'Kies je club',Competitie:'Kies je competitie',Land:'Kies je land'}
-  browseTitle.textContent=titles[group]||'Kies je categorie'
+  browseTitle.textContent=!selected?'Kies je spelmodus':titles[group]||'Kies je categorie'
   browseBack.onclick=()=>{
-    if(browse.classList.contains('searching'))return browseGames(online,group)
-    if(group)return browseGames(online)
+    if(browse.classList.contains('searching'))return browseGames(online,selected,group)
+    if(group)return browseGames(online,selected)
+    if(selected)return browseGames(online)
     browse.close()
   }
   function configure(name){
@@ -2163,10 +2164,8 @@ function browseGames(online,group){
     hostOptions.hidden=!online||!!room
     localNames.hidden=online
     setup(group||null,name||null)
-    if(!name){
-      variant.value='top1000'
-      variant.onchange()
-    }
+    variant.value=selected||'top1000'
+    variant.onchange()
     statButtons.replaceChildren()
     for(const option of mode.options){
       const button=document.createElement('button')
@@ -2175,32 +2174,42 @@ function browseGames(online,group){
       button.onclick=()=>{
         mode.value=option.value
         info()
-        showStep('goal')
+        showStep(selected==='classic'?'goal':'players')
       }
       statButtons.append(button)
     }
     stepBack.onclick=()=>{
-      if(settings.dataset.step==='players'&&name)return showStep('goal')
+      if(settings.dataset.step==='players'&&name)return showStep(selected==='classic'?'goal':'stat')
       if(settings.dataset.step==='goal')return showStep('stat')
       settings.close()
-      browseGames(online,group)
+      browseGames(online,selected,group)
     }
     showStep(name?'stat':'players')
   }
   tileGrid.replaceChildren()
-  const items=group?featured[group]:[['Clubs',610],['Competitie','NL1'],['Land','nl']]
+  gameModes.hidden=!!selected
+  gameModes.replaceChildren()
+  if(!selected){
+    for(const option of variant.options){
+      const rank=option.value==='top1000'
+      if(rank&&!online)continue
+      const button=document.createElement('button')
+      button.textContent=option.textContent
+      button.value=option.value
+      button.onclick=()=>rank?configure():browseGames(online,option.value)
+      gameModes.append(button)
+    }
+  }
+  const items=!selected?[]:group?featured[group]:[['Clubs',610],['Competitie','NL1'],['Land','nl']]
   for(const [name,id] of items){
     const tile=document.createElement('button')
     const logo=document.createElement('img')
     logo.alt=''
     logo.src='icons/teams/'+id+'.png'
     tile.append(logo,name)
-    tile.onclick=()=>group?configure(name):browseGames(online,name==='Clubs'?'Club':name)
+    tile.onclick=()=>group?configure(name):browseGames(online,selected,name==='Clubs'?'Club':name)
     tileGrid.append(tile)
   }
-  specialGame.hidden=!!group||!online
-  specialGame.textContent='Eredivisie Top 1000'
-  specialGame.onclick=()=>configure()
   findTeam.hidden=!group
   browse.classList.remove('searching')
   teamQuery.value=''
@@ -2236,7 +2245,7 @@ function browseGames(online,group){
       if(e.key==='Enter'&&teamMatches.children.length===1)teamMatches.firstChild.click()
     }
   }
-  tileGrid.hidden=false
+  tileGrid.hidden=!selected
   if(!browse.open)browse.showModal()
   browse.scrollTop=0
   browseTitle.focus({preventScroll:true})
