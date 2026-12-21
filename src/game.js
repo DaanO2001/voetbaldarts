@@ -146,6 +146,16 @@ function portrait(name){
   }
   return avatar
 }
+function selectedPlayer(){
+  if(hits[idx])return hits[idx]
+  const text=query.value.trim().toLowerCase()
+  if(!text)return
+  const exact=players.find(([name])=>name.toLowerCase()===text)
+  if(exact)return exact
+  const normalized=norm(text)
+  const matches=players.filter(([name])=>norm(name)===normalized)
+  return matches.length===1?matches[0]:hits.length===1?hits[0]:undefined
+}
 let onFootballerChosen=null
 // iOS can pan the visual viewport without resizing the layout viewport.
 if(typeof window!=='undefined' && query.addEventListener){
@@ -189,8 +199,8 @@ query.oninput=()=>{clearOptions();let q=norm(query.value);if(!q)return
 hits=players.filter(([n,v,a])=>norm(n).includes(q)||norm(a||"").includes(q)).sort((a,b)=>a[0].localeCompare(b[0]))
 let shown=0;function showBatch(){const next=hits.slice(shown,shown+60);shown+=next.length;next.forEach(p=>{let b=document.createElement('button');b.type='button';if(key==='top1000')rankTile(b,p,used.includes(p));else{b.innerHTML='<span class="playerLabel">'+esc(p[0])+(used.includes(p)?' · al ingezet':'')+clubMarkup(p[0])+'</span>';b.prepend?.(portrait(p[0]))}b.onclick=()=>{if(onFootballerChosen)return onFootballerChosen(p);query.value=p[0];clearOptions();query.blur()};options.append(b)});linkClubs(options)}showBatch();options.onscroll=()=>{if(shown<hits.length&&options.scrollTop+options.clientHeight>=options.scrollHeight-60)showBatch()};options.more=showBatch
 if(!hits.length)msg.textContent='Geen speler gevonden in deze selectie.'}
-query.onkeydown=e=>{if(e.key==='Escape')clearOptions();if(hits.length&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();idx=(idx+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;while(options.children.length<=idx&&options.children.length<hits.length)options.more();Array.from(options.children).forEach((b,i)=>b.className=i===idx?'active':'');options.children[idx].scrollIntoView({block:'nearest'})}}
-pick.onsubmit=e=>{e.preventDefault();let p=hits[idx]||players.find(([n])=>norm(n)===norm(query.value))||(hits.length===1&&hits[0]);if(!p){msg.textContent='Kies een speler uit de zoeklijst.';return}clearOptions();if(used.includes(p)){msg.textContent='Deze speler heb je al ingezet.';return}used.push(p);query.value="";move(p);query.blur()}
+query.onkeydown=e=>{if(e.key==='Escape')clearOptions();if(hits.length&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();idx=idx<0&&e.key==='ArrowUp'?hits.length-1:(idx+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;while(options.children.length<=idx&&options.children.length<hits.length)options.more();Array.from(options.children).forEach((b,i)=>b.className=i===idx?'active':'');options.children[idx].scrollIntoView({block:'nearest'})}}
+pick.onsubmit=e=>{e.preventDefault();let p=selectedPlayer();if(!p){msg.textContent='Kies een speler uit de zoeklijst.';return}clearOptions();if(used.includes(p)){msg.textContent='Deze speler heb je al ingezet.';return}used.push(p);query.value="";move(p);query.blur()}
 
 function updateRules(countdown,goalPoints){
   classicRules.hidden=countdown
@@ -211,7 +221,7 @@ who.textContent=multiPlay?t.name+(done?' · eindscore':' is aan de beurt'):''
 activeCard.className='hero tone'+(multiPlay?team.indexOf(t):0)+(multiPlay?' expanded':'')
 score.textContent=t.points;target.textContent=darts?0:limit;bar.style.width=Math.min(100,(limit-d)/limit*100)+'%';bar.style.background=d<0?'#ffdc45':'var(--lime)'
 left.textContent=d<0?(-d)+' boven het doel':d===0?'Precies raak!':(done?'Verschil van ':'Nog ')+d+(d===1?' punt':' punten')+(done?'':' te gaan')
-heading.textContent=!done?'Kies een speler':multiPlay?(!valid.length?'Iedereen is af!':winners.length>1?'Gelijkspel · '+winners.map(x=>x.name).join(' en '):winners[0].name+' wint!'):d<0?'Je bent af!':d===0?'Bullseye! Je hebt gewonnen.':'Score vastgezet'
+heading.textContent=!done?'Kies een speler':multiPlay?(!winners.length?'Iedereen is af!':winners.length>1?'Gelijkspel · '+winners.map(x=>x.name).join(' en '):winners[0].name+' wint!'):d<0?'Je bent af!':d===0?'Bullseye! Je hebt gewonnen.':'Score vastgezet'
 if(darts&&done&&!winners.length)heading.textContent='Geen winnaar · geen passende inzet meer'
 const feedback=x=>recent?.player===x?recent.label:''
 change.textContent=feedback(t)

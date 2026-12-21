@@ -67,6 +67,7 @@ async function send(action,fields={},pin=room?.pin||''){
    localStorage.setItem(storageKey,(next.watching?'watch:':'')+next.pin)
    settings.close();joinDialog.close();say('')
  }catch(e){
+   if(settings.open||joinDialog.open)say('')
    if(settings.open)hostError.textContent=e.message
    else if(joinDialog.open)joinError.textContent=e.message
    else say(e.message)
@@ -134,7 +135,7 @@ function renderRoom(next){
      if(previous?.phase!=='lobby')lobbyName.value=seat?next.names[seat-1]:''
      updateLobbyStart()
    }
-   if(phase==='lobby'){query.value='';updateRules(config.darts,config.goal);return}
+   if(phase==='lobby'){query.value='';clearOptions();updateRules(config.darts,config.goal);return}
  }
  key=config.key;players=categories[key][1];limit=config.goal;darts=config.darts
  if(ranking)return renderRanking(next,previous)
@@ -178,7 +179,7 @@ function renderRoom(next){
  hold.textContent='Score vastzetten'
  pick.hidden=done||!mine
  again.hidden=!done||!host
- if(previous?.phase==='done'&&!done){query.value='';clearOptions()}
+ if(!mine||done||previous?.phase!=='playing'||previous.seat!==previous.active){query.value='';clearOptions()}
  playPanel.hidden=!done&&!mine
  if(playPanel.hidden)heading.textContent=''
  if(team.length===1&&done)who.textContent=team[0].name+' · eindscore'
@@ -269,7 +270,7 @@ pick.onsubmit=e=>{
  if(!room)return localPick(e)
  e.preventDefault()
  if(room.seat!==room.active||done)return
- const p=hits[idx]||players.find(([name])=>norm(name)===norm(query.value))||(hits.length===1&&hits[0])
+ const p=selectedPlayer()
  if(!p||used.includes(p)){msg.textContent=p?'Deze speler is al ingezet.':'Kies een speler uit de zoeklijst.';return}
  if(key==='top1000')return chooseRankPlayer(p)
  send('pick',{index:players.indexOf(p)})

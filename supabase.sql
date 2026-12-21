@@ -84,7 +84,11 @@ begin
      if r.active>n then r.active:=1; end if;
      if ranking then
        select coalesce(jsonb_agg(m),'[]') into r.moves from jsonb_array_elements(r.moves) m where m->>'seat' is not null;
-       if n<2 or was_picker then
+       -- Once the player has been chosen, keep the round and its remaining votes.
+       if was_picker and n>=2 and (r.quiz ? 'answer' or r.phase='done') then
+         r.active:=case when i=1 then n else i-1 end;
+       end if;
+       if n<2 or (was_picker and r.phase='playing' and not (r.quiz ? 'answer')) then
          r.moves:='[]'; r.quiz:=jsonb_build_object('round',r.quiz->'round','used',r.quiz->'used');
          if n<2 then r.phase:='lobby'; r.remaining:='{}'; r.finished:='{}'; r.active:=1; end if;
        elsif jsonb_array_length(r.moves)=n then r.phase:='done'; end if;

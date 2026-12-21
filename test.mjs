@@ -49,6 +49,47 @@ variant.value='classic';game('fixture',10);play('Twintig')
 assert(!classicRules.hidden&&dartRules.hidden)
 assert(stand.innerHTML.includes('lost'));assert(stand.innerHTML.includes('+20'))
 play('Vier');assert(stand.innerHTML.includes('lost'));draw(true);assert.equal(heading.textContent,'Sam wint!')
+variant.value='1';game('fixture',1)
+play('Groot');play('Vier');play('Een')
+assert(done&&heading.textContent==='Daan wint!')
+variant.value='classic';game('131:1',500)
+play('Rodrí')
+assert.equal(team[0].points,5,'Accents must distinguish Rodrí from Rodri')
+play('Rodri (3)')
+assert.equal(team[1].points,8)
+variant.value='3';game('fixture',3)
+play('Een');play('Drie')
+assert(done&&heading.textContent==='Sam wint!')
+variant.value='4';game('fixture',4)
+play('Drie');play('Een');play('Vier')
+assert(done&&heading.textContent.includes('Geen winnaar'))
+variant.value='classic'
+// Check points, turn order and end conditions against an independent model.
+let seedValue=107
+function randomInt(n){seedValue=(1664525*seedValue+1013904223)>>>0;return seedValue%n}
+for(let round=0;round<160;round++){
+  const n=1+round%8,down=round%16<8,goalValue=1+randomInt(65)
+  const pool=Array.from({length:18},(_,i)=>['Test '+i,randomInt(23)])
+  const points=Array(n).fill(down?goalValue:0)
+  categories.fixture[1]=pool.slice()
+  names.children=points.map((_,i)=>({value:'Test'+i}))
+  mode.value='fixture';variant.value=down?String(goalValue):'classic';goal.value=goalValue
+  start.onsubmit(e)
+  let active=0
+  while(pool.length){
+    const [[name,value]]=pool.splice(randomInt(pool.length),1)
+    assert.equal(turn,active)
+    play(name)
+    if(!down)points[active]+=value
+    else if(value<=points[active])points[active]-=value
+    assert.deepEqual(team.map(t=>t.points),points)
+    const end=down?points.includes(0)||!pool.some(([,v])=>v>0&&points.some(p=>p>=v)):points.every(p=>p>=goalValue)||!pool.length
+    assert.equal(done,end)
+    if(end)break
+    do{active=(active+1)%n}while(!down&&points[active]>=goalValue)
+  }
+}
+variant.value='classic'
 delete categories.fixture
 
 game('418:1',741);play('Raúl');assert.equal(team[0].points,741);console.log('OK',keys.length,category.textContent)

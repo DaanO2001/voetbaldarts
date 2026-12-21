@@ -155,7 +155,8 @@ function renderRanking(next,previous){
     text.append(rankCrests(player))
     rankPlayer.append(portrait(rankName(player)),text)
   }
-  if(next.config.stopped){
+  if(next.config.stopped||(done&&!q.answer)){
+    rankPanel.classList.remove('revealed')
     rankMessage.textContent='Ronde gestopt'
     rankHint.textContent='De antwoorden blijven verborgen.'
     return
