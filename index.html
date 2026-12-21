@@ -849,6 +849,24 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
   .watching .revealed #rankResults .entry:first-child{padding-top:0}
   .watching .revealed #rankResults .entry:last-child{padding-bottom:0}
 }
+
+#welcome{display:grid;place-items:center;min-height:64dvh}
+#newGame{width:min(100%,360px);padding:20px 24px;font-size:20px;border-radius:16px}
+#browse{width:min(600px,calc(100% - 24px));padding:16px;border-radius:24px}
+.browseHead{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+#browseBack{padding:0;width:48px;font-size:24px}
+#browseTitle{margin:0;font-size:clamp(18px,5vw,24px);outline:none}
+#tileGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#tileGrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-radius:16px;padding:16px 4px;line-height:1.2;font-size:clamp(12px,3.3vw,16px);min-height:144px}
+#tileGrid img{width:min(80px,19vw);aspect-ratio:1;border-radius:50%;background:white;object-fit:contain;padding:8px}
+#tileGrid button:is(:hover,:focus-visible){background:#1255d9;border-color:var(--lime)}
+#specialGame,#findTeam{margin-top:24px;width:100%}
+#findTeam label{font-size:16px;text-transform:none;letter-spacing:0;margin-bottom:8px}
+#teamMatches{display:grid;gap:8px;margin-top:8px;max-height:32dvh;overflow:auto}
+#teamMatches button{text-align:left}
+@media(max-width:440px){#tileGrid:has(:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+#tileGrid button{min-height:120px;padding:12px 0}}
+@media(prefers-reduced-motion:no-preference){#tileGrid button{animation:revealItem .2s ease-out backwards}}
 </style>
 <header>
 <b>VOETBAL<i>DARTS</i>
@@ -861,7 +879,7 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 <button id="joinBtn">Deelnemen</button>
 <button id="watchBtn">Meekijken</button>
 </div>
-<button id="menu" onclick="setup()">Lokaal spel instellen</button>
+<button id="menu">Nieuw spel starten</button>
 <button id="fullScreenBtn" hidden>Volledig scherm</button>
 <button id="rulesBtn" onclick="rules.showModal()">Spelregels</button>
 </div>
@@ -896,7 +914,10 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 </div></div>
 </details>
 <div id="spectator" hidden>Je kijkt mee · Je speelt automatisch mee in de volgende ronde.</div>
-<div id="board">
+<div id="welcome">
+<button class="play" id="newGame">Nieuw spel starten</button>
+</div>
+<div id="board" hidden>
 <section id="rankPanel" hidden>
 <div class="rankLabel">Eredivisie Top 1000 <span id="rankRound"></span></div>
 <div class="rankSummary">
@@ -985,7 +1006,7 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 <div id="rankRules" hidden>
 <h3>Eredivisie Top 1000</h3>
 <p>Iedere ronde kiest iemand een Eredivisiespeler. Is er nog geen plek bekend? Kies dan opnieuw.</p>
-<p>De anderen raden elk één keer een plek van 1 t/m 1.000. Je ziet wie al heeft ingediend. Pas als iedereen klaar is, verschijnen de antwoorden op de ranglijn. De gele markering is de echte plek. Wie het dichtstbij zit wint. Bij gelijke afstand deel je de winst.</p>
+<p>Alle spelers, ook de kiezer, raden elk één keer een plek van 1 t/m 1.000. Je ziet wie al heeft ingediend. Pas als iedereen klaar is, verschijnen de antwoorden op de ranglijn. De gele markering is de echte plek. Wie het dichtstbij zit wint. Bij gelijke afstand deel je de winst.</p>
 <p>De spelleider start de volgende ronde. De volgende deelnemer kiest dan een voetballer.</p>
 <a href="https://top1000.vriendenloterijeredivisie.nl/nl/results" target="_blank" rel="noopener">Officiële ranglijst van de Eredivisie en ESPN</a>
 </div>
@@ -1031,6 +1052,16 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 <p class="muted">Elke voetballer mag maar één keer per ronde worden ingezet. Met ‘Beurt overslaan’ blijft je score gelijk.</p>
 </div>
 <button class="play" onclick="rules.close()">Begrepen</button>
+</dialog>
+<dialog id="browse" aria-labelledby="browseTitle">
+<div class="browseHead"><button id="browseBack" aria-label="Terug">←</button><h2 id="browseTitle" tabindex="-1"></h2></div>
+<div id="tileGrid"></div>
+<div id="findTeam" hidden>
+<label for="teamQuery">Of zoek op naam</label>
+<input id="teamQuery" type="search" autocomplete="off">
+<div id="teamMatches"></div>
+</div>
+<button id="specialGame"></button>
 </dialog>
 <dialog id="settings">
 <h2 id="setupTitle">Spel instellen</h2>
@@ -1736,7 +1767,7 @@ function renderRanking(next,previous){
   const player=players[q.chosen]
   done=next.phase==='done'
   const choosing=!done&&!q.found
-  const guessing=!done&&q.found&&seat&&seat<=playingCount&&!mine&&!q.submitted
+  const guessing=!done&&q.found&&seat&&seat<=playingCount&&(q.everyone||!mine)&&!q.submitted
   used=q.used.map(i=>players[i])
   onFootballerChosen=chooseRankPlayer
   if(previous?.quiz?.round!==q.round||previous?.quiz?.chosen!==q.chosen){
@@ -1781,21 +1812,21 @@ function renderRanking(next,previous){
   }
   if(choosing){
     rankMessage.textContent=player?'Nog geen plek bekend':mine?'Jij kiest de voetballer':picker+' kiest de voetballer'
-    rankHint.textContent=player?'De top 10 is nog niet gepubliceerd. '+(mine?'Kies een andere naam.':picker+' kiest opnieuw.'):'De andere spelers raden straks de plek in de Top 1000.'
+    rankHint.textContent=player?'De top 10 is nog niet gepubliceerd. '+(mine?'Kies een andere naam.':picker+' kiest opnieuw.'):'Alle spelers raden straks de plek in de Top 1000.'
     return
   }
   if(!done){
     rankMessage.textContent='Staat in de Top 1000!'
-    rankHint.textContent=guessing?'Op welke plek staat deze speler?':q.submitted?'Je schatting is binnen.':mine?'Jij hebt gekozen. De anderen raden nu.':'De spelers vullen hun schatting in.'
+    rankHint.textContent=guessing?'Op welke plek staat deze speler?':q.submitted?'Je schatting is binnen.':mine?'Werk supabase.sql bij om ook als kiezer te raden.':'De spelers vullen hun schatting in.'
     if(!Array.isArray(q.voted)){
       rankForm.hidden=true
       rankHint.textContent='De spelleider moet eerst supabase.sql bijwerken om antwoorden verborgen te houden.'
       return
     }
     if(q.submitted)rankNumber.value=''
-    rankCount.textContent=q.voted.length+' van '+(playingCount-1)+' ingediend'
+    rankCount.textContent=q.voted.length+' van '+(q.everyone?playingCount:playingCount-1)+' ingediend'
     for(let i=1;i<=playingCount;i++){
-      if(i===active)continue
+      if(!q.everyone&&i===active)continue
       const submitted=q.voted.includes(i)
       const chip=document.createElement('span')
       chip.className=submitted?'submitted':'pending'
@@ -1922,7 +1953,7 @@ function renderRoom(next){
  document.body.classList.toggle('watching',!!next.watching)
  fullScreenBtn.hidden=!next.watching||!document.fullscreenEnabled
  pending++
- onlineBar.hidden=menu.hidden=true
+ welcome.hidden=onlineBar.hidden=menu.hidden=true
  lobby.hidden=false
  board.hidden=phase==='lobby'
  if(!previous||previous.phase!==phase)lobby.open=board.hidden
@@ -2018,7 +2049,7 @@ function renderRoom(next){
    animateTurn(team[previous.active-1])
  }else if(previous?.phase!==phase)microEnter(board)
 }
-hostBtn.onclick=()=>{
+function prepareHost(){
  rankOption.hidden=false
  hostOptions.hidden=false;hosting=true;localNames.hidden=true;hostError.textContent=''
  setupTitle.textContent='Spel hosten';submitGame.textContent='Kamer maken'
@@ -2034,7 +2065,7 @@ settings.onclose=()=>{
  setupTitle.textContent='Spel instellen';submitGame.textContent='Start spel'
 }
 start.onsubmit=e=>{
- if(!hosting)return localStart(e)
+ if(!hosting){localStart(e);if(!settings.open){welcome.hidden=true;board.hidden=false;fitScore()}return}
  e.preventDefault()
  if(variant.value==='top1000')return send('create',{name:hostName.value.trim(),key:'top1000',goal:1000,darts:false,scores:rankingPlayers.map(p=>p[1])})
  if(!mode.value||mode.value==='custom')return
@@ -2104,5 +2135,71 @@ const savedPin=localStorage.getItem(storageKey)
 if(invitePin&&invitePin!==savedPin){roomPin.value=invitePin;joinBtn.click()}
 else if(savedPin?.startsWith('watch:'))send('watch',{},savedPin.slice(6))
 else if(savedPin)send('read',{},savedPin)
+const featured={
+  Club:[610,383,234,1090,200,317].map(id=>[catalog[id].name,id]),
+  Competitie:['NL1','GB1','ES1','L1','IT1','FR1'].map(id=>[catalog[id].name,id]),
+  Land:[['Nederland','nl'],['België','be'],['Duitsland','de'],['Frankrijk','fr'],['Spanje','es'],['Italië','it']]
+}
+function browseGames(online,group){
+  const titles={Club:'Kies je club',Competitie:'Kies je competitie',Land:'Kies je land'}
+  browseTitle.textContent=titles[group]||'Kies je categorie'
+  browseBack.onclick=()=>group?browseGames(online):browse.close()
+  function configure(name){
+    browse.close()
+    if(online)prepareHost()
+    else setup()
+    if(!name&&online){
+      variant.value='top1000'
+      variant.onchange()
+    }else{
+      kind.value=group||'Eigen lijst'
+      kind.onchange()
+      if(name)filterNames(name)
+    }
+  }
+  tileGrid.replaceChildren()
+  const items=group?featured[group]:[['Clubs',610],['Competitie','NL1'],['Land','nl']]
+  for(const [name,id] of items){
+    const tile=document.createElement('button')
+    const logo=document.createElement('img')
+    logo.alt=''
+    logo.src='icons/teams/'+id+'.png'
+    tile.append(logo,name)
+    tile.onclick=()=>group?configure(name):browseGames(online,name==='Clubs'?'Club':name)
+    tileGrid.append(tile)
+  }
+  specialGame.hidden=!!group
+  specialGame.textContent=online?'Eredivisie Top 1000':'Eigen lijst'
+  specialGame.onclick=()=>configure()
+  findTeam.hidden=!group
+  teamQuery.value=''
+  teamMatches.replaceChildren()
+  if(group){
+    const names=[...new Set(keys.filter(k=>labels[k][0]===group).map(k=>labels[k][1]))].sort((a,b)=>a.localeCompare(b,'nl'))
+    teamQuery.placeholder=names.length+' '+({Club:'clubs',Competitie:'competities',Land:'landen'})[group]
+    teamQuery.oninput=()=>{
+      const q=norm(teamQuery.value)
+      teamMatches.replaceChildren()
+      tileGrid.hidden=!!q
+      if(!q)return
+      for(const name of names.filter(n=>norm(n).includes(q))){
+        const button=document.createElement('button')
+        button.textContent=name
+        button.onclick=()=>configure(name)
+        teamMatches.append(button)
+      }
+      if(!teamMatches.children.length)teamMatches.textContent='Geen resultaten'
+    }
+    teamQuery.onkeydown=e=>{
+      if(e.key==='Enter'&&teamMatches.children.length===1)teamMatches.firstChild.click()
+    }
+  }
+  tileGrid.hidden=false
+  if(!browse.open)browse.showModal()
+  browse.scrollTop=0
+  browseTitle.focus({preventScroll:true})
+}
+newGame.onclick=menu.onclick=()=>browseGames(false)
+hostBtn.onclick=()=>browseGames(true)
 }</script>
 </html>

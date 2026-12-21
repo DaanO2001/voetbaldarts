@@ -86,7 +86,7 @@ function renderRoom(next){
  document.body.classList.toggle('watching',!!next.watching)
  fullScreenBtn.hidden=!next.watching||!document.fullscreenEnabled
  pending++
- onlineBar.hidden=menu.hidden=true
+ welcome.hidden=onlineBar.hidden=menu.hidden=true
  lobby.hidden=false
  board.hidden=phase==='lobby'
  if(!previous||previous.phase!==phase)lobby.open=board.hidden
@@ -182,7 +182,7 @@ function renderRoom(next){
    animateTurn(team[previous.active-1])
  }else if(previous?.phase!==phase)microEnter(board)
 }
-hostBtn.onclick=()=>{
+function prepareHost(){
  rankOption.hidden=false
  hostOptions.hidden=false;hosting=true;localNames.hidden=true;hostError.textContent=''
  setupTitle.textContent='Spel hosten';submitGame.textContent='Kamer maken'
@@ -198,7 +198,7 @@ settings.onclose=()=>{
  setupTitle.textContent='Spel instellen';submitGame.textContent='Start spel'
 }
 start.onsubmit=e=>{
- if(!hosting)return localStart(e)
+ if(!hosting){localStart(e);if(!settings.open){welcome.hidden=true;board.hidden=false;fitScore()}return}
  e.preventDefault()
  if(variant.value==='top1000')return send('create',{name:hostName.value.trim(),key:'top1000',goal:1000,darts:false,scores:rankingPlayers.map(p=>p[1])})
  if(!mode.value||mode.value==='custom')return

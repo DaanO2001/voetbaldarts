@@ -118,7 +118,7 @@ function renderRanking(next,previous){
   const player=players[q.chosen]
   done=next.phase==='done'
   const choosing=!done&&!q.found
-  const guessing=!done&&q.found&&seat&&seat<=playingCount&&!mine&&!q.submitted
+  const guessing=!done&&q.found&&seat&&seat<=playingCount&&(q.everyone||!mine)&&!q.submitted
   used=q.used.map(i=>players[i])
   onFootballerChosen=chooseRankPlayer
   if(previous?.quiz?.round!==q.round||previous?.quiz?.chosen!==q.chosen){
@@ -163,21 +163,21 @@ function renderRanking(next,previous){
   }
   if(choosing){
     rankMessage.textContent=player?'Nog geen plek bekend':mine?'Jij kiest de voetballer':picker+' kiest de voetballer'
-    rankHint.textContent=player?'De top 10 is nog niet gepubliceerd. '+(mine?'Kies een andere naam.':picker+' kiest opnieuw.'):'De andere spelers raden straks de plek in de Top 1000.'
+    rankHint.textContent=player?'De top 10 is nog niet gepubliceerd. '+(mine?'Kies een andere naam.':picker+' kiest opnieuw.'):'Alle spelers raden straks de plek in de Top 1000.'
     return
   }
   if(!done){
     rankMessage.textContent='Staat in de Top 1000!'
-    rankHint.textContent=guessing?'Op welke plek staat deze speler?':q.submitted?'Je schatting is binnen.':mine?'Jij hebt gekozen. De anderen raden nu.':'De spelers vullen hun schatting in.'
+    rankHint.textContent=guessing?'Op welke plek staat deze speler?':q.submitted?'Je schatting is binnen.':mine?'Werk supabase.sql bij om ook als kiezer te raden.':'De spelers vullen hun schatting in.'
     if(!Array.isArray(q.voted)){
       rankForm.hidden=true
       rankHint.textContent='De spelleider moet eerst supabase.sql bijwerken om antwoorden verborgen te houden.'
       return
     }
     if(q.submitted)rankNumber.value=''
-    rankCount.textContent=q.voted.length+' van '+(playingCount-1)+' ingediend'
+    rankCount.textContent=q.voted.length+' van '+(q.everyone?playingCount:playingCount-1)+' ingediend'
     for(let i=1;i<=playingCount;i++){
-      if(i===active)continue
+      if(!q.everyone&&i===active)continue
       const submitted=q.voted.includes(i)
       const chip=document.createElement('span')
       chip.className=submitted?'submitted':'pending'

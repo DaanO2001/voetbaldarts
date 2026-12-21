@@ -613,3 +613,21 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
   .watching .revealed #rankResults .entry:first-child{padding-top:0}
   .watching .revealed #rankResults .entry:last-child{padding-bottom:0}
 }
+
+#welcome{display:grid;place-items:center;min-height:64dvh}
+#newGame{width:min(100%,360px);padding:20px 24px;font-size:20px;border-radius:16px}
+#browse{width:min(600px,calc(100% - 24px));padding:16px;border-radius:24px}
+.browseHead{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+#browseBack{padding:0;width:48px;font-size:24px}
+#browseTitle{margin:0;font-size:clamp(18px,5vw,24px);outline:none}
+#tileGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#tileGrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border-radius:16px;padding:16px 4px;line-height:1.2;font-size:clamp(12px,3.3vw,16px);min-height:144px}
+#tileGrid img{width:min(80px,19vw);aspect-ratio:1;border-radius:50%;background:white;object-fit:contain;padding:8px}
+#tileGrid button:is(:hover,:focus-visible){background:#1255d9;border-color:var(--lime)}
+#specialGame,#findTeam{margin-top:24px;width:100%}
+#findTeam label{font-size:16px;text-transform:none;letter-spacing:0;margin-bottom:8px}
+#teamMatches{display:grid;gap:8px;margin-top:8px;max-height:32dvh;overflow:auto}
+#teamMatches button{text-align:left}
+@media(max-width:440px){#tileGrid:has(:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
+#tileGrid button{min-height:120px;padding:12px 0}}
+@media(prefers-reduced-motion:no-preference){#tileGrid button{animation:revealItem .2s ease-out backwards}}

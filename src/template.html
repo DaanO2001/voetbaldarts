@@ -20,7 +20,7 @@
 <button id="joinBtn">Deelnemen</button>
 <button id="watchBtn">Meekijken</button>
 </div>
-<button id="menu" onclick="setup()">Lokaal spel instellen</button>
+<button id="menu">Nieuw spel starten</button>
 <button id="fullScreenBtn" hidden>Volledig scherm</button>
 <button id="rulesBtn" onclick="rules.showModal()">Spelregels</button>
 </div>
@@ -55,7 +55,10 @@
 </div></div>
 </details>
 <div id="spectator" hidden>Je kijkt mee · Je speelt automatisch mee in de volgende ronde.</div>
-<div id="board">
+<div id="welcome">
+<button class="play" id="newGame">Nieuw spel starten</button>
+</div>
+<div id="board" hidden>
 <section id="rankPanel" hidden>
 <div class="rankLabel">Eredivisie Top 1000 <span id="rankRound"></span></div>
 <div class="rankSummary">
@@ -144,7 +147,7 @@
 <div id="rankRules" hidden>
 <h3>Eredivisie Top 1000</h3>
 <p>Iedere ronde kiest iemand een Eredivisiespeler. Is er nog geen plek bekend? Kies dan opnieuw.</p>
-<p>De anderen raden elk één keer een plek van 1 t/m 1.000. Je ziet wie al heeft ingediend. Pas als iedereen klaar is, verschijnen de antwoorden op de ranglijn. De gele markering is de echte plek. Wie het dichtstbij zit wint. Bij gelijke afstand deel je de winst.</p>
+<p>Alle spelers, ook de kiezer, raden elk één keer een plek van 1 t/m 1.000. Je ziet wie al heeft ingediend. Pas als iedereen klaar is, verschijnen de antwoorden op de ranglijn. De gele markering is de echte plek. Wie het dichtstbij zit wint. Bij gelijke afstand deel je de winst.</p>
 <p>De spelleider start de volgende ronde. De volgende deelnemer kiest dan een voetballer.</p>
 <a href="https://top1000.vriendenloterijeredivisie.nl/nl/results" target="_blank" rel="noopener">Officiële ranglijst van de Eredivisie en ESPN</a>
 </div>
@@ -190,6 +193,16 @@
 <p class="muted">Elke voetballer mag maar één keer per ronde worden ingezet. Met ‘Beurt overslaan’ blijft je score gelijk.</p>
 </div>
 <button class="play" onclick="rules.close()">Begrepen</button>
+</dialog>
+<dialog id="browse" aria-labelledby="browseTitle">
+<div class="browseHead"><button id="browseBack" aria-label="Terug">←</button><h2 id="browseTitle" tabindex="-1"></h2></div>
+<div id="tileGrid"></div>
+<div id="findTeam" hidden>
+<label for="teamQuery">Of zoek op naam</label>
+<input id="teamQuery" type="search" autocomplete="off">
+<div id="teamMatches"></div>
+</div>
+<button id="specialGame"></button>
 </dialog>
 <dialog id="settings">
 <h2 id="setupTitle">Spel instellen</h2>

@@ -78,7 +78,7 @@ begin
        if n<2 or was_picker then
          r.moves:='[]'; r.quiz:=jsonb_build_object('round',r.quiz->'round','used',r.quiz->'used');
          if n<2 then r.phase:='lobby'; r.remaining:='{}'; r.finished:='{}'; r.active:=1; end if;
-       elsif jsonb_array_length(r.moves)=n-1 then r.phase:='done'; end if;
+       elsif jsonb_array_length(r.moves)=n then r.phase:='done'; end if;
      elsif n=0 then
        r.phase:='lobby'; r.moves:='[]';
      elsif not(false=any(r.finished)) then
@@ -139,13 +139,13 @@ begin
      if val is not null then
        r.quiz:=r.quiz||jsonb_build_object('answer',val,'used',(r.quiz->'used')||to_jsonb(idx));
      end if;
-   elsif action='guess' and seat is not null and seat<>r.active and seat<=cardinality(r.remaining)
+   elsif action='guess' and seat is not null and seat<=cardinality(r.remaining)
      and r.quiz ? 'answer' and payload->'round'=r.quiz->'round' and payload->'chosen'=r.quiz->'chosen' then
      val:=(payload->>'value')::int;
      if val is null or val not between 1 and 1000 then raise exception 'Kies een plek van 1 t/m 1000.'; end if;
      if r.moves @> jsonb_build_array(jsonb_build_object('seat',seat)) then raise exception 'Je hebt al geraden.'; end if;
      r.moves:=r.moves||jsonb_build_object('seat',seat,'value',val);
-     if jsonb_array_length(r.moves)=cardinality(r.remaining)-1 then r.phase:='done'; end if;
+     if jsonb_array_length(r.moves)=cardinality(r.remaining) then r.phase:='done'; end if;
    else raise exception 'Je kunt nu niet kiezen of raden.'; end if;
  elsif r.phase='playing' and ((seat=r.active and action in ('pick','pass','hold')) or (host and action='pass')) then
    n:=cardinality(r.remaining);
@@ -178,7 +178,7 @@ begin
      moves=r.moves,phase=r.phase,active=r.active,rev=r.rev where code=pin;
  end if;
  if ranking then
-   public_quiz:=(r.quiz-'answer')||jsonb_build_object('found',r.quiz ? 'answer',
+   public_quiz:=(r.quiz-'answer')||jsonb_build_object('everyone',true,'found',r.quiz ? 'answer',
      'submitted',action<>'watch' and r.moves @> jsonb_build_array(jsonb_build_object('seat',array_position(r.members,u))),
      'voted',coalesce((select jsonb_agg(m->'seat' order by (m->>'seat')::int) from jsonb_array_elements(r.moves) m),'[]'));
    if r.phase='done' then public_quiz:=public_quiz||jsonb_build_object('answer',r.quiz->'answer');
