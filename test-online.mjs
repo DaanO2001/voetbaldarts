@@ -125,6 +125,20 @@ local.teamQuery.focus()
 assert(local.browse.classList.contains('searching')&&local.tileGrid.hidden)
 assert(!/\d/.test(local.teamQuery.placeholder))
 assert(local.teamMatches.children.length>=220)
+const searchClubs=value=>{
+ local.teamQuery.value=value
+ local.teamQuery.oninput()
+ return Array.from(local.teamMatches.children,b=>b.textContent)
+}
+assert.deepEqual(searchClubs('Ps'),['PSV','Paris Saint-Germain','Jong PSV'])
+assert.deepEqual(searchClubs('PSV'),['PSV','Jong PSV'])
+assert.deepEqual(searchClubs('p.s.g.'),['Paris Saint-Germain'])
+assert.deepEqual(searchClubs('eyup'),['Eyüpspor'])
+assert.deepEqual(searchClubs('ips'),['Ipswich Town'])
+assert(searchClubs('United').includes('Manchester United'))
+assert(searchClubs('Den Bosch').includes('FC Den Bosch'))
+assert(searchClubs('saint germain').includes('Paris Saint-Germain'))
+assert(searchClubs('man utd').includes('Manchester United'))
 for(const search of ['Inter Milaan','Inter Milan','Internazionale','FC Internazionale Milano']){
  local.teamQuery.value=search
  local.teamQuery.oninput()

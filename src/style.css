@@ -631,12 +631,12 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 :is(#tileGrid,#gameModes) button{min-height:120px;padding:12px 0}}
 @media(prefers-reduced-motion:no-preference){:is(#tileGrid,#gameModes) button{animation:revealItem .2s ease-out backwards}}
 
-#browse.searching{position:fixed;inset:var(--search-top,8px) 0 auto;margin:0 auto;max-height:var(--search-height,90dvh);display:flex;flex-direction:column;overflow:hidden}
-#browse.searching .browseHead{margin-bottom:8px}
-#browse.searching #findTeam{display:flex;flex-direction:column;min-height:0;margin:0}
-#browse.searching #teamMatches{max-height:none;min-height:0;overscroll-behavior:contain}
-#browse.searching #teamQuery{flex:none}
-#browse.searching label{position:absolute;width:1px;height:1px;overflow:hidden}
+#browse[open].searching{position:fixed;inset:var(--search-top,8px) 0 auto;margin:0 auto;max-height:var(--search-height,90dvh);display:flex;flex-direction:column;overflow:hidden}
+#browse[open].searching .browseHead{margin-bottom:8px}
+#browse[open].searching #findTeam{display:flex;flex-direction:column;min-height:0;margin:0}
+#browse[open].searching #teamMatches{max-height:none;min-height:0;overscroll-behavior:contain}
+#browse[open].searching #teamQuery{flex:none}
+#browse[open].searching label{position:absolute;width:1px;height:1px;overflow:hidden}
 #teamMatches button{flex:none;min-height:48px}
 #teamMatches button:has(img){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px}
 #teamMatches img{flex:none;width:40px;height:40px;padding:4px;box-sizing:border-box;object-fit:contain;background:white;border-radius:50%}

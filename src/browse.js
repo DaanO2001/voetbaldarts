@@ -33,11 +33,28 @@ function registerClub(name,id,rows){
 }
 browse.addEventListener('close',cancelClubRequest)
 const clubAliases={
+  'PSV':['PSV Eindhoven'],'Ajax':['AFC Ajax'],'Feyenoord':['Feyenoord Rotterdam'],
   'Inter Milaan':['Inter Milan','Internazionale','FC Internazionale Milano'],
   'AC Milan':['AC Milaan'],'Paris Saint-Germain':['PSG'],'Bayern München':['Bayern Munich'],
   'Atlético Madrid':['Atletico de Madrid'],'Olympique Marseille':['Olympique de Marseille'],
   'Sporting CP':['Sporting Lissabon'],'Manchester United':['Man United','Man Utd'],
   'Manchester City':['Man City'],'Borussia Dortmund':['BVB'],'Bayer Leverkusen':['Bayer 04 Leverkusen']
+}
+// Use word starts so "ps" finds PSV and PSG, but not Ipswich.
+function searchPriority(name,q,clubs){
+  if(!q)return 0
+  const full=norm(name)
+  if(full===q)return 0
+  const aliases=clubs?clubAliases[name]||[]:[]
+  if(aliases.some(a=>norm(a)===q))return 1
+  if(full.startsWith(q))return 2
+  if(aliases.some(a=>norm(a).startsWith(q)))return 3
+  const parts=name.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(norm)
+  for(let i=1;i<parts.length;i++){
+    const tail=parts.slice(i).join('')
+    if(tail.startsWith(q))return 4
+  }
+  return -1
 }
 const featured={
   Club:[610,383,234,1090,200,317].map(id=>[catalog[id].name,id]),
@@ -207,9 +224,10 @@ function browseGames(online,selected,group){
         }
         teamMatches.append(button)
       }
-      for(const name of names){
-        if(norm(name).includes(q)||(clubs&&clubAliases[name]?.some(alias=>norm(alias).includes(q))))addMatch(name)
-      }
+      const matches=names.map(name=>({name,priority:searchPriority(name,q,clubs)}))
+        .filter(match=>match.priority>=0)
+        .sort((a,b)=>a.priority-b.priority)
+      for(const match of matches)addMatch(match.name)
       if(!teamMatches.children.length)teamMatches.textContent='Geen resultaten'
     }
     teamQuery.onkeydown=e=>{
