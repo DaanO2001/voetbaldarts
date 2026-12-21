@@ -235,6 +235,7 @@ if(!multiPlay&&d<0)heading.textContent='Nog een keer proberen?'
 fitScore()
 pick.hidden=done;again.hidden=!done;hold.hidden=darts;hold.disabled=done||!log.some(x=>x[0]===t.name&&x[2]!==null);count.textContent=log.length
 query.placeholder='Zoek op voor- of achternaam'
-list.innerHTML=log.map(([a,n,v,bust],i)=>'<div class="entry"><span class="muted">'+(log.length-i)+'</span><b>'+(multiPlay||a!==t.name?esc(a)+' · ':'')+esc(n)+(v===null?'':clubMarkup(n))+'</b><strong class="points">'+(v===null?'—':bust?'No score ('+v+')':(darts?'−':'+')+v)+'</strong></div>').join('')||'<div id="empty" class="muted">Nog geen beurten gespeeld.</div>'
+const turnColors=new Map(team.map((player,i)=>[player.name,'tone'+i]))
+list.innerHTML=log.map(([a,n,v,bust],i)=>'<div class="entry"><span class="turnNumber '+(turnColors.get(a)||'')+'">'+(log.length-i)+'</span><b>'+(multiPlay||a!==t.name?esc(a)+' · ':'')+esc(n)+(v===null?'':clubMarkup(n))+'</b><strong class="points">'+(v===null?'—':bust?'No score ('+v+')':(darts?'−':'+')+v)+'</strong></div>').join('')||'<div id="empty" class="muted">Nog geen beurten gespeeld.</div>'
 category.textContent=(darts?'Darten '+limit+' · ':'')+categories[key][0];showMissed();linkClubs(list);if(done)linkClubs(missed)
 }

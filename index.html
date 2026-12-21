@@ -675,6 +675,7 @@ summary::-webkit-details-marker{display:none}
 #history h2{color:#a7c1dc;font-size:17px}
 #history .entry{padding:var(--space-12) 0;font-size:14px;color:#ccdef3}
 #history .points{background:none;color:#b7d7ff;font-size:16px;padding:var(--space-4);text-align:right}
+#history .turnNumber{display:grid;place-items:center;min-width:32px;height:32px;flex:none;padding:0 4px;border-radius:8px;background:var(--card,#39506c);color:white;font-weight:700;font-variant-numeric:tabular-nums}
 #history .entry:first-child .points{color:var(--lime)}
 #heading{font-size:clamp(18px,4vw,23px)}
 #playPanel:has(#pick[hidden]):has(#again[hidden]):has(#heading:empty){display:none}
@@ -1377,7 +1378,8 @@ if(!multiPlay&&d<0)heading.textContent='Nog een keer proberen?'
 fitScore()
 pick.hidden=done;again.hidden=!done;hold.hidden=darts;hold.disabled=done||!log.some(x=>x[0]===t.name&&x[2]!==null);count.textContent=log.length
 query.placeholder='Zoek op voor- of achternaam'
-list.innerHTML=log.map(([a,n,v,bust],i)=>'<div class="entry"><span class="muted">'+(log.length-i)+'</span><b>'+(multiPlay||a!==t.name?esc(a)+' · ':'')+esc(n)+(v===null?'':clubMarkup(n))+'</b><strong class="points">'+(v===null?'—':bust?'No score ('+v+')':(darts?'−':'+')+v)+'</strong></div>').join('')||'<div id="empty" class="muted">Nog geen beurten gespeeld.</div>'
+const turnColors=new Map(team.map((player,i)=>[player.name,'tone'+i]))
+list.innerHTML=log.map(([a,n,v,bust],i)=>'<div class="entry"><span class="turnNumber '+(turnColors.get(a)||'')+'">'+(log.length-i)+'</span><b>'+(multiPlay||a!==t.name?esc(a)+' · ':'')+esc(n)+(v===null?'':clubMarkup(n))+'</b><strong class="points">'+(v===null?'—':bust?'No score ('+v+')':(darts?'−':'+')+v)+'</strong></div>').join('')||'<div id="empty" class="muted">Nog geen beurten gespeeld.</div>'
 category.textContent=(darts?'Darten '+limit+' · ':'')+categories[key][0];showMissed();linkClubs(list);if(done)linkClubs(missed)
 }
 // ! marks a completed playing career. Keep coaching and international roles separate.
