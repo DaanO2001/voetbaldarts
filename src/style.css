@@ -675,6 +675,8 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 .homePitch{position:absolute;z-index:-1;right:-16%;width:72%;top:-12%;transform:rotate(22deg);color:#3671e5}
 .homeHero h1{display:block;font-size:clamp(36px,10vw,64px);line-height:1.04;letter-spacing:-.04em;margin:0 0 32px;font-weight:900}
 #newGame{display:flex;align-items:center;justify-content:space-between;font-size:clamp(15px,4vw,18px);padding:16px;margin:0;gap:8px}
+body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
+#resumeRoom{width:100%;margin-bottom:12px;background:var(--blue);color:white}
 #newGame span{font-size:24px;line-height:1}
 .homeHero small{display:block;margin-top:8px;color:#e3efff;font-size:13px;letter-spacing:0;font-weight:500}
 #welcome h2{margin:32px 0 12px;font-size:18px}

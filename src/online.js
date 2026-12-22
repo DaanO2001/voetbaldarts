@@ -9,9 +9,22 @@ const localStart=start.onsubmit, localPick=pick.onsubmit
 const storageKey='voetbal-kamer'
 const invitePin=new URLSearchParams(location.search).get('join')
 const say=text=>document.getElementById('connection').textContent=text
+const resumeKey='voetbal-hervatten'
+function clearResume(){
+ sessionStorage.removeItem(resumeKey)
+ resumeRoom.hidden=true
+}
+goHome.onclick=()=>{
+ if(busy)return
+ if(room){
+   if(!room.watching&&!confirm('Terug naar het beginscherm? De kamer blijft open en je blijft in de groep. Je kunt vanaf het beginscherm terugkeren.'))return
+   sessionStorage.setItem(resumeKey,(room.watching?'watch:':'')+room.pin)
+ }else if(!board.hidden&&!confirm('Terug naar het beginscherm? Je lokale spel gaat verloren.'))return
+ leave()
+}
 function leave(){
  localStorage.removeItem(storageKey)
- location.replace(location.pathname)
+ location.replace(location.href.split(/[?#]/)[0])
 }
 async function rpc(action,pin,payload){
  const {data,error}=await db.rpc('voetbal',{action,pin,payload})
@@ -66,6 +79,7 @@ async function send(action,fields={},pin=room?.pin||''){
    if(!['watch','read'].includes(action))channel.send({type:'broadcast',event:'sync',payload:{}})
    if(['pick','pass','hold','stop','start','choose'].includes(action))query.value=''
    renderRoom(next)
+   clearResume()
    localStorage.setItem(storageKey,(next.watching?'watch:':'')+next.pin)
    settings.close();joinDialog.close();say('')
  }catch(e){
@@ -73,7 +87,7 @@ async function send(action,fields={},pin=room?.pin||''){
    if(settings.open)hostError.textContent=e.message
    else if(joinDialog.open)joinError.textContent=e.message
    else say(e.message)
-   if(['read','watch'].includes(action)&&!joinDialog.open&&/gesloten|zit niet/.test(e.message))localStorage.removeItem(storageKey)
+   if(['read','watch'].includes(action)&&!joinDialog.open&&/gesloten|zit niet/.test(e.message)){localStorage.removeItem(storageKey);clearResume()}
    if(room)setTimeout(refresh,1200)
  }finally{busy=false}
 }
@@ -301,3 +315,12 @@ const savedPin=localStorage.getItem(storageKey)
 if(invitePin&&invitePin!==savedPin){roomPin.value=invitePin;joinBtn.click()}
 else if(savedPin?.startsWith('watch:'))send('watch',{},savedPin.slice(6))
 else if(savedPin)send('read',{},savedPin)
+else{
+ const resume=sessionStorage.getItem(resumeKey)
+ if(resume&&/^(watch:)?\d{6}$/.test(resume)){
+   const pin=resume.slice(-6)
+   resumeRoom.textContent='Terug naar kamer '+pin
+   resumeRoom.hidden=false
+   resumeRoom.onclick=()=>send(resume.startsWith('watch:')?'watch':'read',{},pin)
+ }
+}
