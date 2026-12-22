@@ -56,6 +56,7 @@ async function send(action,fields={},pin=room?.pin||''){
        if(auth.error)throw auth.error
      }
    }
+   if(action==='start'&&room?.config.challenge)fields.deck=makeDeck(room.config)
    const next=await rpc(action,pin,{...fields,rev:room?.rev})
    if(action==='close'){channel?.send({type:'broadcast',event:'sync',payload:{}});leave();return}
    if(!room){
@@ -81,7 +82,9 @@ function renderRoom(next){
  const {config,host,seat,phase,pin}=next
  const ranking=config.key==='top1000'
  if(ranking&&!next.quiz)throw Error('Werk eerst supabase.sql bij om Top 1000 te spelen.')
- scoreRules.hidden=ranking
+ const challenge=challenges[config.challenge]
+ setChallenge(challenge)
+ scoreRules.hidden=ranking||!!challenge
  rankRules.hidden=!ranking
  if(/^tm[1-9]\d{0,7}:[1-6]$/.test(config.key)){
    const rows=config.clubPlayers
@@ -110,9 +113,9 @@ function renderRoom(next){
  roomTitle.textContent=next.watching?'Kijkstand · '+pin:(host?'Spelleider':next.names[seat-1])+' · Spelkamer'
  restartRoom.hidden=!host
  leaveBtn.textContent=host?'Kamer sluiten':'Verlaten'
- forcePass.hidden=ranking||!host||phase!=='playing'||seat===next.active
+ forcePass.hidden=!!challenge||ranking||!host||phase!=='playing'||seat===next.active
  {
-   roomInfo.textContent=ranking?'Eredivisie Top 1000 · Minimaal 2 spelers':categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
+   roomInfo.textContent=challenge?challenge.title+' · '+categories[config.key][0]:ranking?'Eredivisie Top 1000 · Minimaal 2 spelers':categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
    roomCode.textContent=pin.slice(0,3)+' '+pin.slice(3)
    qr.hidden=!host&&!next.watching
    invite.textContent=next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe kamerfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':!qr.hidden?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Wacht tot de spelleider start.'
@@ -141,6 +144,7 @@ function renderRoom(next){
    if(phase==='lobby'){query.value='';clearOptions();updateRules(config.darts,config.goal);return}
  }
  key=config.key;players=categories[key][1];limit=config.goal;darts=config.darts
+ if(challenge)return renderChallenge(next)
  if(ranking)return renderRanking(next,previous)
  rankPanel.hidden=true
  activeCard.hidden=stand.hidden=skipBtn.hidden=document.getElementById('history').hidden=false
@@ -213,7 +217,9 @@ start.onsubmit=e=>{
  if(settings.dataset.step==='goal')return showStep('players')
  if(settings.dataset.step!=='players'||submitGame.disabled)return
  if(!hosting){
+   if(challenges[variant.value])return startChallenge()
    localStart(e)
+   if(!settings.open)setChallenge(null)
    if(!settings.open){welcome.hidden=true;board.hidden=false;fitScore()}
    return
  }
@@ -225,7 +231,7 @@ start.onsubmit=e=>{
  const checked=categories[selected].checked
  const roomKey=checked&&!selected.startsWith('tm')?(selected==='bosch'?'tm404:2':'tm'+selected):selected
  return send(room?'configure':'create',{
-   name:hostName.value.trim(),key:roomKey,goal:rank?1000:+variant.value||+goal.value,
+   name:hostName.value.trim(),key:roomKey,challenge:challenges[variant.value]?variant.value:undefined,goal:challenges[variant.value]?challengeLength():rank?1000:+variant.value||+goal.value,
    ...(roomKey.startsWith('tm')?{clubName:labels[selected][1],clubPlayers:categories[selected][1].map(([n,v])=>[n,v])}:{}),
    darts:!rank&&!!+variant.value,scores:categories[selected][1].map(p=>p[1])
  })
@@ -269,12 +275,12 @@ function updateLobbyStart(){
 }
 lobbyName.oninput=updateLobbyStart
 lobbyName.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();beginBtn.click()}}
-beginBtn.onclick=()=>send('start',{hostName:lobbyName.value.trim()})
+beginBtn.onclick=()=>room.config.challenge&&!room.quiz?say('Voer eerst de nieuwe supabase.sql uit.'):send('start',{hostName:lobbyName.value.trim()})
 leaveBtn.onclick=()=>{
  if(room.host){if(confirm('Kamer voor iedereen sluiten?'))send('close')}
  else leave()
 }
-endRound.onclick=()=>{if(confirm(room.quiz?'Ronde stoppen zonder de namen te onthullen?':'Ronde voor iedereen stoppen en de eindstand tonen?'))send('stop')}
+endRound.onclick=()=>{if(confirm(room.config.challenge?'Spel stoppen zonder de antwoorden te tonen?':room.quiz?'Ronde stoppen zonder de namen te onthullen?':'Ronde voor iedereen stoppen en de eindstand tonen?'))send('stop')}
 forcePass.onclick=()=>{if(confirm('Beurt van '+team[turn].name+' overslaan?'))send('pass')}
 skipBtn.onclick=()=>room?send('pass'):passTurn()
 hold.onclick=()=>room?send('hold'):draw(true)

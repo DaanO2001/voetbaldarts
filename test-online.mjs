@@ -12,6 +12,27 @@ async function call(id,action,payload={}){
  pin=result.pin;rev=result.rev
  return result
 }
+for(const challenge of ['higher','closest','blind']){
+ await call(1,'create',{name:'A',goal:5,darts:false,scores:[10,20,30,40,50],challenge})
+ await call(2,'join',{name:'B'})
+ const deck=Array.from({length:5},(_,i)=>({a:i,b:(i+1)%5,target:10}))
+ let state=await call(1,'start',{deck})
+ for(let step=0;step<5;step++){
+   assert.equal(state.quiz.tasks.length,step+1)
+   const vote={step,token:state.quiz.token,rev,value:challenge==='blind'?5-step:challenge==='higher'?Number(step<4):0}
+   const first=await call(1,'answer',vote)
+   assert.deepEqual(first.quiz.voted,[1])
+   await assert.rejects(call(1,'answer',vote))
+   const watch=await call(3,'watch')
+   assert.equal(watch.moves.length,challenge==='blind'?0:2*step)
+   state=await call(2,'answer',{...vote,value:challenge==='blind'?step+1:1})
+   if(step<4&&challenge!=='blind')state=await call(1,'advance')
+ }
+ assert.equal(state.phase,'done')
+ assert.equal(state.moves.length,10)
+ assert.equal(state.stats.players[0].modes[challenge].wins,1)
+ await call(1,'close')
+}
 await call(1,'create',{goal:101,darts:true,scores:[96,5]})
 await call(1,'start',{hostName:'Daan'})
 await call(1,'close')
@@ -124,6 +145,23 @@ function screen(id){
    .replace('OnlineLib.QRCode.toCanvas(qr','console.debug.bind(null,qr'))
  return w
 }
+pin='';rev=0
+const mini=screen(1)
+await mini.requestRoom('create',{name:'Host',key:'career',darts:false,challenge:'blind',goal:5,scores:mini.categories.career[1].map(p=>p[1])})
+await mini.beginBtn.onclick()
+for(let pos=1;pos<=5;pos++){
+ const buttons=mini.challengePanel.querySelectorAll('button')
+ assert.equal(buttons.length,5,mini.connection.textContent)
+ assert.equal([...buttons].filter(b=>b.disabled).length,pos-1)
+ await buttons[pos-1].onclick()
+}
+assert.match(mini.challengePanel.textContent,/Eindstand/)
+await mini.challengePanel.querySelector('button').onclick()
+assert.equal(mini.challengePanel.querySelectorAll('button').length,5)
+await mini.requestRoom('stop')
+assert.match(mini.challengePanel.textContent,/gestopt/)
+await call(1,'close')
+mini.close()
 pin='';rev=0;const host=screen(1),a=screen(2),b=screen(3)
 const local=screen(8)
 assert(local.board.hidden&&!local.welcome.hidden&&local.roomStatsBtn.hidden)
@@ -149,7 +187,7 @@ assert.equal(local.settings.dataset.step,'stat')
 local.settings.close()
 local.newGame.click()
 assert.equal(local.browseTitle.textContent,'Kies je spelmodus')
-assert.deepEqual([...local.gameModes.children].map(b=>b.value),['501','301','101','customDarts','classic'])
+assert.deepEqual([...local.gameModes.children].map(b=>b.value),['501','301','101','customDarts','classic','closest','higher','blind'])
 local.gameModes.querySelector('[value=classic]').click()
 local.browseBack.click()
 assert(!local.gameModes.hidden)

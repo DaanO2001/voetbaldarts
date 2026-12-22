@@ -179,7 +179,13 @@ function browseGames(online,selected,group){
         button.innerHTML='<span>Darts</span><strong>'+option.value+'</strong><strong><i aria-hidden="true"></i>0</strong>'
       }else{
         button.className='wideMode'
-        button.textContent=option.value==='customDarts'?'Darts · eigen startscore':option.textContent
+        button.textContent=option.value==='customDarts'?'+ Eigen startscore':option.textContent
+        const caption=modeCaptions[option.value]
+        if(caption){
+          const small=document.createElement('small')
+          small.textContent=caption
+          button.append(small)
+        }
       }
       button.value=option.value
       button.onclick=()=>rank?configure():option.value==='customDarts'?customDarts():browseGames(online,option.value)
@@ -307,6 +313,16 @@ function showStep(step){
       setupWarning.textContent='Met deze spelers kun je niet precies op nul komen. Kies een andere statistiek of startscore.'
     }
   }
+  const challenge=challenges[variant.value]
+  challengeIntro.hidden=!challenge
+  roundOptions.hidden=!challenge||variant.value==='blind'
+  if(challenge&&!stat){
+    challengeIntro.textContent=challenge.rules
+    if(new Set(categories[mode.value][1].map(p=>p[1])).size<(variant.value==='blind'?5:2)){
+      setupWarning.hidden=false
+      setupWarning.textContent='Te weinig verschillende scores. Kies een andere statistiek.'
+    }
+  }
   submitGame.disabled=!setupWarning.hidden
   settings.dataset.step=step
   statButtons.hidden=!stat
@@ -318,7 +334,7 @@ function showStep(step){
   for(const input of names.children)input.disabled=hosting||step!=='players'
   setupTitle.textContent=stat?'Kies je statistiek':target?'Stel je doel in':hosting?'Spel hosten':'Wie spelen er mee?'
   selectionSummary.textContent=rank?'Eredivisie Top 1000':stat?labels[mode.value][1]:
-    labels[mode.value].slice(1,3).join(' · ')+(target?'':variant.value==='classic'?' · Doel '+goal.value:' · Darten vanaf '+variant.value)
+    labels[mode.value].slice(1,3).join(' · ')+(target?'':challenge?' · '+challenge.title:variant.value==='classic'?' · Doel '+goal.value:' · Darten vanaf '+variant.value)
   submitGame.textContent=target?'Verder':room?'Terug naar lobby':hosting?'Kamer maken':'Start spel'
   settings.scrollTop=0
   setupTitle.focus({preventScroll:true})

@@ -72,6 +72,7 @@
 </div>
 </div>
 <div id="board" hidden>
+<section id="challengePanel" hidden></section>
 <section id="rankPanel" hidden>
 <div class="rankLabel">Eredivisie Top 1000 <span id="rankRound"></span></div>
 <div class="rankSummary">
@@ -154,6 +155,9 @@
 <option value="all">Alle spelmodi</option>
 <option value="darts">Darts</option>
 <option value="classic">Klassiek</option>
+<option value="closest">Dichtstbij</option>
+<option value="higher">Higher or Lower</option>
+<option value="blind">Blind Ranking</option>
 <option value="ranking">Eredivisie Top 1000</option>
 </select>
 <div id="statsContent"></div>
@@ -173,6 +177,7 @@
 
 <dialog id="rules" aria-labelledby="rulesHeading">
 <h2 id="rulesHeading" tabindex="-1" autofocus>Zo speel je</h2>
+<p id="challengeRules" hidden></p>
 <div id="rankRules" hidden>
 <h3>Eredivisie Top 1000</h3>
 <p>Iedere ronde kiest iemand een Eredivisiespeler. Is er nog geen plek bekend? Kies dan opnieuw.</p>
@@ -255,6 +260,9 @@
 <option value="101">Darten · 101 naar 0</option>
 <option value="customDarts">Eigen startscore</option>
 <option value="classic">Klassieke modus</option>
+<option value="closest">Dichtstbij</option>
+<option value="higher">Higher or Lower</option>
+<option value="blind">Blind Ranking</option>
 <option id="rankOption" value="top1000" hidden>Eredivisie Top 1000</option>
 </select>
 <div id="classicGoal"><label for="goal">DOEL</label>
@@ -262,6 +270,8 @@
 <div class="muted">Kies 1 tot 100.000. Je begint weer op nul.</div></div>
 </div>
 <div id="participants">
+<p id="challengeIntro" hidden></p>
+<label id="roundOptions" hidden>VRAGEN<select id="roundCount"><option>5</option><option>10</option></select></label>
 <p id="rankIntro" hidden>Vanaf 2 spelers. Iedereen raadt de positie, ook de kiezer.</p>
 <div id="hostOptions" hidden>
 <label for="hostName">ZELF MEESPELEN</label>

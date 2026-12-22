@@ -728,3 +728,29 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 .statsPlayerTop b{flex:1;overflow-wrap:anywhere}
 .statsPlayerTop span{width:24px;text-align:center}
 .statsPlayerTop strong{color:var(--lime);font-variant-numeric:tabular-nums}
+
+#browse #gameModes button{border:0;background:#193e6b;color:white}
+#browse #gameModes :is(.dartTile,[value="customDarts"]){background:var(--blue)}
+#browse #gameModes .wideMode:not([value="customDarts"]){align-items:flex-start;text-align:left;padding:12px 16px;min-height:68px;font-size:19px;text-transform:none;gap:4px}
+#browse #gameModes [value="classic"]{margin:8px 0;background:var(--lime);color:var(--navy)}
+#browse #gameModes small{color:inherit;letter-spacing:normal;font-weight:500;line-height:1.4;font-size:13px}
+#browse #gameModes button:is(:hover,:focus-visible){outline:2px solid white;outline-offset:2px}
+#board.inChallenge>:not(#challengePanel){display:none!important}
+#challengePanel{display:grid;gap:12px;padding:20px;border-radius:20px;background:#102e52;overflow-wrap:anywhere}
+#challengePanel.answering{background:var(--blue)}
+#challengePanel :is(h2,h3){margin:0}
+#challengePanel h2{color:var(--lime);font-size:clamp(32px,8vw,56px)}
+#challengePanel output{white-space:pre-wrap;font-size:14px}
+#challengePanel button:not(.play){background:#092448;color:white}
+#challengePanel button:disabled{opacity:.7}
+.challengePlayer,.challengeOptions button{display:flex;align-items:center;gap:12px;text-align:left;font-weight:700}
+.challengePlayer strong{margin-left:auto;color:var(--lime);font-size:24px}
+.challengeOptions{display:grid;gap:4px;max-height:36dvh;overflow:auto}
+#challengePanel input{scroll-margin-top:16px}
+@media(prefers-reduced-motion:no-preference){#challengePanel h2,.challengePlayer{animation:revealItem .2s ease-out}}
+
+.challengeScale{position:relative;background:var(--navy);padding:4px 0;border-radius:12px}
+.challengeScale:before{content:'';position:absolute;left:50%;top:0;bottom:0;border-left:2px solid var(--lime)}
+.challengeScale span{display:grid;place-items:center;position:relative;transform:translateX(-50%);border-radius:50%;background:white;color:var(--navy);font-size:12px;font-weight:700;width:24px;height:24px}
+@media(prefers-reduced-motion:no-preference){.challengeScale span{animation:markDistance .4s ease-out}}
+@keyframes markDistance{from{left:50%}}
