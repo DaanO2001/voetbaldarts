@@ -107,3 +107,53 @@ function renderRankRecap(scores,name,answer){
   rankRecap.textContent=scores.filter(s=>!s.delta).length+' precies goed · Gemiddeld '+gap.toLocaleString('nl-NL',{maximumFractionDigits:1})+' plaatsen verschil'
   addShare(rankRecap,name+' · '+answer,'Eredivisie Top 1000',scores.map(s=>[s.name,String(s.guess)]))
 }
+
+function showRoomStats(state){
+  const summary=state.stats,filter=statsFilter.value
+  const live=state.phase==='playing'
+  const progress=state.quiz?(state.quiz.found?(state.quiz.voted?.length||0)+' van '+state.playingCount+' ingediend':'Voetballer kiezen'):
+    state.moves.length+(state.moves.length===1?' beurt':' beurten')
+  statsLive.textContent='Kamer '+state.pin+' · '+(live?'Nu bezig · '+progress:state.phase==='lobby'?'Lobby':'Ronde afgelopen')
+  statsFilter.hidden=!summary
+  if(!summary){
+    statsContent.textContent='De kamer houdt nog geen statistieken bij. Voer de nieuwste supabase.sql uit en vernieuw de pagina.'
+    return
+  }
+  const include=k=>filter==='all'||filter===k
+  const total=Object.entries(summary.rounds).reduce((n,[k,v])=>n+(include(k)?v:0),0)
+  const players=summary.players.map(p=>{
+    const row={...p,played:0,wins:0,picks:0,busts:0,passes:0,exact:0,distance:0}
+    for(const [k,stats] of Object.entries(p.modes))if(include(k)){
+      for(const field of ['played','wins','picks','busts','passes','exact','distance'])row[field]+=stats[field]
+    }
+    return row
+  }).filter(p=>p.played)
+  players.sort((a,b)=>b.wins-a.wins||a.name.localeCompare(b.name,'nl'))
+  const sum=k=>players.reduce((n,p)=>n+p[k],0)
+  const metric=(n,text)=>'<div><strong>'+n+'</strong><span>'+text+'</span></div>'
+  const labels=[metric(total,total===1?'Ronde':'Rondes'),metric(players.length,'Spelers'),
+    filter==='ranking'?metric(sum('exact'),'Precies goed'):metric(sum('picks'),'Inzetten')]
+  let html='<div class="statsMetrics">'+labels.join('')+'</div>'
+  if(!total){
+    statsContent.innerHTML=html+'<p>Nog geen afgeronde rondes voor deze selectie. Na de eerste uitslag verschijnt hier het klassement.</p>'
+    return
+  }
+  html+='<h3>Klassement</h3>'
+  let place=0
+  for(const [i,p] of players.entries()){
+    if(!i||p.wins!==players[i-1].wins)place=i+1
+    const details=[]
+    if(p.played>(include('ranking')?p.modes.ranking?.played||0:0)){
+      details.push(p.picks+' ingezet',p.passes+' gepast')
+      if(include('darts')&&p.modes.darts)details.push(p.busts+'× no score')
+    }
+    if(include('ranking')&&p.modes.ranking){
+      const avg=(p.distance/p.modes.ranking.played).toLocaleString('nl-NL',{maximumFractionDigits:1})
+      details.push('Top 1000 · '+p.exact+' raak · gem. afwijking '+avg)
+    }
+    html+='<div class="statsPlayer '+(p.seat?'tone'+(p.seat-1):'')+'"><div class="statsPlayerTop"><span>'+
+      (place===1&&p.wins?'🏆':place)+'</span><b>'+esc(p.name)+(p.seat===null?' (vertrokken)':p.seat===state.seat?' (jij)':'')+
+      '</b><strong>'+p.wins+' / '+p.played+'</strong></div><div>'+details.join(' · ')+'</div></div>'
+  }
+  statsContent.innerHTML=html+'<p>Gewonnen / gespeeld. Gedeelde winst telt voor iedereen. Afgebroken rondes tellen niet mee.</p>'
+}

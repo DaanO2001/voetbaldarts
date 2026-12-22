@@ -34,6 +34,7 @@ async function refresh(){
      localStorage.removeItem(storageKey)
      db.removeChannel(channel)
      room=null
+     roomStats.close();roomStatsBtn.hidden=true
      board.hidden=waiting.hidden=spectator.hidden=endRound.hidden=forcePass.hidden=pickerSettings.hidden=fullScreenBtn.hidden=true
      roomTitle.textContent='Spelkamer verlaten'
      lobby.open=true
@@ -91,6 +92,8 @@ function renderRoom(next){
  }
  if(!Object.hasOwn(categories,config.key))throw Error('Onbekende spelcategorie.')
  room=next
+ roomStatsBtn.hidden=false
+ if(roomStats.open)showRoomStats(next)
  document.body.classList.toggle('watching',!!next.watching)
  fullScreenBtn.hidden=!next.watching||!document.fullscreenEnabled
  pending++
@@ -196,6 +199,14 @@ function renderRoom(next){
    animateTurn(team[previous.active-1])
  }else if(previous?.phase!==phase)microEnter(board)
 }
+roomStatsBtn.onclick=()=>{
+ if(!room)return
+ showRoomStats(room)
+ roomStats.showModal()
+ roomStats.scrollTop=0
+}
+statsClose.onclick=()=>roomStats.close()
+statsFilter.onchange=()=>{if(room)showRoomStats(room)}
 restartRoom.onclick=()=>browseGames(true)
 start.onsubmit=e=>{
  e.preventDefault()

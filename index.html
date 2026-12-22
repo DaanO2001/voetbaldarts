@@ -943,6 +943,23 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 #matchReport table td{font-variant-numeric:tabular-nums}
 #settings .stepMeter{margin-top:4px}
 #dataNote{margin:8px 0 16px}
+
+#roomStats{width:min(496px,calc(100% - 24px));padding:20px}
+.statsHead,.statsPlayerTop{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.statsHead h2{margin:0;font-size:clamp(17px,5vw,24px)}
+#statsClose{width:44px;min-height:44px;padding:0;font-size:24px}
+#statsLive,#statsContent p{font-size:13px;color:var(--muted)}
+#statsLive{margin:8px 0 16px}
+.statsMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.statsMetrics div{text-align:center;background:var(--navy);border-radius:12px;padding:12px 4px}
+.statsMetrics strong{display:block;color:var(--lime);font-size:26px;line-height:1.2}
+.statsMetrics span{font-size:12px}
+#statsContent h3{margin:20px 0 8px}
+.statsPlayer{padding:12px;background:var(--navy);border-left:4px solid var(--card,#39506c);border-radius:12px;margin:8px 0;font-size:12px;color:#c3d9fa}
+.statsPlayerTop{color:white;font-size:16px;margin-bottom:4px}
+.statsPlayerTop b{flex:1;overflow-wrap:anywhere}
+.statsPlayerTop span{width:24px;text-align:center}
+.statsPlayerTop strong{color:var(--lime);font-variant-numeric:tabular-nums}
 </style>
 <header>
 <b>VOETBAL<i>DARTS</i>
@@ -956,6 +973,7 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 <button id="watchBtn">Meekijken</button>
 </div>
 <button id="menu">Nieuw spel starten</button>
+<button id="roomStatsBtn" hidden>Kamerstatistieken</button>
 <button id="fullScreenBtn" hidden>Volledig scherm</button>
 <button id="rulesBtn" onclick="rules.showModal()">Spelregels</button>
 </div>
@@ -1078,6 +1096,20 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 </section>
 </div>
 </main>
+<dialog id="roomStats" aria-labelledby="roomStatsTitle">
+<div class="statsHead">
+<h2 id="roomStatsTitle">Kamerstatistieken</h2>
+<button id="statsClose" aria-label="Sluiten" autofocus>×</button>
+</div>
+<p id="statsLive"></p>
+<select id="statsFilter" aria-label="Spelmodus voor statistieken">
+<option value="all">Alle spelmodi</option>
+<option value="darts">Darts</option>
+<option value="classic">Klassiek</option>
+<option value="ranking">Eredivisie Top 1000</option>
+</select>
+<div id="statsContent"></div>
+</dialog>
 <dialog id="joinDialog">
 <h2 id="joinTitle">Deelnemen</h2>
 <p id="watchInfo" class="muted" hidden>Volg de kamer op dit scherm. Je kijkt alle rondes mee zonder een spelersplek in te nemen.</p>
@@ -1751,6 +1783,56 @@ function renderRankRecap(scores,name,answer){
   rankRecap.textContent=scores.filter(s=>!s.delta).length+' precies goed · Gemiddeld '+gap.toLocaleString('nl-NL',{maximumFractionDigits:1})+' plaatsen verschil'
   addShare(rankRecap,name+' · '+answer,'Eredivisie Top 1000',scores.map(s=>[s.name,String(s.guess)]))
 }
+
+function showRoomStats(state){
+  const summary=state.stats,filter=statsFilter.value
+  const live=state.phase==='playing'
+  const progress=state.quiz?(state.quiz.found?(state.quiz.voted?.length||0)+' van '+state.playingCount+' ingediend':'Voetballer kiezen'):
+    state.moves.length+(state.moves.length===1?' beurt':' beurten')
+  statsLive.textContent='Kamer '+state.pin+' · '+(live?'Nu bezig · '+progress:state.phase==='lobby'?'Lobby':'Ronde afgelopen')
+  statsFilter.hidden=!summary
+  if(!summary){
+    statsContent.textContent='De kamer houdt nog geen statistieken bij. Voer de nieuwste supabase.sql uit en vernieuw de pagina.'
+    return
+  }
+  const include=k=>filter==='all'||filter===k
+  const total=Object.entries(summary.rounds).reduce((n,[k,v])=>n+(include(k)?v:0),0)
+  const players=summary.players.map(p=>{
+    const row={...p,played:0,wins:0,picks:0,busts:0,passes:0,exact:0,distance:0}
+    for(const [k,stats] of Object.entries(p.modes))if(include(k)){
+      for(const field of ['played','wins','picks','busts','passes','exact','distance'])row[field]+=stats[field]
+    }
+    return row
+  }).filter(p=>p.played)
+  players.sort((a,b)=>b.wins-a.wins||a.name.localeCompare(b.name,'nl'))
+  const sum=k=>players.reduce((n,p)=>n+p[k],0)
+  const metric=(n,text)=>'<div><strong>'+n+'</strong><span>'+text+'</span></div>'
+  const labels=[metric(total,total===1?'Ronde':'Rondes'),metric(players.length,'Spelers'),
+    filter==='ranking'?metric(sum('exact'),'Precies goed'):metric(sum('picks'),'Inzetten')]
+  let html='<div class="statsMetrics">'+labels.join('')+'</div>'
+  if(!total){
+    statsContent.innerHTML=html+'<p>Nog geen afgeronde rondes voor deze selectie. Na de eerste uitslag verschijnt hier het klassement.</p>'
+    return
+  }
+  html+='<h3>Klassement</h3>'
+  let place=0
+  for(const [i,p] of players.entries()){
+    if(!i||p.wins!==players[i-1].wins)place=i+1
+    const details=[]
+    if(p.played>(include('ranking')?p.modes.ranking?.played||0:0)){
+      details.push(p.picks+' ingezet',p.passes+' gepast')
+      if(include('darts')&&p.modes.darts)details.push(p.busts+'× no score')
+    }
+    if(include('ranking')&&p.modes.ranking){
+      const avg=(p.distance/p.modes.ranking.played).toLocaleString('nl-NL',{maximumFractionDigits:1})
+      details.push('Top 1000 · '+p.exact+' raak · gem. afwijking '+avg)
+    }
+    html+='<div class="statsPlayer '+(p.seat?'tone'+(p.seat-1):'')+'"><div class="statsPlayerTop"><span>'+
+      (place===1&&p.wins?'🏆':place)+'</span><b>'+esc(p.name)+(p.seat===null?' (vertrokken)':p.seat===state.seat?' (jij)':'')+
+      '</b><strong>'+p.wins+' / '+p.played+'</strong></div><div>'+details.join(' · ')+'</div></div>'
+  }
+  statsContent.innerHTML=html+'<p>Gewonnen / gespeeld. Gedeelde winst telt voor iedereen. Afgebroken rondes tellen niet mee.</p>'
+}
 const catalog={}
 for(const [group,raw] of Object.entries({
 Club:'Ajax|ajax-amsterdam|610;PSV|psv-eindhoven|383;Feyenoord|feyenoord-rotterdam|234;FC Den Bosch|fc-den-bosch|404;AZ|az-alkmaar|1090;FC Utrecht|fc-utrecht|200;FC Twente|fc-twente-enschede|317;Real Madrid|real-madrid|418;FC Barcelona|fc-barcelona|131;Arsenal|fc-arsenal|11;Liverpool|fc-liverpool|31;Manchester United|manchester-united|985;Manchester City|manchester-city|281;Chelsea|fc-chelsea|631;Tottenham Hotspur|tottenham-hotspur|148;Bayern München|fc-bayern-munchen|27;AC Milan|ac-mailand|5;Juventus|juventus-turin|506;Paris Saint-Germain|paris-saint-germain|583;Borussia Dortmund|borussia-dortmund|16;Inter Milaan|inter-mailand|46;SC Heerenveen|sc-heerenveen|306;FC Groningen|fc-groningen|202;Vitesse|vitesse-arnheim|499;Sparta Rotterdam|sparta-rotterdam|468;NEC Nijmegen|nec-nijmegen|467;NAC Breda|nac-breda|132;Willem II|willem-ii-tilburg|403;PEC Zwolle|pec-zwolle|1269;Heracles Almelo|heracles-almelo|1304;Go Ahead Eagles|go-ahead-eagles-deventer|1435;Fortuna Sittard|fortuna-sittard|385;FC Volendam|fc-volendam|724;Excelsior|excelsior-rotterdam|798;ADO Den Haag|ado-den-haag|1268;FC Emmen|fc-emmen|1283;Roda JC|roda-jc-kerkrade|192;SC Cambuur|sc-cambuur-leeuwarden|133;Telstar|sc-telstar|1434;VVV-Venlo|vvv-venlo|1426;RKC Waalwijk|rkc-waalwijk|235;De Graafschap|de-graafschap-doetinchem|642;Almere City FC|almere-city-fc|723;FC Dordrecht|fc-dordrecht|1455;AS Roma|as-rom|12;Napoli|ssc-neapel|6195;Lazio|lazio-rom|398;Atlético Madrid|atletico-madrid|13;Valencia|fc-valencia|1049;Sevilla|fc-sevilla|368;Bayer Leverkusen|bayer-04-leverkusen|15;Newcastle United|newcastle-united|762;Aston Villa|aston-villa|405;Everton|fc-everton|29;West Ham United|west-ham-united|379;Benfica|benfica-lissabon|294;FC Porto|fc-porto|720;Sporting CP|sporting-lissabon|336;Olympique Marseille|olympique-marseille|244;Olympique Lyon|olympique-lyon|1041;AS Monaco|as-monaco|162;Club Brugge|fc-brugge|2282;Anderlecht|rsc-anderlecht|58;Galatasaray|galatasaray-istanbul|141;Fenerbahçe|fenerbahce-istanbul|36;Celtic|celtic-glasgow|371;Rangers|glasgow-rangers|124',
@@ -2134,6 +2216,7 @@ async function refresh(){
      localStorage.removeItem(storageKey)
      db.removeChannel(channel)
      room=null
+     roomStats.close();roomStatsBtn.hidden=true
      board.hidden=waiting.hidden=spectator.hidden=endRound.hidden=forcePass.hidden=pickerSettings.hidden=fullScreenBtn.hidden=true
      roomTitle.textContent='Spelkamer verlaten'
      lobby.open=true
@@ -2191,6 +2274,8 @@ function renderRoom(next){
  }
  if(!Object.hasOwn(categories,config.key))throw Error('Onbekende spelcategorie.')
  room=next
+ roomStatsBtn.hidden=false
+ if(roomStats.open)showRoomStats(next)
  document.body.classList.toggle('watching',!!next.watching)
  fullScreenBtn.hidden=!next.watching||!document.fullscreenEnabled
  pending++
@@ -2296,6 +2381,14 @@ function renderRoom(next){
    animateTurn(team[previous.active-1])
  }else if(previous?.phase!==phase)microEnter(board)
 }
+roomStatsBtn.onclick=()=>{
+ if(!room)return
+ showRoomStats(room)
+ roomStats.showModal()
+ roomStats.scrollTop=0
+}
+statsClose.onclick=()=>roomStats.close()
+statsFilter.onchange=()=>{if(room)showRoomStats(room)}
 restartRoom.onclick=()=>browseGames(true)
 start.onsubmit=e=>{
  e.preventDefault()

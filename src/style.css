@@ -707,3 +707,20 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 #matchReport table td{font-variant-numeric:tabular-nums}
 #settings .stepMeter{margin-top:4px}
 #dataNote{margin:8px 0 16px}
+
+#roomStats{width:min(496px,calc(100% - 24px));padding:20px}
+.statsHead,.statsPlayerTop{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.statsHead h2{margin:0;font-size:clamp(17px,5vw,24px)}
+#statsClose{width:44px;min-height:44px;padding:0;font-size:24px}
+#statsLive,#statsContent p{font-size:13px;color:var(--muted)}
+#statsLive{margin:8px 0 16px}
+.statsMetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.statsMetrics div{text-align:center;background:var(--navy);border-radius:12px;padding:12px 4px}
+.statsMetrics strong{display:block;color:var(--lime);font-size:26px;line-height:1.2}
+.statsMetrics span{font-size:12px}
+#statsContent h3{margin:20px 0 8px}
+.statsPlayer{padding:12px;background:var(--navy);border-left:4px solid var(--card,#39506c);border-radius:12px;margin:8px 0;font-size:12px;color:#c3d9fa}
+.statsPlayerTop{color:white;font-size:16px;margin-bottom:4px}
+.statsPlayerTop b{flex:1;overflow-wrap:anywhere}
+.statsPlayerTop span{width:24px;text-align:center}
+.statsPlayerTop strong{color:var(--lime);font-variant-numeric:tabular-nums}

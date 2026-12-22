@@ -11,6 +11,7 @@ create table if not exists voetbal.rooms (
 );
 alter table voetbal.rooms add column if not exists quiz jsonb not null default '{}';
 alter table voetbal.rooms add column if not exists turn_started timestamptz;
+alter table voetbal.rooms add column if not exists stats jsonb not null default '{}';
 alter table voetbal.rooms enable row level security;
 revoke all on voetbal.rooms from public, anon, authenticated;
 create or replace function public.voetbal(action text, pin text default '', payload jsonb default '{}')
@@ -18,6 +19,8 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare
  u uuid:=auth.uid(); r voetbal.rooms; host boolean; seat int; n int; i int;
  nickname text; val int; idx int; goal int; darts boolean; bust boolean:=false;
+ was_playing boolean; game_type text; totals jsonb; person jsonb; member_key text;
+ best int; gap int; attempts int; busts int; passes int; won boolean;
  ranking boolean; public_quiz jsonb; was_picker boolean;
 begin
  if u is null then raise exception 'Meld je eerst aan.'; end if;
@@ -38,6 +41,7 @@ begin
    select * into r from voetbal.rooms where code=pin and expires>now() for update;
  end if;
  if r.code is null then raise exception 'Kamer gesloten of code onbekend.'; end if;
+ was_playing:=r.phase='playing';
  host:=r.owner_id=u;
  seat:=array_position(r.members,u);
  goal:=(r.config->>'goal')::int;
@@ -191,9 +195,37 @@ begin
      loop r.active:=r.active%n+1; exit when not r.finished[r.active]; end loop;
    end if;
  else raise exception 'Deze actie is nu niet toegestaan.'; end if;
+ -- The row lock makes this a single snapshot, even with simultaneous guesses.
+ if was_playing and r.phase='done' and action<>'stop' then
+   game_type:=case when ranking then 'ranking' when darts then 'darts' else 'classic' end;
+   totals:=coalesce(r.stats->game_type,'{}');
+   totals:=totals||jsonb_build_object('rounds',coalesce((totals->>'rounds')::int,0)+1);
+   if ranking then
+     select min(abs((m->>'value')::int-(r.quiz->>'answer')::int)) into best from jsonb_array_elements(r.moves) m;
+   elsif not darts then
+     select min(v) into best from unnest(r.remaining) v where v>=0;
+   end if;
+   for i in 1..cardinality(r.remaining) loop
+     member_key:=r.members[i]::text;
+     person:=coalesce(totals->member_key,'{}');
+     select count(*) filter(where m->>'action'='pick'),count(*) filter(where m->>'bust'='true'),
+       count(*) filter(where m->>'action'='pass'),max(abs((m->>'value')::int-(r.quiz->>'answer')::int))
+       into attempts,busts,passes,gap from jsonb_array_elements(r.moves) m where (m->>'seat')::int=i;
+     won:=case when ranking then gap=best when darts then r.remaining[i]=0 else r.remaining[i]=best end;
+     totals:=totals||jsonb_build_object(member_key,jsonb_build_object(
+       'name',r.names[i],'played',coalesce((person->>'played')::int,0)+1,
+       'wins',coalesce((person->>'wins')::int,0)+case when won then 1 else 0 end,
+       'picks',coalesce((person->>'picks')::int,0)+attempts,
+       'busts',coalesce((person->>'busts')::int,0)+busts,
+       'passes',coalesce((person->>'passes')::int,0)+passes,
+       'exact',coalesce((person->>'exact')::int,0)+case when gap=0 then 1 else 0 end,
+       'distance',coalesce((person->>'distance')::int,0)+coalesce(gap,0)));
+   end loop;
+   r.stats:=r.stats||jsonb_build_object(game_type,totals);
+ end if;
  if action not in ('read','watch') then
    r.rev:=r.rev+1;
-   update voetbal.rooms set quiz=r.quiz,config=r.config,members=r.members,names=r.names,remaining=r.remaining,finished=r.finished,
+   update voetbal.rooms set stats=r.stats,quiz=r.quiz,config=r.config,members=r.members,names=r.names,remaining=r.remaining,finished=r.finished,
      turn_started=r.turn_started,moves=r.moves,phase=r.phase,active=r.active,rev=r.rev where code=pin;
  end if;
  if ranking then
@@ -203,7 +235,14 @@ begin
    if r.phase='done' then public_quiz:=public_quiz||jsonb_build_object('answer',r.quiz->'answer');
    else r.moves:='[]'; end if;
  end if;
- return jsonb_build_object('watching',action='watch','canConfigure',true,'canPickNext',true,'canEditHost',true,'quiz',public_quiz,'pin',pin,'host',host,'seat',case when action<>'watch' then array_position(r.members,u) end,'names',r.names,'config',r.config,
+ -- Keep authentication IDs private. Group by member, even if a name changes.
+ return jsonb_build_object('stats',jsonb_build_object(
+   'rounds',jsonb_build_object('classic',coalesce((r.stats->'classic'->>'rounds')::int,0),
+     'darts',coalesce((r.stats->'darts'->>'rounds')::int,0),'ranking',coalesce((r.stats->'ranking'->>'rounds')::int,0)),
+   'players',coalesce((select jsonb_agg(jsonb_build_object('seat',pos,'name',coalesce(r.names[pos],modes->'classic'->>'name',modes->'darts'->>'name',modes->'ranking'->>'name'),'modes',modes) order by pos,mid)
+     from (select entry.key as mid,array_position(r.members,entry.key::uuid) as pos,jsonb_object_agg(g.key,entry.value) as modes
+       from jsonb_each(r.stats) g cross join lateral jsonb_each(g.value) entry where entry.key<>'rounds' group by entry.key) grouped),'[]'::jsonb)),
+   'watching',action='watch','canConfigure',true,'canPickNext',true,'canEditHost',true,'quiz',public_quiz,'pin',pin,'host',host,'seat',case when action<>'watch' then array_position(r.members,u) end,'names',r.names,'config',r.config,
    'playingCount',cardinality(r.remaining),'moves',r.moves,'phase',r.phase,'active',r.active,'rev',r.rev);
 end $$;
 revoke execute on function public.voetbal(text,text,jsonb) from public,anon;

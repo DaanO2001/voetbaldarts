@@ -21,6 +21,7 @@
 <button id="watchBtn">Meekijken</button>
 </div>
 <button id="menu">Nieuw spel starten</button>
+<button id="roomStatsBtn" hidden>Kamerstatistieken</button>
 <button id="fullScreenBtn" hidden>Volledig scherm</button>
 <button id="rulesBtn" onclick="rules.showModal()">Spelregels</button>
 </div>
@@ -143,6 +144,20 @@
 </section>
 </div>
 </main>
+<dialog id="roomStats" aria-labelledby="roomStatsTitle">
+<div class="statsHead">
+<h2 id="roomStatsTitle">Kamerstatistieken</h2>
+<button id="statsClose" aria-label="Sluiten" autofocus>×</button>
+</div>
+<p id="statsLive"></p>
+<select id="statsFilter" aria-label="Spelmodus voor statistieken">
+<option value="all">Alle spelmodi</option>
+<option value="darts">Darts</option>
+<option value="classic">Klassiek</option>
+<option value="ranking">Eredivisie Top 1000</option>
+</select>
+<div id="statsContent"></div>
+</dialog>
 <dialog id="joinDialog">
 <h2 id="joinTitle">Deelnemen</h2>
 <p id="watchInfo" class="muted" hidden>Volg de kamer op dit scherm. Je kijkt alle rondes mee zonder een spelersplek in te nemen.</p>
