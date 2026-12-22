@@ -19,8 +19,7 @@ function setChallenge(game){
   if(!game)challengePanel.replaceChildren()
 }
 function challengeLength(){return variant.value==='blind'?5:+roundCount.value}
-function makeDeck({challenge,goal,key}){
-  const pool=categories[key][1]
+function makeDeck({challenge,goal,key},pool=categories[key][1]){
   const groups=new Map()
   pool.forEach(([,v],i)=>{
     if(!groups.has(v))groups.set(v,[])
@@ -54,22 +53,26 @@ function startChallenge(){
     return
   }
   const config={challenge:variant.value,key:mode.value,goal:challengeLength()}
+  team=people.map(name=>({name,points:0,status:''}))
+  turn=0
+  pending++
   settings.close()
   welcome.hidden=true
   board.hidden=false
   setChallenge(challenges[config.challenge])
   playLocal(config,people)
 }
-function playLocal(config,people){
-  renderChallenge({config,names:people,playingCount:people.length,host:true,phase:'playing',seat:1,moves:[],
-    quiz:{tasks:makeDeck(config),step:0,voted:[],reveal:false}})
+function playLocal(config,people,pool=categories[config.key][1]){
+  renderChallenge({config,pool,names:people,playingCount:people.length,host:true,phase:'playing',seat:1,moves:[],
+    quiz:{tasks:makeDeck(config,pool),step:0,voted:[],reveal:false}})
 }
 function renderChallenge(state){
   const {config,quiz:q,moves,seat,playingCount:n,host,phase}=state
   const {challenge:id,goal,key}=config
   const blind=id==='blind',higher=id==='higher',final=phase==='done'
   const people=state.names.slice(0,n)
-  const [label,pool]=categories[key]
+  const [label,rows]=categories[key]
+  const pool=state.pool||rows
   const panel=challengePanel
   const canPlay=seat&&seat<=n&&!q.voted.includes(seat)&&!q.reveal&&!final
   const stamp=[state.pin,q.token,q.step,seat,canPlay].join('/')
@@ -99,6 +102,7 @@ function renderChallenge(state){
     if(value!=null)add('strong',value,el)
   }
   function advance(){
+    if(!room&&n>1)state.handoff=true
     q.step++
     q.reveal=false
     q.voted=[]
@@ -109,7 +113,7 @@ function renderChallenge(state){
     if(room)return send('answer',{value,step:q.step,token:q.token})
     moves.push({seat,step:q.step,value})
     q.voted.push(seat)
-    if(seat<n)state.seat++
+    if(seat<n){state.seat++;state.handoff=true}
     else if(q.step+1===goal){q.reveal=true;state.phase='done'}
     else if(blind)return advance()
     else q.reveal=true
@@ -117,6 +121,11 @@ function renderChallenge(state){
   }
   add('small',challenges[id].title+' · '+(q.step+1)+' / '+goal)
   add('h3',label)
+  if(state.handoff){
+    add('b','Geef de telefoon aan '+people[seat-1])
+    button(blind?'Mijn lijst bekijken':'Mijn beurt',()=>{state.handoff=false;renderChallenge(state)})
+    return
+  }
   const task=q.tasks[q.step]
   if(config.stopped)add('h2','Spel gestopt')
   else{
@@ -144,19 +153,32 @@ function renderChallenge(state){
           field.setAttribute('aria-label','Zoek een voetballer')
           const list=add('div','')
           list.className='challengeOptions'
+          fitSearchToKeyboard(field,list)
           field.oninput=()=>{
             list.replaceChildren()
             const search=norm(field.value)
             if(!search)return
+            const matches=[]
             pool.forEach(([name,,alias],index)=>{
-              if(list.childElementCount<30&&(norm(name).includes(search)||norm(String(alias||'')).includes(search))){
-                const btn=button(name,()=>submit(index),list)
-                btn.prepend(portrait(name))
-              }
+              const text=norm(name)
+              if(text.includes(search)||norm(String(alias||'')).includes(search))
+                matches.push({name,index,priority:text===search?0:text.startsWith(search)?1:2})
             })
+            matches.sort((a,b)=>a.priority-b.priority||a.name.localeCompare(b.name,'nl'))
+            let shown=0
+            function more(){
+              for(const {name,index} of matches.slice(shown,shown+30)){
+                const btn=button(name,()=>{field.blur();submit(index)},list)
+                btn.prepend(portrait(name))
+                shown++
+              }
+            }
+            more()
+            list.scrollTop=0
+            list.onscroll=()=>{if(shown<matches.length&&list.scrollTop+list.clientHeight>=list.scrollHeight-60)more()}
             if(!list.childElementCount)list.textContent='Geen spelers gevonden'
           }
-          field.onfocus=()=>field.scrollIntoView?.({block:'start'})
+          field.onkeydown=e=>{if(e.key==='Enter'&&list.childElementCount===1)list.firstElementChild.click()}
         }
       }else add('b',q.voted.includes(seat)?'Antwoord ontvangen':'Wachten op antwoorden')
       add('output',status)
@@ -201,5 +223,5 @@ function renderChallenge(state){
       add('small',row.detail)
     }
   }
-  if(host)button(final?'Opnieuw spelen':'Volgende vraag',()=>room?send(final?'start':'advance'):final?playLocal(config,people):advance()).className='play'
+  if(host)button(final?'Opnieuw spelen':'Volgende vraag',()=>room?send(final?'start':'advance'):final?playLocal(config,people,pool):advance()).className='play'
 }

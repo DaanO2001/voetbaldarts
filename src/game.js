@@ -184,7 +184,7 @@ function selectedPlayer(){
 }
 let onFootballerChosen=null
 // iOS can pan the visual viewport without resizing the layout viewport.
-if(typeof window!=='undefined' && query.addEventListener){
+function fitSearchToKeyboard(query,options){
   const viewport=window.visualViewport
   let frame,settled
   function fitPlayerSearch(){
@@ -210,17 +210,20 @@ if(typeof window!=='undefined' && query.addEventListener){
   }
   query.addEventListener('focus',scheduleSearch)
   query.addEventListener('input',scheduleSearch)
-  ;(viewport || window).addEventListener('resize',scheduleSearch)
+  const surface=viewport||window
+  query.addEventListener('focus',()=>surface.addEventListener('resize',scheduleSearch))
   query.addEventListener('blur',()=>{
+    surface.removeEventListener('resize',scheduleSearch)
     clearTimeout(settled)
     // Let a tap on a result finish before changing the layout.
     setTimeout(()=>{
-      if(document.activeElement===query)return
+      if(document.activeElement===query||document.activeElement?.closest?.('#challengePanel input,#query'))return
       options.style.maxHeight=''
       document.body.style.paddingBottom=''
     },250)
   })
 }
+if(typeof window!=='undefined'&&query.addEventListener)fitSearchToKeyboard(query,options)
 query.oninput=()=>{clearOptions();let q=norm(query.value);if(!q)return
 hits=players.filter(([n,v,a])=>norm(n).includes(q)||norm(a||"").includes(q)).sort((a,b)=>a[0].localeCompare(b[0]))
 let shown=0;function showBatch(){const next=hits.slice(shown,shown+60);shown+=next.length;next.forEach(p=>{let b=document.createElement('button');b.type='button';if(key==='top1000')rankTile(b,p,used.includes(p));else{b.innerHTML='<span class="playerLabel">'+esc(p[0])+(used.includes(p)?' · al ingezet':'')+clubMarkup(p[0])+'</span>';b.prepend?.(portrait(p[0]))}b.onclick=()=>{if(onFootballerChosen)return onFootballerChosen(p);query.value=p[0];clearOptions();query.blur()};options.append(b)});linkClubs(options)}showBatch();options.onscroll=()=>{if(shown<hits.length&&options.scrollTop+options.clientHeight>=options.scrollHeight-60)showBatch()};options.more=showBatch

@@ -33,6 +33,42 @@ for(const challenge of ['higher','closest','blind']){
  assert.equal(state.stats.players[0].modes[challenge].wins,1)
  await call(1,'close')
 }
+// A late arrival watches until the next game. Removing a pending player
+// must unlock the reveal without exposing any earlier answers.
+for(const challenge of ['higher','closest','blind']){
+ const deck=Array.from({length:5},(_,i)=>({a:i,b:(i+1)%5,target:20}))
+ await call(1,'create',{name:'Host',goal:5,darts:false,scores:[10,20,30,40,50],challenge})
+ for(let id=2;id<=4;id++)await call(id,'join',{name:'P'+id})
+ const start=await call(1,'start',{deck})
+ const vote={token:start.quiz.token,step:0,value:1,rev:start.rev}
+ const late=await call(5,'join',{name:'Laat'})
+ assert.equal(late.playingCount,4)
+ await assert.rejects(call(5,'answer',vote))
+ for(const id of [1,3,4])await call(id,'answer',vote)
+ const pending=await call(6,'watch')
+ assert.deepEqual(pending.quiz.voted,[1,3,4])
+ assert.deepEqual(pending.moves,[])
+ const after=await call(1,'remove',{index:1})
+ assert.equal(after.playingCount,3)
+ assert.deepEqual(after.names,['Host','P3','P4','Laat'])
+ if(challenge==='blind'){
+   assert.equal(after.quiz.step,1)
+   assert.deepEqual((await call(6,'watch')).moves,[])
+   assert.deepEqual((await call(3,'read')).moves,[{seat:2,step:0,value:1}])
+   await assert.rejects(call(3,'answer',{...vote,step:1}))
+ }else{
+   assert(after.quiz.reveal)
+   assert.deepEqual(after.moves.map(m=>m.seat),[1,2,3])
+   await call(1,'advance')
+ }
+ await assert.rejects(call(2,'read'))
+ await call(1,'stop')
+ const restarted=await call(1,'start',{deck})
+ assert.equal(restarted.playingCount,4)
+ await assert.rejects(call(5,'answer',vote))
+ await call(5,'answer',{...vote,token:restarted.quiz.token})
+ await call(1,'close')
+}
 await call(1,'create',{goal:101,darts:true,scores:[96,5]})
 await call(1,'start',{hostName:'Daan'})
 await call(1,'close')
@@ -162,6 +198,42 @@ await mini.requestRoom('stop')
 assert.match(mini.challengePanel.textContent,/gestopt/)
 await call(1,'close')
 mini.close()
+
+// Share one device, then carry the same group into a different game.
+const shared=screen(8)
+function sharedMode(id){
+ shared.menu.click()
+ shared.gameModes.querySelector('[value='+id+']').click()
+ shared.tileGrid.firstChild.click()
+ shared.tileGrid.firstChild.click()
+ shared.statButtons.firstChild.click()
+}
+sharedMode('blind')
+shared.num.value='2'
+shared.num.onchange()
+shared.names.children[0].value='Sam'
+shared.names.children[1].value='Max'
+shared.submitGame.click()
+for(let i=0;i<10;i++){
+ if(i){
+   assert.match(shared.challengePanel.textContent,/Geef de telefoon/)
+   assert.equal(shared.challengePanel.querySelectorAll('button').length,1)
+   shared.challengePanel.querySelector('button').click()
+ }
+ shared.challengePanel.querySelector('button:enabled').click()
+}
+assert.match(shared.challengePanel.textContent,/Eindstand/)
+sharedMode('closest')
+assert.equal(shared.names.children[1].value,'Max')
+shared.submitGame.click()
+const search=shared.challengePanel.querySelector('input')
+search.value='a'
+search.oninput()
+const results=shared.challengePanel.querySelector('.challengeOptions')
+assert.equal(results.childElementCount,30)
+results.onscroll()
+assert(results.childElementCount>30)
+shared.close()
 pin='';rev=0;const host=screen(1),a=screen(2),b=screen(3)
 const local=screen(8)
 assert(local.board.hidden&&!local.welcome.hidden&&local.roomStatsBtn.hidden)

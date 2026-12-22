@@ -132,7 +132,7 @@ function showRoomStats(state){
   const sum=k=>players.reduce((n,p)=>n+p[k],0)
   const metric=(n,text)=>'<div><strong>'+n+'</strong><span>'+text+'</span></div>'
   const labels=[metric(total,total===1?'Ronde':'Rondes'),metric(players.length,'Spelers'),
-    filter==='ranking'?metric(sum('exact'),'Precies goed'):metric(sum('picks'),'Inzetten')]
+    filter==='ranking'?metric(sum('exact'),'Precies goed'):metric(sum('picks'),['closest','higher','blind'].includes(filter)?'Antwoorden':'Inzetten')]
   let html='<div class="statsMetrics">'+labels.join('')+'</div>'
   if(!total){
     statsContent.innerHTML=html+'<p>Nog geen afgeronde rondes voor deze selectie. Na de eerste uitslag verschijnt hier het klassement.</p>'
@@ -144,7 +144,9 @@ function showRoomStats(state){
     if(!i||p.wins!==players[i-1].wins)place=i+1
     const details=[]
     if(p.played>(include('ranking')?p.modes.ranking?.played||0:0)){
-      details.push(p.picks+' ingezet',p.passes+' gepast')
+      const answers=['closest','higher','blind'].reduce((n,k)=>n+(include(k)?p.modes[k]?.picks||0:0),0)
+      if(answers)details.push(answers+' antwoorden')
+      if(['classic','darts'].some(k=>include(k)&&p.modes[k]))details.push((p.picks-answers)+' ingezet',p.passes+' gepast')
       if(include('darts')&&p.modes.darts)details.push(p.busts+'× no score')
     }
     if(include('ranking')&&p.modes.ranking){

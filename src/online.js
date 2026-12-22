@@ -56,7 +56,7 @@ async function send(action,fields={},pin=room?.pin||''){
        if(auth.error)throw auth.error
      }
    }
-   if(action==='start'&&room?.config.challenge)fields.deck=makeDeck(room.config)
+   if(action==='start'&&room?.config.challenge)fields.deck=makeDeck(room.config,room.config.clubPlayers||categories[room.config.key][1])
    const next=await rpc(action,pin,{...fields,rev:room?.rev})
    if(action==='close'){channel?.send({type:'broadcast',event:'sync',payload:{}});leave();return}
    if(!room){
@@ -118,7 +118,7 @@ function renderRoom(next){
    roomInfo.textContent=challenge?challenge.title+' · '+categories[config.key][0]:ranking?'Eredivisie Top 1000 · Minimaal 2 spelers':categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
    roomCode.textContent=pin.slice(0,3)+' '+pin.slice(3)
    qr.hidden=!host&&!next.watching
-   invite.textContent=next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe kamerfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':!qr.hidden?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Wacht tot de spelleider start.'
+   invite.textContent=next.watching&&phase==='lobby'?'Je kijkt mee. Wacht tot de spelleider start.':next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe kamerfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':!qr.hidden?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Wacht tot de spelleider start.'
    if(!qr.hidden&&!previous)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{width:210,margin:2})
    roster.replaceChildren()
    next.names.forEach((name,i)=>{
@@ -217,6 +217,7 @@ start.onsubmit=e=>{
  if(settings.dataset.step==='goal')return showStep('players')
  if(settings.dataset.step!=='players'||submitGame.disabled)return
  if(!hosting){
+   hostError.textContent=''
    if(challenges[variant.value])return startChallenge()
    localStart(e)
    if(!settings.open)setChallenge(null)
