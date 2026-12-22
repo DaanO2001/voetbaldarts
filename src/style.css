@@ -442,6 +442,9 @@ summary::-webkit-details-marker{display:none}
 #history .turnNumber{display:grid;place-items:center;min-width:32px;height:32px;flex:none;padding:0 4px;border-radius:8px;background:var(--card,#39506c);color:white;font-weight:700;font-variant-numeric:tabular-nums}
 #history .entry:first-child .points{color:var(--lime)}
 #heading{font-size:clamp(18px,4vw,23px)}
+#playPanel:has(#pick:not([hidden])),#rankForm:not([hidden]){background:var(--blue);border-color:var(--blue)}
+#playPanel #choices :is(#skipBtn,#hold):enabled{color:white;border-color:#accaff}
+#playPanel #msg{color:white}
 #playPanel:has(#pick[hidden]):has(#again[hidden]):has(#heading:empty){display:none}
 #roster .entry button{display:grid;place-items:center;flex:0 0 44px;height:44px;color:#a6bdd8;border:0;background:transparent}
 #roster .entry button:is(:hover,:focus-visible,:active){background:#ff65721a;color:#ffb6b9}
@@ -481,7 +484,8 @@ summary::-webkit-details-marker{display:none}
 #options .rankCrests .clubCrest{width:24px;height:24px}
 #options .rankCrests img{width:18px;height:18px}
 #rankHint{line-height:1.5;margin:var(--space-16) 0 0}
-#rankForm{margin-top:var(--space-16);flex-direction:row;gap:var(--space-8)}
+#rankForm{margin-top:var(--space-16);flex-direction:row;gap:var(--space-8);padding:var(--space-12);border-radius:16px}
+#rankForm #rankNumber{min-width:0;flex:1}
 #rankForm .play{margin:0;width:auto}
 #rankNumber{min-width:0;flex:1}
 #rankCount:not(:empty){font-size:14px;color:#d0e6ff;margin-top:var(--space-24)}
