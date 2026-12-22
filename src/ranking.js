@@ -136,6 +136,7 @@ function renderRanking(next,previous){
   nextRank.hidden=!host||!done
   rankRound.textContent='Ronde '+q.round
   rankResults.replaceChildren()
+  rankRecap.hidden=matchReport.hidden=true
   lineObserver?.disconnect()
   if(zoomFrame!==undefined){cancelAnimationFrame(zoomFrame);zoomFrame=undefined}
   rankLine.hidden=true
@@ -189,6 +190,7 @@ function renderRanking(next,previous){
     return
   }
   const scores=rankScores(next.moves,names,q.answer)
+  renderRankRecap(scores,rankName(player),q.answer)
   rankMessage.textContent=q.answer
   rankMessage.setAttribute('aria-label','Plek '+q.answer)
   rankHint.textContent=''

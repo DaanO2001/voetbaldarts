@@ -10,6 +10,7 @@ create table if not exists voetbal.rooms (
  rev int default 0, expires timestamptz default now()+interval '12 hours'
 );
 alter table voetbal.rooms add column if not exists quiz jsonb not null default '{}';
+alter table voetbal.rooms add column if not exists turn_started timestamptz;
 alter table voetbal.rooms enable row level security;
 revoke all on voetbal.rooms from public, anon, authenticated;
 create or replace function public.voetbal(action text, pin text default '', payload jsonb default '{}')
@@ -71,6 +72,7 @@ begin
    end if;
    if i<=cardinality(r.remaining) then
      was_picker:=i=r.active;
+     if was_picker then r.turn_started:=clock_timestamp(); end if;
      -- Keep used footballers and history, but detach the removed seat.
      select coalesce(jsonb_agg(case
        when (m->>'seat')::int=i then m||jsonb_build_object('seat',null,'former',r.names[i])
@@ -138,6 +140,7 @@ begin
      end if;
      r.quiz:=jsonb_build_object('round',coalesce((r.quiz->>'round')::int,0)+1,'used',coalesce(r.quiz->'used','[]'));
    else r.active:=1; end if;
+   r.turn_started:=clock_timestamp();
    r.phase:='playing'; r.config:=r.config-'stopped'; r.moves:='[]';
    r.remaining:=array_fill(goal,array[n]); r.finished:=array_fill(false,array[n]);
  elsif ranking then
@@ -175,7 +178,9 @@ begin
      if darts or not exists(select from jsonb_array_elements(r.moves) m where (m->>'seat')::int=i and m->>'action'='pick') then raise exception 'Stoppen kan nu niet.'; end if;
      r.finished[i]:=true;
    end if;
-   r.moves:=r.moves||jsonb_build_object('action',action,'seat',i,'idx',idx,'bust',bust);
+   r.moves:=r.moves||jsonb_build_object('action',action,'seat',i,'idx',idx,'bust',bust,
+     'ms',round(extract(epoch from (clock_timestamp()-r.turn_started))*1000));
+   r.turn_started:=clock_timestamp();
    if not(false=any(r.finished)) or (darts and r.remaining[i]=0)
      or (action='pick' and not exists(
        select from unnest(r.scores) with ordinality s(v,k)
@@ -189,7 +194,7 @@ begin
  if action not in ('read','watch') then
    r.rev:=r.rev+1;
    update voetbal.rooms set quiz=r.quiz,config=r.config,members=r.members,names=r.names,remaining=r.remaining,finished=r.finished,
-     moves=r.moves,phase=r.phase,active=r.active,rev=r.rev where code=pin;
+     turn_started=r.turn_started,moves=r.moves,phase=r.phase,active=r.active,rev=r.rev where code=pin;
  end if;
  if ranking then
    public_quiz:=(r.quiz-'answer')||jsonb_build_object('everyone',true,'found',r.quiz ? 'answer',

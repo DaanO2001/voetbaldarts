@@ -167,11 +167,11 @@ function renderRoom(next){
    if(!m.bust)t.points+=darts?-p[1]:p[1]
    t.status=remaining(t)<0?'Af':remaining(t)===0?'Precies raak':''
    if(t.status==='Af')lastOut=t.name
-   log.unshift([t.name,p[0],p[1],m.bust])
+   log.unshift([t.name,p[0],p[1],m.bust,m.ms])
  }
  turn=next.active-1;done=phase==='done'
  const mine=seat===next.active
- draw()
+ draw(false,config.stopped)
  if(config.stopped){
    heading.textContent='Ronde gestopt door de spelleider'
    result.textContent='';result.className=''
@@ -200,7 +200,7 @@ restartRoom.onclick=()=>browseGames(true)
 start.onsubmit=e=>{
  e.preventDefault()
  if(settings.dataset.step==='goal')return showStep('players')
- if(settings.dataset.step!=='players')return
+ if(settings.dataset.step!=='players'||submitGame.disabled)return
  if(!hosting){
    localStart(e)
    if(!settings.open){welcome.hidden=true;board.hidden=false;fitScore()}
@@ -211,9 +211,11 @@ start.onsubmit=e=>{
  const rank=variant.value==='top1000'
  const selected=rank?'top1000':mode.value
  if(!selected)return
+ const checked=categories[selected].checked
+ const roomKey=checked&&!selected.startsWith('tm')?(selected==='bosch'?'tm404:2':'tm'+selected):selected
  return send(room?'configure':'create',{
-   name:hostName.value.trim(),key:selected,goal:rank?1000:+variant.value||+goal.value,
-   ...(selected.startsWith('tm')?{clubName:labels[selected][1],clubPlayers:categories[selected][1].map(([n,v])=>[n,v])}:{}),
+   name:hostName.value.trim(),key:roomKey,goal:rank?1000:+variant.value||+goal.value,
+   ...(roomKey.startsWith('tm')?{clubName:labels[selected][1],clubPlayers:categories[selected][1].map(([n,v])=>[n,v])}:{}),
    darts:!rank&&!!+variant.value,scores:categories[selected][1].map(p=>p[1])
  })
 }

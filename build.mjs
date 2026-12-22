@@ -17,7 +17,7 @@ const template = read('template.html').replace('<!--CSS-->',()=>'/* '+license+' 
 const game = read('game.js').replace('/*DATA_portraits*/null',()=>data('portraits')).replace('/*DATA_snapshot*/null',()=>data('snapshot')).replace('/*DATA_tables*/null',()=>data('tables'))
 function render(live,split=false){
   const clubs=read('clubs.js').replace('/*DATA_clubs*/null',()=>data('clubs')).replace('/*DATA_badges*/null',()=>data('badges')).replace('/*DATA_rankLogos*/null',()=>data('rank-logos'))
-  const script = ['const LIVE_STATS = '+live+';',game,clubs,read('catalog.js'),'const seed='+data('seed')+';',read('ui.js'),'updateGame(); draw();','if(typeof window!=="undefined"){',lib,'const rankingPlayers='+data('eredivisie')+';',read('ranking.js'),read('online.js'),'const extraClubs='+data('extra-clubs')+';const clubPacks='+(split?'null':data('club-packs'))+';',read('browse.js'),'}'].join('\n')
+  const script = ['const LIVE_STATS = '+live+';',game,clubs,read('report.js'),read('catalog.js'),'const seed='+data('seed')+';',read('ui.js'),'updateGame(); draw();','if(typeof window!=="undefined"){',lib,'const rankingPlayers='+data('eredivisie')+';',read('ranking.js'),read('online.js'),'const extraClubs='+data('extra-clubs')+';const clubPacks='+(split?'null':data('club-packs'))+';',read('browse.js'),'}'].join('\n')
   new Function(script)
   return template.replace('<!--JS-->',()=>script)
 }

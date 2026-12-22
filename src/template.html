@@ -57,7 +57,18 @@
 </details>
 <div id="spectator" hidden>Je kijkt mee · Je speelt automatisch mee in de volgende ronde.</div>
 <div id="welcome">
-<button class="play" id="newGame">Nieuw spel starten</button>
+<section class="homeHero">
+<svg class="homePitch" viewBox="0 0 320 320" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4"><rect x="16" y="16" width="288" height="288" rx="8"/><path d="M16 160H304M80 16V80H240V16M80 304V240H240V304"/><circle cx="160" cy="160" r="52"/><circle cx="160" cy="160" r="6" fill="currentColor"/></svg>
+<h1>Klaar voor<br>de aftrap?</h1>
+<button class="play" id="newGame">Nieuw spel starten <span aria-hidden="true">→</span></button>
+<small>Solo of samen op één scherm</small>
+</section>
+<h2>Online spelen</h2>
+<div class="homeActions">
+<button data-open="hostBtn"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3M9 11h6M12 8v6"/></svg>Spel hosten</button>
+<button data-open="joinBtn"><svg viewBox="0 0 24 24"><path d="M13 3h7v18h-7M3 12h13M10 6l6 6-6 6"/></svg>Deelnemen</button>
+<button data-open="watchBtn"><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>Meekijken</button>
+</div>
 </div>
 <div id="board" hidden>
 <section id="rankPanel" hidden>
@@ -75,6 +86,7 @@
 <div id="rankGuesses"></div>
 <div id="rankLine" hidden aria-hidden="true"></div>
 <div id="rankResults"></div>
+<div id="rankRecap" hidden></div>
 <button id="nextRank" class="play" hidden>Volgende ronde</button>
 </section>
 <section id="activeCard" class="hero">
@@ -117,6 +129,7 @@
 </form>
 <div id="msg" role="alert">
 </div>
+<div id="matchReport" hidden></div>
 <button class="play" id="again" onclick="resetGame()" hidden>Opnieuw spelen</button>
 </section>
 <section id="missed" hidden></section>
@@ -196,6 +209,7 @@
 <button class="play" onclick="rules.close()">Begrepen</button>
 </dialog>
 <dialog id="browse" aria-labelledby="browseTitle">
+<div id="browseProgress" class="stepMeter"></div>
 <div class="browseHead"><button id="browseBack" aria-label="Terug">←</button><h2 id="browseTitle" tabindex="-1"></h2></div>
 <div id="tileGrid"></div>
 <div id="findTeam" hidden>
@@ -213,8 +227,11 @@
 </form>
 </dialog>
 <dialog id="settings">
+<div id="setupProgress" class="stepMeter"></div>
 <h2 id="setupTitle" tabindex="-1"></h2>
 <p id="selectionSummary"></p>
+<p id="setupWarning" role="status" hidden></p>
+<small id="dataNote" hidden></small>
 <form id="start" style="display:block">
 <div id="goalStep">
 <select id="variant" hidden>

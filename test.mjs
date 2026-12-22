@@ -105,6 +105,19 @@ for(let round=0;round<160;round++){
   }
 }
 variant.value='classic'
+assert(!canCheckout([['a',2],['b',5],['c',181]],4))
+assert(canCheckout([['a',2],['b',2],['c',181]],4))
+assert(!canCheckout([['a',182],['b',180]],182))
+assert(canCheckout([['a',1],['b',180]],181))
+assert(!canCheckout([['a',1]],100000))
+const round=roundStats([{name:'Sam',points:60},{name:'Noa',points:0}],
+ [['Noa','Win',100,false,3500],['Sam','Too much',120,true,400],['Noa','Gepast',null],['Sam','First',40,false,1800]],true,100)
+assert.equal(round.best.name,'Noa')
+assert.equal(round.fastest.ms,1800)
+assert.equal(round.rows[1].avg,'20')
+assert.equal(round.rows[1].busts,1)
+assert.deepEqual(round.rows[1].line,[100,60,60])
+assert.equal(round.rows[0].throws,1)
 delete categories.fixture
 
 game('418:1',741);play('Raúl');assert.equal(team[0].points,741);console.log('OK',keys.length,category.textContent)

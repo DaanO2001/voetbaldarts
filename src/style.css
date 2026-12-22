@@ -614,7 +614,6 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
   .watching .revealed #rankResults .entry:last-child{padding-bottom:0}
 }
 
-#welcome{display:grid;place-items:center;min-height:64dvh}
 #newGame{width:min(100%,360px);padding:20px 24px;font-size:20px;border-radius:16px}
 #browse{width:min(600px,calc(100% - 24px));padding:16px;border-radius:24px}
 .browseHead{display:flex;align-items:center;gap:12px;margin-bottom:24px}
@@ -660,3 +659,51 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 
 #searchMore,#searchNotice:not(:empty){flex:none;margin-top:8px}
 #searchNotice{display:block;color:#d0e6ff}
+
+/* Start, setup and results */
+#welcome{display:block;width:min(100%,640px);margin:24px auto 32px}
+#welcome .homeHero{position:relative;isolation:isolate;overflow:hidden;background:var(--blue);border:none;padding:clamp(24px,6vw,48px);border-radius:24px}
+.homePitch{position:absolute;z-index:-1;right:-16%;width:72%;top:-12%;transform:rotate(22deg);color:#3671e5}
+.homeHero h1{display:block;font-size:clamp(36px,10vw,64px);line-height:1.04;letter-spacing:-.04em;margin:0 0 32px;font-weight:900}
+#newGame{display:flex;align-items:center;justify-content:space-between;font-size:clamp(15px,4vw,18px);padding:16px;margin:0;gap:8px}
+#newGame span{font-size:24px;line-height:1}
+.homeHero small{display:block;margin-top:8px;color:#e3efff;font-size:13px;letter-spacing:0;font-weight:500}
+#welcome h2{margin:32px 0 12px;font-size:18px}
+.homeActions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.homeActions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px 4px;border-radius:16px;background:#0d294e;font-size:clamp(12px,3.3vw,16px)}
+.homeActions svg{width:28px;height:28px;fill:none;stroke:var(--lime);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.homeActions button:is(:hover,:focus-visible){border-color:var(--lime)}
+.stepMeter{color:var(--muted);font-size:13px;font-weight:600;margin-bottom:16px}
+.stepMeter:after{content:'';display:block;margin-top:8px;height:4px;width:var(--progress);border-radius:4px;background:var(--lime)}
+#browse.searching .stepMeter{display:none}
+#dataNote,#matchReport small,#rankRecap{display:block;letter-spacing:0;font-weight:500;color:#b9cde5;font-size:13px}
+#setupWarning{background:#ffdc45;color:#061933;border-radius:12px;padding:12px;font-weight:600}
+#board:has(#matchReport:not([hidden])) :is(#activeCard,#stand){display:none}
+#playPanel:has(#matchReport:not([hidden])) #heading{font-size:clamp(26px,6vw,44px);line-height:1.1;color:var(--lime);margin:0}
+#matchReport p{margin:8px 0 20px;color:#d0e6ff;font-size:14px}
+.reportRow{display:flex;align-items:center;gap:12px;border-left:4px solid var(--card);border-radius:12px;background:var(--navy);padding:12px;margin:8px 0}
+.reportRow b{overflow-wrap:anywhere;flex:1}
+.reportRow strong{font-size:20px;font-variant-numeric:tabular-nums}
+.place{width:28px;text-align:center;color:#c3d9fa;font-weight:800}
+.highlights{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:8px;margin:16px 0}
+.highlights div{padding:12px;background:#153b69;border-radius:12px;overflow-wrap:anywhere;font-size:14px}
+.highlights b{display:block;font-size:17px;margin:8px 0 4px}
+#matchReport table{width:100%;border-collapse:collapse;font-size:clamp(11px,3vw,15px);text-align:right;font-variant-numeric:tabular-nums;margin:16px 0 8px}
+#matchReport th,#matchReport td{border-bottom:1px solid #335478;padding:8px 0 8px 4px}
+#matchReport th:first-child{text-align:left;overflow-wrap:anywhere;max-width:96px;padding-left:0}
+#matchReport thead{color:#c3d9fa}
+#matchReport h3{margin:24px 0 8px}
+.scorePlot{display:block;width:100%;max-height:264px;fill:#c3d9fa;font:12px Poppins,sans-serif}
+.shareScore,#rankRecap{width:100%;margin-top:16px}
+@media(prefers-reduced-motion:no-preference){.reportRow,.highlights{animation:revealItem .24s ease-out backwards}}
+@media(max-width:355px){.homeActions{grid-template-columns:1fr}.homeActions button{flex-direction:row;justify-content:flex-start;padding:12px 16px;font-size:15px}}
+
+#again{margin-top:12px}
+#matchReport:not([hidden]) + #again{margin-top:8px}
+#matchReport .shareScore{background:transparent}
+#rankRecap{grid-column:1/-1}
+#rankPanel .shareScore{display:block}
+#matchReport .reportRow:first-of-type{background:#164673}
+#matchReport table td{font-variant-numeric:tabular-nums}
+#settings .stepMeter{margin-top:4px}
+#dataNote{margin:8px 0 16px}

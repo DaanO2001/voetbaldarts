@@ -1,5 +1,38 @@
 const clubIds=new Map(Object.entries(catalog).filter(([,item])=>item.group==='Club').map(([id,item])=>[item.name,id]))
 const extraByName=new Map(extraClubs.map(([name,slug,id])=>[name,{slug,id}]))
+// Refresh popular clubs on demand. A new snapshot is only used on a later
+// selection, never while a player is looking up or submitting an answer.
+const clubUpdates=new Map()
+const checkingClubs=new Set()
+function prepareClub(name,id){
+  if(location.protocol==='file:'||!id)return
+  const slug=extraByName.get(name)?.slug||catalog[id]?.url.split('/')[3]
+  if(!slug)return
+  const cacheKey='club-stats-'+id
+  let saved=clubUpdates.get(id)
+  if(!saved)try{saved=JSON.parse(localStorage.getItem(cacheKey))}catch{}
+  const original=categories[id+':1']||categories['tm'+id+':1']
+  if(!original)return
+  const valid=rows=>Array.isArray(rows)&&rows.length>=original[1].length&&rows.length<=30000&&
+    rows.every(r=>Array.isArray(r)&&r.length===7&&typeof r[0]==='string'&&r.slice(1).every(v=>Number.isSafeInteger(v)&&v>=0))
+  if(saved&&valid(saved.rows)){
+    for(let col=1;col<=6;col++){
+      const k=id==='404'&&col===2?'bosch':categories[id+':'+col]?id+':'+col:'tm'+id+':'+col
+      categories[k][1]=unique(project(k,saved.rows))
+      categories[k].checked=saved.at
+    }
+    if(Date.now()-saved.at<7*86400000)return
+  }
+  if(checkingClubs.has(id))return
+  checkingClubs.add(id)
+  fetch('/api/clubs?id='+id+'&slug='+encodeURIComponent(slug),{signal:AbortSignal.timeout(52000)})
+    .then(r=>r.ok?r.json():null).then(data=>{
+      if(!valid(data?.rows))return
+      const fresh={rows:data.rows,at:Date.now()}
+      clubUpdates.set(id,fresh)
+      try{localStorage.setItem(cacheKey,JSON.stringify(fresh))}catch{}
+    }).catch(()=>{}).finally(()=>checkingClubs.delete(id))
+}
 for(const [name,{id}] of extraByName)clubIds.set(name,id)
 let clubRequest
 function cancelClubRequest(){
@@ -61,7 +94,17 @@ const featured={
   Competitie:['NL1','GB1','ES1','L1','IT1','FR1'].map(id=>[catalog[id].name,id]),
   Land:[['Nederland','nl'],['België','be'],['Duitsland','de'],['Frankrijk','fr'],['Spanje','es'],['Italië','it']]
 }
+for(const button of welcome.querySelectorAll('[data-open]')){
+  button.onclick=()=>document.getElementById(button.dataset.open).click()
+}
+function progress(el,step,total){
+  el.textContent='Stap '+step+' van '+total
+  el.style.setProperty('--progress',step/total*100+'%')
+}
 function browseGames(online,selected,group){
+  progress(browseProgress,!selected?1:group?3:2,selected==='classic'?6:5)
+  browseProgress.hidden=!selected
+
   cancelClubRequest()
   dartCustom.hidden=true
   const titles={Club:'Kies je club',Competitie:'Kies je competitie',Land:'Kies je land'}
@@ -85,6 +128,7 @@ function browseGames(online,selected,group){
   }
   function configure(name){
     browse.close()
+    if(group==='Club')prepareClub(name,clubIds.get(name))
     hosting=online
     hostError.textContent=''
     hostOptions.hidden=!online||!!room
@@ -99,6 +143,7 @@ function browseGames(online,selected,group){
     }
     variant.value=selected||'top1000'
     variant.onchange()
+    setupProgress.hidden=!name
     statButtons.replaceChildren()
     for(const option of mode.options){
       const button=document.createElement('button')
@@ -245,6 +290,24 @@ hostBtn.onclick=()=>browseGames(true)
 function showStep(step){
   const rank=variant.value==='top1000'
   const stat=step==='stat',target=step==='goal'
+  const steps=variant.value==='classic'?6:5
+  progress(setupProgress,stat?4:target?5:steps,steps)
+  setupWarning.hidden=true
+  dataNote.hidden=stat||rank
+  if(!rank&&!stat){
+    const k=mode.value
+    const [group,name]=labels[k]
+    const source=categories[k][3]
+    const scope=group==='Club'?'Officiële wedstrijden voor '+name:group==='Land'?'A-interlands voor '+name:
+      k==='topscec'?'Europese clubwedstrijden van Nederlandse clubs':name==='Champions League'?'Vanaf 1992/93, zonder voorrondes':'Alleen wedstrijden in '+name
+    const checked=categories[k].checked
+    dataNote.textContent=scope+' · '+source+(checked?' · Bijgewerkt '+new Date(checked).toLocaleDateString('nl-NL'):'')
+    if(!target&&+variant.value&&!canCheckout(categories[k][1],+variant.value)){
+      setupWarning.hidden=false
+      setupWarning.textContent='Met deze spelers kun je niet precies op nul komen. Kies een andere statistiek of startscore.'
+    }
+  }
+  submitGame.disabled=!setupWarning.hidden
   settings.dataset.step=step
   statButtons.hidden=!stat
   goalStep.hidden=!target

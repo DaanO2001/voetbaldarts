@@ -25,6 +25,24 @@ for(let i=1;i<=8;i++)num.add(new Option(i===1?'Solo':i+' spelers',i))
 function fields(values){names.replaceChildren();if(+num.value>1)for(let i=0;i<+num.value;i++){let el=document.createElement('input');el.placeholder='Speler '+(i+1);el.maxLength=18;el.setAttribute('aria-label',el.placeholder);el.value=values[i]||'';el.oninput=()=>el.setCustomValidity('');names.append(el)}}
 num.onchange=()=>fields(Array.from(names.children,x=>x.value))
 const maxDartScore=180
+// Subset sums: each footballer may be used once. Group equal values in binary batches.
+function canCheckout(pool,goalValue){
+  const count=new Uint32Array(maxDartScore+1)
+  let sum=0
+  for(const [,v] of pool)if(v>0&&v<=maxDartScore&&v<=goalValue){count[v]++;sum+=v}
+  if(sum<goalValue)return false
+  let reachable=1n
+  const targetBit=1n<<BigInt(goalValue),mask=(targetBit<<1n)-1n
+  for(let v=1;v<count.length;v++){
+    for(let n=1;count[v];n*=2){
+      const size=Math.min(n,count[v])
+      count[v]-=size
+      reachable|=(reachable<<BigInt(v*size))&mask
+      if(reachable&targetBit)return true
+    }
+  }
+  return false
+}
 let darts=false, recent=null
 variant.onchange=()=>{classicGoal.hidden=goal.disabled=variant.value!=='classic'}
 function setup(group=labels[key][0],name=labels[key][1]){
@@ -37,9 +55,10 @@ function setup(group=labels[key][0],name=labels[key][1]){
   settings.scrollTop=0
 }
 start.onsubmit=e=>{e.preventDefault();let arr=Array.from(names.children,x=>x.value.trim()||x.placeholder);let dup=arr.findIndex((a,i)=>arr.findIndex(b=>a.toLowerCase()===b.toLowerCase())!==i);if(dup>=0){let el=names.children[dup];el.setCustomValidity('Kies een andere naam.');el.reportValidity();return}key=mode.value;team=(arr.length?arr:['Speler 1']).map(name=>({name}));players=categories[key][1];darts=!!+variant.value;limit=darts?+variant.value:+goal.value;settings.close();resetGame()}
-function resetGame(){recent=null;team.forEach(t=>{t.before=null;t.points=darts?limit:0;t.status='' });turn=0;used=[];log=[];done=false;query.value='';lastOut='';clearOptions();updateGame();draw()}
+let turnStarted=Date.now()
+function resetGame(){turnStarted=Date.now();recent=null;team.forEach(t=>{t.before=null;t.points=darts?limit:0;t.status='' });turn=0;used=[];log=[];done=false;query.value='';lastOut='';clearOptions();updateGame();draw()}
 let lastOut=""
-function passTurn(){if(done)return;let t=team[turn];recent=null;log.unshift([t.name,'Gepast',null]);lastOut='';pending++;do{turn=(turn+1)%team.length}while(team[turn].status);query.value='';query.blur();draw();animateTurn(t)}
+function passTurn(){if(done)return;turnStarted=Date.now();let t=team[turn];recent=null;log.unshift([t.name,'Gepast',null]);lastOut='';pending++;do{turn=(turn+1)%team.length}while(team[turn].status);query.value='';query.blur();draw();animateTurn(t)}
 function remaining(t){return darts?t.points:limit-t.points}
 function microEnter(el,delay=0,pop=false){
   if(!el?.animate||el.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return
@@ -68,9 +87,10 @@ function move(p){
     recent={player:t,from:t.points,label:bust?'No score · '+p[1]:(darts?'−':'+')+p[1]}
     t.points+=delta
     t.status=remaining(t)<0?'Af':remaining(t)===0?'Precies raak':''
-    log.unshift([t.name,p[0],p[1],bust])
+    log.unshift([t.name,p[0],p[1],bust,Date.now()-turnStarted])
   }else t.status='Gestopt'
   lastOut=t.status==='Af'?t.name:''
+  turnStarted=Date.now()
   const largestRest=Math.min(maxDartScore,Math.max(...team.map(y=>y.points)))
   done=darts ? t.points===0||!players.some(x=>x[1]>0&&x[1]<=largestRest&&!used.includes(x))
              : team.every(x=>x.status)||used.length===players.length
@@ -219,7 +239,7 @@ function updateRules(countdown,goalPoints){
     dartProgress.style.width=(bust?0:87/goalPoints*100)+'%'
   }else classicTitle.textContent='Klassiek · Doel '+goalPoints
 }
-function draw(stop=false){clubObserver?.disconnect();visibleClubs.clear();if(stop)return move(null);updateRules(darts,limit);clearOptions();let t=team[turn],multiPlay=team.length>1,valid=team.filter(x=>x.points<=limit),best=Math.max(...valid.map(x=>x.points)),winners=valid.filter(x=>x.points===best)
+function draw(stop=false,stopped=false){clubObserver?.disconnect();visibleClubs.clear();if(stop)return move(null);updateRules(darts,limit);clearOptions();let t=team[turn],multiPlay=team.length>1,valid=team.filter(x=>x.points<=limit),best=Math.max(...valid.map(x=>x.points)),winners=valid.filter(x=>x.points===best)
 if(darts)winners=team.filter(x=>x.points===0)
 if(done&&multiPlay&&winners.length)t=winners[0]
 let d=remaining(t)
@@ -244,4 +264,5 @@ query.placeholder='Zoek op voor- of achternaam'
 const turnColors=new Map(team.map((player,i)=>[player.name,'tone'+i]))
 list.innerHTML=log.map(([a,n,v,bust],i)=>'<div class="entry"><span class="turnNumber '+(turnColors.get(a)||'')+'">'+(log.length-i)+'</span><b>'+(multiPlay||a!==t.name?esc(a)+' · ':'')+esc(n)+(v===null?'':clubMarkup(n))+'</b><strong class="points">'+(v===null?'—':bust?'No score ('+v+')':(darts?'−':'+')+v)+'</strong></div>').join('')||'<div id="empty" class="muted">Nog geen beurten gespeeld.</div>'
 category.textContent=(darts?'Darten '+limit+' · ':'')+categories[key][0];showMissed();linkClubs(list);if(done)linkClubs(missed)
+renderReport(stopped)
 }
