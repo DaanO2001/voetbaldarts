@@ -442,8 +442,13 @@ summary::-webkit-details-marker{display:none}
 #history .turnNumber{display:grid;place-items:center;min-width:32px;height:32px;flex:none;padding:0 4px;border-radius:8px;background:var(--card,#39506c);color:white;font-weight:700;font-variant-numeric:tabular-nums}
 #history .entry:first-child .points{color:var(--lime)}
 #heading{font-size:clamp(18px,4vw,23px)}
-#playPanel:has(#pick:not([hidden])),#rankForm:not([hidden]){background:var(--blue);border-color:var(--blue)}
-#playPanel #choices :is(#skipBtn,#hold):enabled{color:white;border-color:#accaff}
+#playPanel:has(#pick:not([hidden])),#rankForm:not([hidden]),#challengePanel.answering:has(.challengeOptions){background:var(--lime);border-color:var(--lime);color:var(--navy)}
+#playPanel:has(#pick:not([hidden])) :is(#heading,#msg),#challengePanel.answering:has(.challengeOptions) :is(h2,small){color:var(--navy)}
+#choices #throwBtn:enabled,#rankForm .play{background:var(--blue);color:white}
+:is(#playPanel,#rankForm,#challengePanel) input:focus{outline:2px solid white;outline-offset:0}
+#choices button:enabled:focus-visible,#rankForm .play:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+#challengePanel .challengeOptions button{color:white}
+#playPanel #choices :is(#skipBtn,#hold):enabled{color:var(--navy);border-color:#806910}
 #playPanel #msg{color:white}
 #playPanel:has(#pick[hidden]):has(#again[hidden]):has(#heading:empty){display:none}
 #roster .entry button{display:grid;place-items:center;flex:0 0 44px;height:44px;color:#a6bdd8;border:0;background:transparent}
@@ -774,3 +779,17 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 #challengePanel :is(.rankPick,.sortRanking) .avatar{width:32px;height:32px;flex:none;font-size:12px}
 @media(max-width:380px){#challengePanel:has(.rankCompare,.sortRanking){padding:12px}.sortRanking>div{gap:4px}.rankPick>div{font-size:12px;flex-wrap:wrap}}
 @media(prefers-reduced-motion:no-preference){.rankGrid path{stroke-dasharray:1;animation:drawRanking .55s ease-out backwards}@keyframes drawRanking{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}}
+
+#setupRules{padding:8px 0;background:transparent;color:var(--lime);font-size:14px;border:none;text-decoration:underline;text-underline-offset:4px}
+#ruleMode{width:100%;margin-bottom:16px;min-width:0;font-size:16px}
+#ruleDemo{display:grid;gap:12px;padding:16px;background:var(--blue);border-radius:16px}
+.ruleSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:center}
+.ruleSteps>div{display:grid;align-content:start;background:var(--navy);border-radius:12px;padding:8px 0;font-size:clamp(10px,2.8vw,13px)}
+.ruleSteps strong{font-size:clamp(22px,6vw,32px)}
+.ruleSteps>div:nth-child(2){color:var(--navy);background:var(--lime)}
+.ruleResult{font-size:14px;font-weight:700}
+.ruleList{display:grid;gap:4px}
+.ruleList>div{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:8px;background:var(--navy);font-size:14px}
+.ruleList b{margin-left:auto;color:var(--lime)}
+#rules h3{margin-top:0}
+@media(prefers-reduced-motion:no-preference){.ruleSteps>div,.ruleList>div{animation:revealItem .24s ease-out backwards}.ruleSteps>div:last-child,.ruleList>div:nth-child(2){animation-delay:.12s}}

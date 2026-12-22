@@ -231,7 +231,8 @@ if(!hits.length)msg.textContent='Geen speler gevonden in deze selectie.'}
 query.onkeydown=e=>{if(e.key==='Escape')clearOptions();if(hits.length&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();idx=idx<0&&e.key==='ArrowUp'?hits.length-1:(idx+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;while(options.children.length<=idx&&options.children.length<hits.length)options.more();Array.from(options.children).forEach((b,i)=>b.className=i===idx?'active':'');options.children[idx].scrollIntoView({block:'nearest'})}}
 pick.onsubmit=e=>{e.preventDefault();let p=selectedPlayer();if(exceedsDartLimit(p))return;if(!p){msg.textContent='Kies een speler uit de zoeklijst.';return}clearOptions();if(used.includes(p)){msg.textContent='Deze speler heb je al ingezet.';return}used.push(p);query.value="";move(p);query.blur()}
 
-function updateRules(countdown,goalPoints){
+function updateRules(countdown,goalPoints,preview=false){
+  if(!preview&&typeof rules!=='undefined'&&rules.open)return
   classicRules.hidden=countdown
   dartRules.hidden=!countdown
   if(countdown){

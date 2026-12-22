@@ -678,8 +678,13 @@ summary::-webkit-details-marker{display:none}
 #history .turnNumber{display:grid;place-items:center;min-width:32px;height:32px;flex:none;padding:0 4px;border-radius:8px;background:var(--card,#39506c);color:white;font-weight:700;font-variant-numeric:tabular-nums}
 #history .entry:first-child .points{color:var(--lime)}
 #heading{font-size:clamp(18px,4vw,23px)}
-#playPanel:has(#pick:not([hidden])),#rankForm:not([hidden]){background:var(--blue);border-color:var(--blue)}
-#playPanel #choices :is(#skipBtn,#hold):enabled{color:white;border-color:#accaff}
+#playPanel:has(#pick:not([hidden])),#rankForm:not([hidden]),#challengePanel.answering:has(.challengeOptions){background:var(--lime);border-color:var(--lime);color:var(--navy)}
+#playPanel:has(#pick:not([hidden])) :is(#heading,#msg),#challengePanel.answering:has(.challengeOptions) :is(h2,small){color:var(--navy)}
+#choices #throwBtn:enabled,#rankForm .play{background:var(--blue);color:white}
+:is(#playPanel,#rankForm,#challengePanel) input:focus{outline:2px solid white;outline-offset:0}
+#choices button:enabled:focus-visible,#rankForm .play:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
+#challengePanel .challengeOptions button{color:white}
+#playPanel #choices :is(#skipBtn,#hold):enabled{color:var(--navy);border-color:#806910}
 #playPanel #msg{color:white}
 #playPanel:has(#pick[hidden]):has(#again[hidden]):has(#heading:empty){display:none}
 #roster .entry button{display:grid;place-items:center;flex:0 0 44px;height:44px;color:#a6bdd8;border:0;background:transparent}
@@ -1010,6 +1015,20 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 #challengePanel :is(.rankPick,.sortRanking) .avatar{width:32px;height:32px;flex:none;font-size:12px}
 @media(max-width:380px){#challengePanel:has(.rankCompare,.sortRanking){padding:12px}.sortRanking>div{gap:4px}.rankPick>div{font-size:12px;flex-wrap:wrap}}
 @media(prefers-reduced-motion:no-preference){.rankGrid path{stroke-dasharray:1;animation:drawRanking .55s ease-out backwards}@keyframes drawRanking{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}}
+
+#setupRules{padding:8px 0;background:transparent;color:var(--lime);font-size:14px;border:none;text-decoration:underline;text-underline-offset:4px}
+#ruleMode{width:100%;margin-bottom:16px;min-width:0;font-size:16px}
+#ruleDemo{display:grid;gap:12px;padding:16px;background:var(--blue);border-radius:16px}
+.ruleSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;text-align:center}
+.ruleSteps>div{display:grid;align-content:start;background:var(--navy);border-radius:12px;padding:8px 0;font-size:clamp(10px,2.8vw,13px)}
+.ruleSteps strong{font-size:clamp(22px,6vw,32px)}
+.ruleSteps>div:nth-child(2){color:var(--navy);background:var(--lime)}
+.ruleResult{font-size:14px;font-weight:700}
+.ruleList{display:grid;gap:4px}
+.ruleList>div{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:8px;background:var(--navy);font-size:14px}
+.ruleList b{margin-left:auto;color:var(--lime)}
+#rules h3{margin-top:0}
+@media(prefers-reduced-motion:no-preference){.ruleSteps>div,.ruleList>div{animation:revealItem .24s ease-out backwards}.ruleSteps>div:last-child,.ruleList>div:nth-child(2){animation-delay:.12s}}
 </style>
 <header>
 <b>VOETBAL<i>DARTS</i>
@@ -1025,7 +1044,7 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 <button id="menu">Nieuw spel starten</button>
 <button id="roomStatsBtn" hidden>Kamerstatistieken</button>
 <button id="fullScreenBtn" hidden>Volledig scherm</button>
-<button id="rulesBtn" onclick="rules.showModal()">Spelregels</button>
+<button id="rulesBtn">Spelregels</button>
 </div>
 </details>
 </header>
@@ -1179,9 +1198,19 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 
 <dialog id="rules" aria-labelledby="rulesHeading">
 <h2 id="rulesHeading" tabindex="-1" autofocus>Zo speel je</h2>
+<select id="ruleMode" aria-label="Spelregels bekijken voor">
+<option value="darts">Darts</option>
+<option value="classic">Klassiek</option>
+<option value="closest">Dichtstbij</option>
+<option value="higher">Higher or Lower · Punten</option>
+<option value="survival">Higher or Lower · Survival</option>
+<option value="normal">Ranking · Normaal</option>
+<option value="blind">Ranking · Blind</option>
+<option value="top1000">Eredivisie Top 1000</option>
+</select>
+<div id="ruleDemo"></div>
 <p id="challengeRules" hidden></p>
 <div id="rankRules" hidden>
-<h3>Eredivisie Top 1000</h3>
 <p>Iedere ronde kiest iemand een Eredivisiespeler. Is er nog geen plek bekend? Kies dan opnieuw.</p>
 <p>Alle spelers, ook de kiezer, raden elk één keer een plek van 1 t/m 1.000. Je ziet wie al heeft ingediend. Pas als iedereen klaar is, verschijnen de antwoorden op de ranglijn. De gele markering is de echte plek. Wie het dichtstbij zit wint. Bij gelijke afstand deel je de winst.</p>
 <p>De spelleider start de volgende ronde. De volgende deelnemer kiest dan een voetballer.</p>
@@ -1252,6 +1281,7 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 <div id="setupProgress" class="stepMeter"></div>
 <h2 id="setupTitle" tabindex="-1"></h2>
 <p id="selectionSummary"></p>
+<button type="button" id="setupRules">Bekijk spelregels</button>
 <p id="setupWarning" role="status" hidden></p>
 <small id="dataNote" hidden></small>
 <form id="start" style="display:block">
@@ -1531,7 +1561,8 @@ if(!hits.length)msg.textContent='Geen speler gevonden in deze selectie.'}
 query.onkeydown=e=>{if(e.key==='Escape')clearOptions();if(hits.length&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();idx=idx<0&&e.key==='ArrowUp'?hits.length-1:(idx+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;while(options.children.length<=idx&&options.children.length<hits.length)options.more();Array.from(options.children).forEach((b,i)=>b.className=i===idx?'active':'');options.children[idx].scrollIntoView({block:'nearest'})}}
 pick.onsubmit=e=>{e.preventDefault();let p=selectedPlayer();if(exceedsDartLimit(p))return;if(!p){msg.textContent='Kies een speler uit de zoeklijst.';return}clearOptions();if(used.includes(p)){msg.textContent='Deze speler heb je al ingezet.';return}used.push(p);query.value="";move(p);query.blur()}
 
-function updateRules(countdown,goalPoints){
+function updateRules(countdown,goalPoints,preview=false){
+  if(!preview&&typeof rules!=='undefined'&&rules.open)return
   classicRules.hidden=countdown
   dartRules.hidden=!countdown
   if(countdown){
@@ -2247,8 +2278,8 @@ function renderRanking(next,previous){
   }
 }
 const challenges={
-  closest:{title:'Dichtstbij',rules:'Kies een voetballer die zo dicht mogelijk bij het doel zit. Elke afwijking telt als strafpunten, ook boven het doel. De laagste totaalscore wint.'},
-  higher:{title:'Higher or Lower',rules:'Heeft de tweede voetballer een hogere of lagere score dan de eerste? Elk goed antwoord is één punt. De meeste punten winnen.'},
+  closest:{title:'Dichtstbij',rules:'Kies een voetballer die zo dicht mogelijk bij het doel zit. Elk punt boven of onder het doel kost één strafpunt. De laagste totaalscore wint.'},
+  higher:{title:'Higher or Lower',rules:'Heeft de tweede voetballer een hogere of lagere score dan de eerste? Elk goed antwoord is één punt. Wie na 5 of 10 vragen de meeste punten heeft, wint. Bij gelijke scores deel je de winst.'},
   blind:{title:'Ranking',rules:'Zet vijf voetballers één voor één op een vrije plek. Nummer 1 heeft de hoogste score. Elke plek ernaast kost één strafpunt. De minste strafpunten winnen.'}
 }
 const modeCaptions={
@@ -2265,10 +2296,8 @@ const normalRules='Zet de vijf voetballers van hoog naar laag. Gebruik de pijlen
 function isNormalRanking(){return variant.value==='blind'&&normalRanking}
 function setChallenge(game,survival=false,normal=false){
   board.classList.toggle('inChallenge',!!game)
-  challengePanel.hidden=challengeRules.hidden=!game
-  challengeRules.textContent=normal?normalRules:survival?survivalRules:game?.rules||''
-  scoreRules.hidden=!!game
-  rankRules.hidden=true
+  challengePanel.hidden=!game
+  activeChallenge=normal?'normal':survival?'survival':Object.keys(challenges).find(k=>challenges[k]===game)
   if(!game)challengePanel.replaceChildren()
 }
 function challengeLength(){return variant.value==='blind'?5:+roundCount.value}
@@ -2593,6 +2622,55 @@ function showRanking(rows,selected,order,pool,add){
   }
   paint(selected)
 }
+let activeChallenge
+const ruleExamples={
+  closest:['Doel · 50 goals','47','50','54','3 ernaast','Doel','4 ernaast','47 wint deze vraag · 3 strafpunten'],
+  top1000:['Raad de plek','18','20','25','Sam','Echte plek','Daan','Sam wint · 2 plekken verschil'],
+  higher:['Premier League · Goals','87','↑','175','Bergkamp','Hoger','Henry','Hoger gekozen · +1 punt'],
+  survival:['Nog twee spelers','2','→','1','In het spel','Eén fout','Over','Sam ✓ wint   ·   Daan ✕ valt af']
+}
+function drawRules(){
+  rules.scrollTop=0
+  const id=ruleMode.value
+  const scoreGame=id==='classic'||id==='darts'
+  scoreRules.hidden=!scoreGame
+  rankRules.hidden=id!=='top1000'
+  challengeRules.hidden=scoreGame||!rankRules.hidden
+  ruleDemo.hidden=scoreGame
+  ruleDemo.replaceChildren()
+  if(scoreGame){
+    updateRules(id==='darts',id===ruleMode.dataset.initial?Number(ruleMode.dataset.goal):id==='classic'?100:501,true)
+    return
+  }
+  challengeRules.textContent=id==='normal'?normalRules:id==='survival'?survivalRules:challenges[id]?.rules||''
+  const example=ruleExamples[id]
+  if(example){
+    const [title,a,b,c,x,y,z,result]=example
+    ruleDemo.innerHTML='<b>'+title+'</b><div class="ruleSteps">'+
+      [a,b,c].map((v,i)=>'<div><strong>'+v+'</strong><span>'+[x,y,z][i]+'</span></div>').join('')+
+      '</div><div class="ruleResult">'+result+'</div>'
+  }else{
+    const blind=id==='blind'
+    ruleDemo.innerHTML='<b>'+(blind?'Eén voor één · plek staat vast':'Alle vijf zichtbaar · schuif met ↑ ↓')+'</b>'+
+      '<div class="ruleList">'+['Henry','Bergkamp','Kane','Rooney','Lampard'].map((name,i)=>
+        '<div><strong>'+(i+1)+'</strong><span>'+(blind&&i!==1?'Vrij':name)+'</span><b>'+(blind?(i===1?'Vast':''):'↑ ↓')+'</b></div>').join('')+
+      '</div><div class="ruleResult">Bergkamp op 2, werkelijk 5 · 3 strafpunten</div>'
+  }
+  rules.scrollTop=0
+}
+function openRules(id,goalPoints){
+  ruleMode.value=ruleMode.dataset.initial=id
+  ruleMode.dataset.goal=goalPoints
+  drawRules()
+  rules.showModal()
+}
+ruleMode.onchange=drawRules
+rulesBtn.onclick=()=>{
+  const config=room?.config
+  openRules(activeChallenge||((config?.darts??darts)?'darts':'classic'),config?.goal??limit)
+}
+setupRules.onclick=()=>openRules(isNormalRanking()?'normal':isSurvival()?'survival':+variant.value?'darts':variant.value,+variant.value||+goal.value||100)
+rules.addEventListener('close',()=>updateRules(room?.config.darts??darts,room?.config.goal??limit))
 const db=OnlineLib.createClient('https://uamknjzazogmdubodrqw.supabase.co','sb_publishable_d6Nfeva4ZCbbXdtIaOb-UQ_P2z2uHg6',{auth:{detectSessionInUrl:false}})
 const navPanel=document.getElementById('navigation')
 document.addEventListener('click',e=>{
@@ -2679,8 +2757,7 @@ function renderRoom(next){
  if(ranking&&!next.quiz)throw Error('Werk eerst supabase.sql bij om Top 1000 te spelen.')
  const challenge=challenges[config.challenge]
  setChallenge(challenge,config.survival,config.normalRanking)
- scoreRules.hidden=ranking||!!challenge
- rankRules.hidden=!ranking
+ if(ranking)activeChallenge='top1000'
  if(/^tm[1-9]\d{0,7}:[1-6]$/.test(config.key)){
    const rows=config.clubPlayers
    if(typeof config.clubName!=='string'||!Array.isArray(rows)||rows.length<2||rows.length>30000||

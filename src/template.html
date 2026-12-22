@@ -23,7 +23,7 @@
 <button id="menu">Nieuw spel starten</button>
 <button id="roomStatsBtn" hidden>Kamerstatistieken</button>
 <button id="fullScreenBtn" hidden>Volledig scherm</button>
-<button id="rulesBtn" onclick="rules.showModal()">Spelregels</button>
+<button id="rulesBtn">Spelregels</button>
 </div>
 </details>
 </header>
@@ -177,9 +177,19 @@
 
 <dialog id="rules" aria-labelledby="rulesHeading">
 <h2 id="rulesHeading" tabindex="-1" autofocus>Zo speel je</h2>
+<select id="ruleMode" aria-label="Spelregels bekijken voor">
+<option value="darts">Darts</option>
+<option value="classic">Klassiek</option>
+<option value="closest">Dichtstbij</option>
+<option value="higher">Higher or Lower · Punten</option>
+<option value="survival">Higher or Lower · Survival</option>
+<option value="normal">Ranking · Normaal</option>
+<option value="blind">Ranking · Blind</option>
+<option value="top1000">Eredivisie Top 1000</option>
+</select>
+<div id="ruleDemo"></div>
 <p id="challengeRules" hidden></p>
 <div id="rankRules" hidden>
-<h3>Eredivisie Top 1000</h3>
 <p>Iedere ronde kiest iemand een Eredivisiespeler. Is er nog geen plek bekend? Kies dan opnieuw.</p>
 <p>Alle spelers, ook de kiezer, raden elk één keer een plek van 1 t/m 1.000. Je ziet wie al heeft ingediend. Pas als iedereen klaar is, verschijnen de antwoorden op de ranglijn. De gele markering is de echte plek. Wie het dichtstbij zit wint. Bij gelijke afstand deel je de winst.</p>
 <p>De spelleider start de volgende ronde. De volgende deelnemer kiest dan een voetballer.</p>
@@ -250,6 +260,7 @@
 <div id="setupProgress" class="stepMeter"></div>
 <h2 id="setupTitle" tabindex="-1"></h2>
 <p id="selectionSummary"></p>
+<button type="button" id="setupRules">Bekijk spelregels</button>
 <p id="setupWarning" role="status" hidden></p>
 <small id="dataNote" hidden></small>
 <form id="start" style="display:block">

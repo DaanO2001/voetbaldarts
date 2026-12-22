@@ -84,8 +84,7 @@ function renderRoom(next){
  if(ranking&&!next.quiz)throw Error('Werk eerst supabase.sql bij om Top 1000 te spelen.')
  const challenge=challenges[config.challenge]
  setChallenge(challenge,config.survival,config.normalRanking)
- scoreRules.hidden=ranking||!!challenge
- rankRules.hidden=!ranking
+ if(ranking)activeChallenge='top1000'
  if(/^tm[1-9]\d{0,7}:[1-6]$/.test(config.key)){
    const rows=config.clubPlayers
    if(typeof config.clubName!=='string'||!Array.isArray(rows)||rows.length<2||rows.length>30000||

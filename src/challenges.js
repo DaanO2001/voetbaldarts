@@ -1,6 +1,6 @@
 const challenges={
-  closest:{title:'Dichtstbij',rules:'Kies een voetballer die zo dicht mogelijk bij het doel zit. Elke afwijking telt als strafpunten, ook boven het doel. De laagste totaalscore wint.'},
-  higher:{title:'Higher or Lower',rules:'Heeft de tweede voetballer een hogere of lagere score dan de eerste? Elk goed antwoord is één punt. De meeste punten winnen.'},
+  closest:{title:'Dichtstbij',rules:'Kies een voetballer die zo dicht mogelijk bij het doel zit. Elk punt boven of onder het doel kost één strafpunt. De laagste totaalscore wint.'},
+  higher:{title:'Higher or Lower',rules:'Heeft de tweede voetballer een hogere of lagere score dan de eerste? Elk goed antwoord is één punt. Wie na 5 of 10 vragen de meeste punten heeft, wint. Bij gelijke scores deel je de winst.'},
   blind:{title:'Ranking',rules:'Zet vijf voetballers één voor één op een vrije plek. Nummer 1 heeft de hoogste score. Elke plek ernaast kost één strafpunt. De minste strafpunten winnen.'}
 }
 const modeCaptions={
@@ -17,10 +17,8 @@ const normalRules='Zet de vijf voetballers van hoog naar laag. Gebruik de pijlen
 function isNormalRanking(){return variant.value==='blind'&&normalRanking}
 function setChallenge(game,survival=false,normal=false){
   board.classList.toggle('inChallenge',!!game)
-  challengePanel.hidden=challengeRules.hidden=!game
-  challengeRules.textContent=normal?normalRules:survival?survivalRules:game?.rules||''
-  scoreRules.hidden=!!game
-  rankRules.hidden=true
+  challengePanel.hidden=!game
+  activeChallenge=normal?'normal':survival?'survival':Object.keys(challenges).find(k=>challenges[k]===game)
   if(!game)challengePanel.replaceChildren()
 }
 function challengeLength(){return variant.value==='blind'?5:+roundCount.value}

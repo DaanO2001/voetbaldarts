@@ -274,10 +274,22 @@ soloPanel.querySelector('button').click()
 assert(!shared.gameModes.hidden)
 shared.browse.close()
 sharedMode('blind','normal')
+shared.setupRules.click()
+assert.equal(shared.ruleMode.value,'normal')
+shared.rules.close()
 shared.submitGame.click()
 assert.equal(soloPanel.querySelectorAll('.sortRanking>div').length,5)
 soloPanel.querySelector('.sortRanking button:enabled').click()
 soloPanel.querySelector('button.play').click()
+shared.rulesBtn.click()
+assert.equal(shared.ruleMode.value,'normal')
+for(const option of shared.ruleMode.options){
+ shared.ruleMode.value=option.value
+ shared.ruleMode.onchange()
+ if(shared.scoreRules.hidden)assert(shared.ruleDemo.childElementCount>=3)
+ else assert.notEqual(shared.classicRules.hidden,shared.dartRules.hidden)
+}
+shared.rules.close()
 assert.match(soloPanel.textContent,/3 van 5 goed · 2 strafpunten/)
 assert.equal(soloPanel.querySelectorAll('.rankGrid path').length,5)
 shared.Math.random=Math.random
