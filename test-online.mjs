@@ -12,6 +12,20 @@ async function call(id,action,payload={}){
  pin=result.pin;rev=result.rev
  return result
 }
+await call(1,'create',{name:'Sam',challenge:'blind',normalRanking:true,goal:5,darts:false,scores:[10,20,30,40,50]})
+await call(2,'join',{name:'Max'})
+const normalGame=await call(1,'start',{deck:[0,1,2,3,4].map(a=>({a}))})
+assert.equal(normalGame.quiz.tasks.length,5)
+const rankVote={step:0,token:normalGame.quiz.token,rev}
+await assert.rejects(call(1,'answer',{...rankVote,value:[0,1,2,3,3]}))
+await call(1,'answer',{...rankVote,value:[4,3,2,1,0]})
+await assert.rejects(call(1,'answer',{...rankVote,value:[4,3,2,1,0]}))
+assert.deepEqual((await call(3,'watch')).moves,[])
+const ranked=await call(2,'answer',{...rankVote,value:[0,1,2,3,4]})
+assert.equal(ranked.phase,'done')
+assert.equal(ranked.stats.players[0].modes.blind.wins,1)
+assert.equal(ranked.stats.players[1].modes.blind.wins,0)
+await call(1,'close')
 for(const challenge of ['higher','closest','blind']){
  await call(1,'create',{name:'A',goal:5,darts:false,scores:[10,20,30,40,50],challenge})
  await call(2,'join',{name:'B'})
@@ -232,9 +246,10 @@ mini.close()
 
 // Share one device, then carry the same group into a different game.
 const shared=screen(8)
-function sharedMode(id){
+function sharedMode(id,style='blind'){
  shared.menu.click()
  shared.gameModes.querySelector('[value='+id+']').click()
+ if(id==='blind')shared.gameModes.querySelector('[value='+style+']').click()
  shared.tileGrid.firstChild.click()
  shared.tileGrid.firstChild.click()
  shared.statButtons.firstChild.click()
@@ -258,6 +273,13 @@ assert.match(soloPanel.textContent,/Gewonnen! · 5 van 5 goed/)
 soloPanel.querySelector('button').click()
 assert(!shared.gameModes.hidden)
 shared.browse.close()
+sharedMode('blind','normal')
+shared.submitGame.click()
+assert.equal(soloPanel.querySelectorAll('.sortRanking>div').length,5)
+soloPanel.querySelector('.sortRanking button:enabled').click()
+soloPanel.querySelector('button.play').click()
+assert.match(soloPanel.textContent,/3 van 5 goed · 2 strafpunten/)
+assert.equal(soloPanel.querySelectorAll('.rankGrid path').length,5)
 shared.Math.random=Math.random
 sharedMode('blind')
 shared.num.value='2'
@@ -274,6 +296,8 @@ for(let i=0;i<10;i++){
  shared.challengePanel.querySelector('button:enabled').click()
 }
 assert.match(shared.challengePanel.textContent,/Eindstand/)
+assert.equal(soloPanel.querySelectorAll('.rankPick').length,10)
+assert.equal(soloPanel.querySelectorAll('.rankCompare option').length,2)
 sharedMode('closest')
 assert.equal(shared.names.children[1].value,'Max')
 shared.submitGame.click()

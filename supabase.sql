@@ -21,7 +21,7 @@ declare
  nickname text; val int; idx int; goal int; darts boolean; bust boolean:=false;
  was_playing boolean; game_type text; totals jsonb; person jsonb; member_key text;
  best int; gap int; attempts int; busts int; passes int; won boolean;
- survival boolean; survivors int; challenge text; step_no int; task jsonb; penalty int;
+ normal_ranking boolean; survival boolean; survivors int; challenge text; step_no int; task jsonb; penalty int;
  ranking boolean; public_quiz jsonb; was_picker boolean;
 begin
  if u is null then raise exception 'Meld je eerst aan.'; end if;
@@ -49,6 +49,7 @@ begin
  darts:=(r.config->>'darts')::boolean;
  ranking:=coalesce(r.config->>'key'='top1000',false);
    challenge:=r.config->>'challenge';
+   normal_ranking:=coalesce(challenge='blind' and r.config->'normalRanking'='true'::jsonb,false);
    survival:=coalesce(challenge='higher' and r.config->'survival'='true'::jsonb,false);
    if challenge is not null and (challenge not in ('closest','higher','blind') or ranking or darts or goal not in (5,10) or (challenge='blind' and goal<>5)) then raise exception 'Ongeldige spelmodus.'; end if;
  n:=cardinality(r.names);
@@ -70,6 +71,7 @@ begin
    r.scores:=array(select jsonb_array_elements_text(payload->'scores')::int);
    ranking:=coalesce(r.config->>'key'='top1000',false);
    challenge:=r.config->>'challenge';
+   normal_ranking:=coalesce(challenge='blind' and r.config->'normalRanking'='true'::jsonb,false);
    survival:=coalesce(challenge='higher' and r.config->'survival'='true'::jsonb,false);
    if challenge is not null and (challenge not in ('closest','higher','blind') or ranking or darts or goal not in (5,10) or (challenge='blind' and goal<>5)) then raise exception 'Ongeldige spelmodus.'; end if;
    r.phase:='lobby'; r.active:=1; r.moves:='[]'; r.quiz:='{}';
@@ -178,19 +180,34 @@ begin
    elsif action='answer' and seat<=cardinality(r.remaining) and not r.finished[seat] and not (r.quiz->>'reveal')::boolean
      and payload->'step'=r.quiz->'step' and payload->'token'=r.quiz->'token' then
      task:=r.quiz->'deck'->step_no;
-     val:=(payload->>'value')::int;
-     if val is null or r.moves @> jsonb_build_array(jsonb_build_object('seat',seat,'step',step_no)) then raise exception 'Antwoord ontbreekt of al ontvangen.'; end if;
-     if challenge='closest' then
-       penalty:=abs(r.scores[val+1]-(task->>'target')::int);
-     elsif challenge='higher' and val in (0,1) then
-       penalty:=abs(val-(r.scores[(task->>'b')::int+1]>r.scores[(task->>'a')::int+1])::int);
-     elsif challenge='blind' and val between 1 and 5 and not (r.moves @> jsonb_build_array(jsonb_build_object('seat',seat,'value',val))) then
-       select abs(val-1-count(*)) into penalty from jsonb_array_elements(r.quiz->'deck') t
-         where r.scores[(t->>'a')::int+1]>r.scores[(task->>'a')::int+1];
+     if normal_ranking then
+       if r.moves @> jsonb_build_array(jsonb_build_object('seat',seat))
+         or jsonb_typeof(payload->'value') is distinct from 'array' then raise exception 'Ongeldige ranking.'; end if;
+       if jsonb_array_length(payload->'value')<>5 or not (payload->'value' @> '[0,1,2,3,4]'::jsonb) then raise exception 'Kies vijf verschillende spelers.'; end if;
+       penalty:=0;
+       for i in 0..4 loop
+         task:=r.quiz->'deck'->((payload->'value'->>i)::int);
+         select abs(i-count(*)) into gap from jsonb_array_elements(r.quiz->'deck') t
+           where r.scores[(t->>'a')::int+1]>r.scores[(task->>'a')::int+1];
+         penalty:=penalty+gap;
+       end loop;
+       r.remaining[seat]:=penalty;
+       r.moves:=r.moves||jsonb_build_object('seat',seat,'step',0,'value',payload->'value');
+     else
+       val:=(payload->>'value')::int;
+       if val is null or r.moves @> jsonb_build_array(jsonb_build_object('seat',seat,'step',step_no)) then raise exception 'Antwoord ontbreekt of al ontvangen.'; end if;
+       if challenge='closest' then
+         penalty:=abs(r.scores[val+1]-(task->>'target')::int);
+       elsif challenge='higher' and val in (0,1) then
+         penalty:=abs(val-(r.scores[(task->>'b')::int+1]>r.scores[(task->>'a')::int+1])::int);
+       elsif challenge='blind' and val between 1 and 5 and not (r.moves @> jsonb_build_array(jsonb_build_object('seat',seat,'value',val))) then
+         select abs(val-1-count(*)) into penalty from jsonb_array_elements(r.quiz->'deck') t
+           where r.scores[(t->>'a')::int+1]>r.scores[(task->>'a')::int+1];
+       end if;
+       if penalty is null then raise exception 'Ongeldig antwoord.'; end if;
+       r.remaining[seat]:=r.remaining[seat]+penalty;
+       r.moves:=r.moves||jsonb_build_object('seat',seat,'step',step_no,'value',val);
      end if;
-     if penalty is null then raise exception 'Ongeldig antwoord.'; end if;
-     r.remaining[seat]:=r.remaining[seat]+penalty;
-     r.moves:=r.moves||jsonb_build_object('seat',seat,'step',step_no,'value',val);
    else raise exception 'Je kunt nu niet antwoorden.'; end if;
  elsif ranking then
    if r.phase<>'playing' then raise exception 'Deze ronde is gesloten.'; end if;
@@ -250,7 +267,7 @@ begin
      if survival then
        for i in 1..cardinality(r.remaining) loop r.finished[i]:=r.remaining[i]>0; end loop;
      end if;
-     if step_no+1>=goal then r.phase:='done'; end if;
+     if normal_ranking or step_no+1>=goal then r.phase:='done'; end if;
      if challenge='blind' and r.phase='playing' then r.quiz:=r.quiz||jsonb_build_object('step',step_no+1);
      else r.quiz:=r.quiz||jsonb_build_object('reveal',true); end if;
    end if;
@@ -275,7 +292,7 @@ begin
      member_key:=r.members[i]::text;
      person:=coalesce(totals->member_key,'{}');
      select count(*) filter(where challenge is not null or m->>'action'='pick'),count(*) filter(where m->>'bust'='true'),
-       count(*) filter(where m->>'action'='pass'),max(abs((m->>'value')::int-(r.quiz->>'answer')::int))
+       count(*) filter(where m->>'action'='pass'),max(case when ranking then abs((m->>'value')::int-(r.quiz->>'answer')::int) end)
        into attempts,busts,passes,gap from jsonb_array_elements(r.moves) m where (m->>'seat')::int=i;
      won:=case when survival then not r.finished[i] when ranking then gap=best when darts then r.remaining[i]=0 else r.remaining[i]=best end;
      totals:=totals||jsonb_build_object(member_key,jsonb_build_object(
@@ -297,8 +314,8 @@ begin
  if challenge is not null then
    step_no:=(r.quiz->>'step')::int;
    public_quiz:=(r.quiz-'deck')||jsonb_build_object(
-     'supportsSurvival',true,'out',coalesce((select jsonb_agg(s) from generate_subscripts(r.finished,1) s where r.finished[s]),'[]'),
-     'tasks',(select jsonb_agg(t order by k) from jsonb_array_elements(r.quiz->'deck') with ordinality h(t,k) where k<=step_no+1),
+     'supportsRanking',true,'supportsSurvival',true,'out',coalesce((select jsonb_agg(s) from generate_subscripts(r.finished,1) s where r.finished[s]),'[]'),
+     'tasks',(select jsonb_agg(t order by k) from jsonb_array_elements(r.quiz->'deck') with ordinality h(t,k) where normal_ranking or k<=step_no+1),
      'voted',coalesce((select jsonb_agg(m->'seat' order by (m->>'seat')::int) from jsonb_array_elements(r.moves) m where m->'step'=r.quiz->'step'),'[]'));
    if r.phase='playing' and not (r.quiz->>'reveal')::boolean then
      select coalesce(jsonb_agg(m),'[]') into r.moves from jsonb_array_elements(r.moves) m

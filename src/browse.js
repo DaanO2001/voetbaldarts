@@ -101,6 +101,30 @@ function progress(el,step,total){
   el.textContent='Stap '+step+' van '+total
   el.style.setProperty('--progress',step/total*100+'%')
 }
+let normalRanking=false
+function chooseRanking(online){
+  browseGames(online)
+  browseTitle.textContent='Hoe wil je ranken?'
+  browseBack.onclick=()=>browseGames(online)
+  gameModes.replaceChildren()
+  for(const [value,title,caption] of [
+    ['normal','Normaal','Bekijk alle vijf en pas de volgorde aan.'],
+    ['blind','Blind','Kies één plek per speler. Je keuze staat vast.']
+  ]){
+    const button=document.createElement('button')
+    button.className='wideMode'
+    button.value=value
+    button.textContent=title
+    const hint=document.createElement('small')
+    hint.textContent=caption
+    button.append(hint)
+    button.onclick=()=>{
+      normalRanking=value==='normal'
+      browseGames(online,'blind')
+    }
+    gameModes.append(button)
+  }
+}
 function browseGames(online,selected,group){
   progress(browseProgress,!selected?1:group?3:2,selected==='classic'?6:5)
   browseProgress.hidden=!selected
@@ -112,6 +136,7 @@ function browseGames(online,selected,group){
   browseBack.onclick=()=>{
     if(browse.classList.contains('searching'))return browseGames(online,selected,group)
     if(group)return browseGames(online,selected)
+    if(selected==='blind')return chooseRanking(online)
     if(selected)return browseGames(online)
     browse.close()
   }
@@ -188,7 +213,7 @@ function browseGames(online,selected,group){
         }
       }
       button.value=option.value
-      button.onclick=()=>rank?configure():option.value==='customDarts'?customDarts():browseGames(online,option.value)
+      button.onclick=()=>option.value==='blind'?chooseRanking(online):rank?configure():option.value==='customDarts'?customDarts():browseGames(online,option.value)
       gameModes.append(button)
     }
   }
@@ -318,7 +343,7 @@ function showStep(step){
   challengeIntro.hidden=!challenge
   roundOptions.hidden=!challenge||variant.value==='blind'
   if(challenge&&!stat){
-    challengeIntro.textContent=isSurvival()?survivalRules:challenge.rules
+    challengeIntro.textContent=isNormalRanking()?normalRules:isSurvival()?survivalRules:challenge.rules
     if(new Set(categories[mode.value][1].map(p=>p[1])).size<(variant.value==='blind'?5:2)){
       setupWarning.hidden=false
       setupWarning.textContent='Te weinig verschillende scores. Kies een andere statistiek.'
@@ -335,7 +360,7 @@ function showStep(step){
   for(const input of names.children)input.disabled=hosting||step!=='players'
   setupTitle.textContent=stat?'Kies je statistiek':target?'Stel je doel in':hosting?'Spel hosten':'Wie spelen er mee?'
   selectionSummary.textContent=rank?'Eredivisie Top 1000':stat?labels[mode.value][1]:
-    labels[mode.value].slice(1,3).join(' · ')+(target?'':challenge?' · '+challenge.title:variant.value==='classic'?' · Doel '+goal.value:' · Darten vanaf '+variant.value)
+    labels[mode.value].slice(1,3).join(' · ')+(target?'':challenge?' · '+challenge.title+(variant.value==='blind'?(normalRanking?' · Normaal':' · Blind'):''):variant.value==='classic'?' · Doel '+goal.value:' · Darten vanaf '+variant.value)
   submitGame.textContent=target?'Verder':room?'Terug naar lobby':hosting?'Kamer maken':'Start spel'
   settings.scrollTop=0
   setupTitle.focus({preventScroll:true})

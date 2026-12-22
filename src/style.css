@@ -754,3 +754,23 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 .challengeScale span{display:grid;place-items:center;position:relative;transform:translateX(-50%);border-radius:50%;background:white;color:var(--navy);font-size:12px;font-weight:700;width:24px;height:24px}
 @media(prefers-reduced-motion:no-preference){.challengeScale span{animation:markDistance .4s ease-out}}
 @keyframes markDistance{from{left:50%}}
+
+.sortRanking,.rankCompare{display:grid;gap:8px;min-width:0}
+.sortRanking>div{display:grid;grid-template-columns:auto auto minmax(0,1fr) 40px 40px;align-items:center;gap:8px;background:var(--navy);padding:8px;border-radius:12px}
+.sortRanking b,.rankPick span{font-size:clamp(12px,3vw,16px);line-height:1.3}
+#challengePanel .sortRanking button{padding:0;min-height:44px;background:#214a80;font-size:20px}
+#challengePanel .sortRanking button:disabled{opacity:.3}
+.rankGrid{display:grid;grid-template-columns:minmax(0,1fr) 12% minmax(0,1fr);grid-template-rows:auto repeat(5,1fr);row-gap:8px}
+.rankGrid small{color:white;letter-spacing:normal;font-weight:600;align-self:end}
+.rankGrid svg{grid-column:2;grid-row:2/7;width:100%;height:100%;min-height:0;fill:none;stroke-width:2}
+.rankGrid path{vector-effect:non-scaling-stroke}
+.rankPick{display:grid;align-content:center;gap:4px;padding:8px;border-radius:12px;background:var(--navy);border:1px solid #335585}
+.rankPick>div{display:flex;align-items:center;justify-content:space-between;font-size:14px;gap:4px}
+.rankPick b{color:var(--muted)}
+.rankPick strong{color:var(--lime)}
+.rankPick.exact{border-color:#62e7ac}
+.rankPick.exact strong{color:#62e7ac}
+.rankCompare>strong{color:var(--lime)}
+#challengePanel :is(.rankPick,.sortRanking) .avatar{width:32px;height:32px;flex:none;font-size:12px}
+@media(max-width:380px){#challengePanel:has(.rankCompare,.sortRanking){padding:12px}.sortRanking>div{gap:4px}.rankPick>div{font-size:12px;flex-wrap:wrap}}
+@media(prefers-reduced-motion:no-preference){.rankGrid path{stroke-dasharray:1;animation:drawRanking .55s ease-out backwards}@keyframes drawRanking{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}}

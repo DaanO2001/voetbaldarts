@@ -83,7 +83,7 @@ function renderRoom(next){
  const ranking=config.key==='top1000'
  if(ranking&&!next.quiz)throw Error('Werk eerst supabase.sql bij om Top 1000 te spelen.')
  const challenge=challenges[config.challenge]
- setChallenge(challenge,config.survival)
+ setChallenge(challenge,config.survival,config.normalRanking)
  scoreRules.hidden=ranking||!!challenge
  rankRules.hidden=!ranking
  if(/^tm[1-9]\d{0,7}:[1-6]$/.test(config.key)){
@@ -115,7 +115,7 @@ function renderRoom(next){
  leaveBtn.textContent=host?'Kamer sluiten':'Verlaten'
  forcePass.hidden=!!challenge||ranking||!host||phase!=='playing'||seat===next.active
  {
-   roomInfo.textContent=challenge?challenge.title+(config.survival?' · Survival':'')+' · '+categories[config.key][0]:ranking?'Eredivisie Top 1000 · Minimaal 2 spelers':categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
+   roomInfo.textContent=challenge?challenge.title+(config.challenge==='blind'?(config.normalRanking?' · Normaal':' · Blind'):'')+(config.survival?' · Survival':'')+' · '+categories[config.key][0]:ranking?'Eredivisie Top 1000 · Minimaal 2 spelers':categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
    roomCode.textContent=pin.slice(0,3)+' '+pin.slice(3)
    qr.hidden=!host&&!next.watching
    invite.textContent=next.watching&&phase==='lobby'?'Je kijkt mee. Wacht tot de spelleider start.':next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe kamerfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':!qr.hidden?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Wacht tot de spelleider start.'
@@ -232,7 +232,7 @@ start.onsubmit=e=>{
  const checked=categories[selected].checked
  const roomKey=checked&&!selected.startsWith('tm')?(selected==='bosch'?'tm404:2':'tm'+selected):selected
  return send(room?'configure':'create',{
-   name:hostName.value.trim(),key:roomKey,survival:isSurvival()||undefined,challenge:challenges[variant.value]?variant.value:undefined,goal:challenges[variant.value]?challengeLength():rank?1000:+variant.value||+goal.value,
+   name:hostName.value.trim(),key:roomKey,normalRanking:isNormalRanking()||undefined,survival:isSurvival()||undefined,challenge:challenges[variant.value]?variant.value:undefined,goal:challenges[variant.value]?challengeLength():rank?1000:+variant.value||+goal.value,
    ...(roomKey.startsWith('tm')?{clubName:labels[selected][1],clubPlayers:categories[selected][1].map(([n,v])=>[n,v])}:{}),
    darts:!rank&&!!+variant.value,scores:categories[selected][1].map(p=>p[1])
  })
@@ -276,7 +276,7 @@ function updateLobbyStart(){
 }
 lobbyName.oninput=updateLobbyStart
 lobbyName.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();beginBtn.click()}}
-beginBtn.onclick=()=>room.config.challenge&&(!room.quiz||(room.config.survival&&!room.quiz.supportsSurvival))?say('Voer eerst de nieuwe supabase.sql uit.'):send('start',{hostName:lobbyName.value.trim()})
+beginBtn.onclick=()=>room.config.challenge&&(!room.quiz||(room.config.normalRanking&&!room.quiz.supportsRanking)||(room.config.survival&&!room.quiz.supportsSurvival))?say('Voer eerst de nieuwe supabase.sql uit.'):send('start',{hostName:lobbyName.value.trim()})
 leaveBtn.onclick=()=>{
  if(room.host){if(confirm('Kamer voor iedereen sluiten?'))send('close')}
  else leave()
