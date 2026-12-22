@@ -1067,7 +1067,7 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 </div>
 <div id="dartRules" hidden>
 <h3 id="dartTitle"></h3>
-<p>Trek de punten van elke gekozen voetballer af van je score. Wie als eerste precies op nul komt, wint.</p>
+<p>Je mag maximaal <b>180 punten per beurt</b> inzetten. Is een voetballer meer waard? Kies dan opnieuw zonder je beurt te verliezen. De punten van een geldige inzet gaan van je score af. Wie als eerste precies op nul komt, wint.</p>
 <div class="example">Voorbeeld · Premier League · Carrièregoals<br>
 <strong id="dartExample"></strong>
 <div class="track"><div id="dartProgress"></div></div>
@@ -1167,6 +1167,7 @@ const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&g
 for(let i=1;i<=8;i++)num.add(new Option(i===1?'Solo':i+' spelers',i))
 function fields(values){names.replaceChildren();if(+num.value>1)for(let i=0;i<+num.value;i++){let el=document.createElement('input');el.placeholder='Speler '+(i+1);el.maxLength=18;el.setAttribute('aria-label',el.placeholder);el.value=values[i]||'';el.oninput=()=>el.setCustomValidity('');names.append(el)}}
 num.onchange=()=>fields(Array.from(names.children,x=>x.value))
+const maxDartScore=180
 let darts=false, recent=null
 variant.onchange=()=>{classicGoal.hidden=goal.disabled=variant.value!=='classic'}
 function setup(group=labels[key][0],name=labels[key][1]){
@@ -1213,7 +1214,7 @@ function move(p){
     log.unshift([t.name,p[0],p[1],bust])
   }else t.status='Gestopt'
   lastOut=t.status==='Af'?t.name:''
-  const largestRest=Math.max(...team.map(y=>y.points))
+  const largestRest=Math.min(maxDartScore,Math.max(...team.map(y=>y.points)))
   done=darts ? t.points===0||!players.some(x=>x[1]>0&&x[1]<=largestRest&&!used.includes(x))
              : team.every(x=>x.status)||used.length===players.length
   if(!done){do{turn=(turn+1)%team.length}while(team[turn].status)}
@@ -1224,7 +1225,7 @@ function showMissed(){
   missed.hidden=!done
   if(!done)return
   const chosen=new Set(used)
-  const available=players.filter(p=>p[1]>0&&!chosen.has(p)).sort((a,b)=>b[1]-a[1])
+  const available=players.filter(p=>p[1]>0&&(!darts||p[1]<=maxDartScore)&&!chosen.has(p)).sort((a,b)=>b[1]-a[1])
   missed.innerHTML='<h2>Beste ongekozen spelers</h2>'+team.map(t=>{
     const room=t.before??remaining(t)
     const picks=available.filter(p=>p[1]<=room).slice(0,5)
@@ -1289,6 +1290,11 @@ function portrait(name){
   }
   return avatar
 }
+function exceedsDartLimit(player){
+  if(!darts||!player||player[1]<=maxDartScore)return false
+  msg.textContent='Deze speler is meer dan 180 punten waard. Kies een andere speler.'
+  return true
+}
 function selectedPlayer(){
   if(hits[idx])return hits[idx]
   const text=query.value.trim().toLowerCase()
@@ -1343,7 +1349,7 @@ hits=players.filter(([n,v,a])=>norm(n).includes(q)||norm(a||"").includes(q)).sor
 let shown=0;function showBatch(){const next=hits.slice(shown,shown+60);shown+=next.length;next.forEach(p=>{let b=document.createElement('button');b.type='button';if(key==='top1000')rankTile(b,p,used.includes(p));else{b.innerHTML='<span class="playerLabel">'+esc(p[0])+(used.includes(p)?' · al ingezet':'')+clubMarkup(p[0])+'</span>';b.prepend?.(portrait(p[0]))}b.onclick=()=>{if(onFootballerChosen)return onFootballerChosen(p);query.value=p[0];clearOptions();query.blur()};options.append(b)});linkClubs(options)}showBatch();options.onscroll=()=>{if(shown<hits.length&&options.scrollTop+options.clientHeight>=options.scrollHeight-60)showBatch()};options.more=showBatch
 if(!hits.length)msg.textContent='Geen speler gevonden in deze selectie.'}
 query.onkeydown=e=>{if(e.key==='Escape')clearOptions();if(hits.length&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();idx=idx<0&&e.key==='ArrowUp'?hits.length-1:(idx+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;while(options.children.length<=idx&&options.children.length<hits.length)options.more();Array.from(options.children).forEach((b,i)=>b.className=i===idx?'active':'');options.children[idx].scrollIntoView({block:'nearest'})}}
-pick.onsubmit=e=>{e.preventDefault();let p=selectedPlayer();if(!p){msg.textContent='Kies een speler uit de zoeklijst.';return}clearOptions();if(used.includes(p)){msg.textContent='Deze speler heb je al ingezet.';return}used.push(p);query.value="";move(p);query.blur()}
+pick.onsubmit=e=>{e.preventDefault();let p=selectedPlayer();if(exceedsDartLimit(p))return;if(!p){msg.textContent='Kies een speler uit de zoeklijst.';return}clearOptions();if(used.includes(p)){msg.textContent='Deze speler heb je al ingezet.';return}used.push(p);query.value="";move(p);query.blur()}
 
 function updateRules(countdown,goalPoints){
   classicRules.hidden=countdown
@@ -2169,6 +2175,7 @@ pick.onsubmit=e=>{
  e.preventDefault()
  if(room.seat!==room.active||done)return
  const p=selectedPlayer()
+ if(exceedsDartLimit(p))return
  if(!p||used.includes(p)){msg.textContent=p?'Deze speler is al ingezet.':'Kies een speler uit de zoeklijst.';return}
  if(key==='top1000')return chooseRankPlayer(p)
  send('pick',{index:players.indexOf(p)})

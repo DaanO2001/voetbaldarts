@@ -64,6 +64,21 @@ variant.value='4';game('fixture',4)
 play('Drie');play('Een');play('Vier')
 assert(done&&heading.textContent.includes('Geen winnaar'))
 variant.value='classic'
+categories.fixture[1]=[['Maximum',180],['Te hoog',181],['Laag',1]]
+for(const value of [101,301,501,701]){
+  variant.value=String(value);game('fixture',value)
+  play('Te hoog')
+  assert(msg.textContent.includes('180'))
+  assert.equal(used.length,0);assert.equal(log.length,0);assert.equal(turn,0)
+  assert.equal(team[0].points,value)
+  play('Maximum')
+  assert.equal(team[0].points,value<180?value:value-180)
+  assert.equal(turn,1)
+  play('Laag')
+  assert(done&&!missed.innerHTML.includes('Te hoog'))
+}
+variant.value='classic';game('fixture',500);play('Te hoog')
+assert.equal(team[0].points,181)
 // Check points, turn order and end conditions against an independent model.
 let seedValue=107
 function randomInt(n){seedValue=(1664525*seedValue+1013904223)>>>0;return seedValue%n}

@@ -100,7 +100,7 @@ begin
        while r.finished[r.active] loop r.active:=r.active%n+1; end loop;
        if darts and not exists(
          select from unnest(r.scores) with ordinality s(v,k)
-         where v>0 and v<=any(r.remaining)
+         where v between 1 and 180 and v<=any(r.remaining)
            and not (r.moves @> jsonb_build_array(jsonb_build_object('idx',k-1)))
        ) then r.phase:='done'; end if;
      end if;
@@ -167,6 +167,7 @@ begin
      idx:=(payload->>'index')::int;
      val:=r.scores[idx+1];
      if val is null or val<0 or r.moves @> jsonb_build_array(jsonb_build_object('idx',idx)) then raise exception 'Speler ongeldig of al ingezet.'; end if;
+     if darts and val>180 then raise exception 'Maximaal 180 punten per beurt. Kies een andere speler.'; end if;
      bust:=darts and val>r.remaining[i];
      if not bust then r.remaining[i]:=r.remaining[i]-val; end if;
      r.finished[i]:=r.remaining[i]<=0;
@@ -178,7 +179,7 @@ begin
    if not(false=any(r.finished)) or (darts and r.remaining[i]=0)
      or (action='pick' and not exists(
        select from unnest(r.scores) with ordinality s(v,k)
-       where (not darts or (v>0 and v<=any(r.remaining)))
+       where (not darts or (v between 1 and 180 and v<=any(r.remaining)))
        and not (r.moves @> jsonb_build_array(jsonb_build_object('idx',k-1)))
      )) then r.phase:='done';
    else

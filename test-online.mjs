@@ -23,6 +23,22 @@ assert.equal(displayOnly.seat,null)
 assert.deepEqual(displayOnly.names,['Sam'])
 await call(1,'close')
 for(const darts of [true,false]){
+ await call(1,'create',{name:'Host',goal:501,darts,scores:[180,181,1]})
+ await call(2,'join',{name:'Sam'})
+ await call(1,'start')
+ if(darts){
+   await assert.rejects(call(1,'pick',{index:1}),/180/)
+   const state=await call(1,'read')
+   assert.equal(state.active,1)
+   assert.deepEqual(state.moves,[])
+ }
+ assert.equal((await call(1,'pick',{index:0})).moves[0].bust,false)
+ const next=await call(2,'pick',{index:2})
+ assert.equal(next.phase,darts?'done':'playing')
+ if(!darts)assert.equal((await call(1,'pick',{index:1})).phase,'done')
+ await call(1,'close')
+}
+for(const darts of [true,false]){
  await call(1,'create',{goal:101,darts,scores:[96,20,5,4]})
  await call(2,'join',{name:'Sam'})
  await assert.rejects(call(3,'join',{name:'sam'}))

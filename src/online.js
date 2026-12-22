@@ -271,6 +271,7 @@ pick.onsubmit=e=>{
  e.preventDefault()
  if(room.seat!==room.active||done)return
  const p=selectedPlayer()
+ if(exceedsDartLimit(p))return
  if(!p||used.includes(p)){msg.textContent=p?'Deze speler is al ingezet.':'Kies een speler uit de zoeklijst.';return}
  if(key==='top1000')return chooseRankPlayer(p)
  send('pick',{index:players.indexOf(p)})
