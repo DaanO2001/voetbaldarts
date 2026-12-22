@@ -270,7 +270,6 @@ small,label{color:#c6dcff}
 
 #throwBtn:disabled{opacity:1;filter:none}
 #choices #hold:disabled{opacity:1;filter:none}
-#skipBtn{background:#1b58aa;border-color:#427fde}
 #hold{background:#102e55;border-color:#4672a8}
 
 #stand{position:relative;display:flex;gap:var(--space-12);scroll-snap-type:x proximity;padding:0 0 var(--space-4);margin-bottom:var(--space-12);scrollbar-width:thin}
@@ -419,7 +418,6 @@ summary::-webkit-details-marker{display:none}
 #activeCard #who{margin:0;font-size:clamp(24px,5.6vw,36px);line-height:1.12;letter-spacing:-.7px;font-weight:900;color:#fff;overflow-wrap:anywhere;text-wrap:balance}
 #who:before{content:'';display:inline-block;width:.32em;height:.76em;background:var(--lime);border-radius:3px;margin-right:var(--space-8);transform:skew(-10deg)}
 #forcePass{margin-top:var(--space-16);align-self:flex-end;min-height:44px;font-size:14px;padding:var(--space-12) var(--space-16);background:#031c4066;border:1px solid #ffffff70;color:white}
-#forcePass:hover{background:#031c4099}
 #stand .person.mine{border-left-color:var(--lime);background:#17385e}
 #stand .person.mine b{color:var(--lime)}
 #stand .person{background:color-mix(in srgb,var(--card) 38%,#0b2441);border-left:4px solid var(--card)}
@@ -434,7 +432,7 @@ summary::-webkit-details-marker{display:none}
   #forcePass{width:100%}
 
 }
-#choices #skipBtn,#choices #hold:not(:disabled){background:transparent;color:#c5d6e9;border-color:#365477}
+#choices #hold:not(:disabled){background:transparent;color:#c5d6e9;border-color:#365477}
 #history{background:transparent;border:0;padding:var(--space-8) 0 var(--space-16)}
 #history h2{color:#a7c1dc;font-size:17px}
 #history .entry{padding:var(--space-12) 0;font-size:14px;color:#ccdef3}
@@ -448,7 +446,9 @@ summary::-webkit-details-marker{display:none}
 :is(#playPanel,#rankForm,#challengePanel) input:focus{outline:2px solid white;outline-offset:0}
 #choices button:enabled:focus-visible,#rankForm .play:focus-visible{outline:2px solid var(--navy);outline-offset:2px}
 #challengePanel .challengeOptions button{color:white}
-#playPanel #choices :is(#skipBtn,#hold):enabled{color:var(--navy);border-color:#806910}
+#choices #skipBtn:enabled,#forcePass{background:#c5263e;color:white;border-color:#c5263e}
+#choices #skipBtn:enabled:hover,#forcePass:hover{background:#a41930;border-color:#a41930}
+#playPanel #choices #hold:enabled{color:var(--navy);border-color:#806910}
 #playPanel #msg{color:white}
 #playPanel:has(#pick[hidden]):has(#again[hidden]):has(#heading:empty){display:none}
 #roster .entry button{display:grid;place-items:center;flex:0 0 44px;height:44px;color:#a6bdd8;border:0;background:transparent}
@@ -765,10 +765,8 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 .sortRanking b,.rankPick span{font-size:clamp(12px,3vw,16px);line-height:1.3}
 #challengePanel .sortRanking button{padding:0;min-height:44px;background:#214a80;font-size:20px}
 #challengePanel .sortRanking button:disabled{opacity:.3}
-.rankGrid{display:grid;grid-template-columns:minmax(0,1fr) 12% minmax(0,1fr);grid-template-rows:auto repeat(5,1fr);row-gap:8px}
+.rankGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto repeat(5,1fr);gap:8px}
 .rankGrid small{color:white;letter-spacing:normal;font-weight:600;align-self:end}
-.rankGrid svg{grid-column:2;grid-row:2/7;width:100%;height:100%;min-height:0;fill:none;stroke-width:2}
-.rankGrid path{vector-effect:non-scaling-stroke}
 .rankPick{display:grid;align-content:center;gap:4px;padding:8px;border-radius:12px;background:var(--navy);border:1px solid #335585}
 .rankPick>div{display:flex;align-items:center;justify-content:space-between;font-size:14px;gap:4px}
 .rankPick b{color:var(--muted)}
@@ -778,7 +776,6 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 .rankCompare>strong{color:var(--lime)}
 #challengePanel :is(.rankPick,.sortRanking) .avatar{width:32px;height:32px;flex:none;font-size:12px}
 @media(max-width:380px){#challengePanel:has(.rankCompare,.sortRanking){padding:12px}.sortRanking>div{gap:4px}.rankPick>div{font-size:12px;flex-wrap:wrap}}
-@media(prefers-reduced-motion:no-preference){.rankGrid path{stroke-dasharray:1;animation:drawRanking .55s ease-out backwards}@keyframes drawRanking{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}}
 
 #setupRules{padding:8px 0;background:transparent;color:var(--lime);font-size:14px;border:none;text-decoration:underline;text-underline-offset:4px}
 #ruleMode{width:100%;margin-bottom:16px;min-width:0;font-size:16px}

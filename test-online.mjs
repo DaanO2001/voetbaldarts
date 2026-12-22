@@ -291,7 +291,7 @@ for(const option of shared.ruleMode.options){
 }
 shared.rules.close()
 assert.match(soloPanel.textContent,/3 van 5 goed · 2 strafpunten/)
-assert.equal(soloPanel.querySelectorAll('.rankGrid path').length,5)
+assert.equal(soloPanel.querySelectorAll('.rankGrid svg').length,0)
 shared.Math.random=Math.random
 sharedMode('blind')
 shared.num.value='2'
@@ -309,6 +309,7 @@ for(let i=0;i<10;i++){
 }
 assert.match(shared.challengePanel.textContent,/Eindstand/)
 assert.equal(soloPanel.querySelectorAll('.rankPick').length,10)
+assert.equal(soloPanel.querySelector('.rankGrid svg'),null)
 assert.equal(soloPanel.querySelectorAll('.rankCompare option').length,2)
 sharedMode('closest')
 assert.equal(shared.names.children[1].value,'Max')

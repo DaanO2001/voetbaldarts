@@ -309,19 +309,13 @@ function showRanking(rows,selected,order,pool,add){
     const exact=order.filter((idx,i)=>idx===row.picks[i]).length
     summary.textContent=exact===5?'Perfect · 5 van 5 goed':exact+' van 5 goed · '+row.score+' strafpunten'
     add('small',rows.length>1?row.name:'Jouw lijst',grid)
-    add('small','',grid)
     add('small','Juiste volgorde',grid)
-    const lines=document.createElementNS('http://www.w3.org/2000/svg','svg')
-    lines.setAttribute('viewBox','0 0 100 500')
-    lines.setAttribute('preserveAspectRatio','none')
-    lines.setAttribute('aria-hidden','true')
-    grid.append(lines)
     function card(index,i,actual){
       const el=add('div','',grid)
       const place=order.indexOf(index)
       const correct=row.picks[place]===index
       el.className='rankPick'+(correct?' exact':'')
-      el.style.gridColumn=actual?'3':'1'
+      el.style.gridColumn=actual?'2':'1'
       el.style.gridRow=String(i+2)
       const top=add('div','',el)
       add('b','#'+(i+1),top)
@@ -330,13 +324,6 @@ function showRanking(rows,selected,order,pool,add){
       add('span',pool[index][0],el)
     }
     row.picks.forEach((index,i)=>{
-      const dest=order.indexOf(index)
-      const y=i*100+50,z=dest*100+50
-      const path=document.createElementNS(lines.namespaceURI,'path')
-      path.setAttribute('d','M0 '+y+' C50 '+y+' 50 '+z+' 100 '+z)
-      path.setAttribute('stroke',dest===i?'#62e7ac':'#8cb9ff')
-      path.setAttribute('pathLength','1')
-      lines.append(path)
       card(index,i,false)
       card(order[i],i,true)
     })
