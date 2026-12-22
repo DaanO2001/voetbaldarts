@@ -314,10 +314,11 @@ function showStep(step){
     }
   }
   const challenge=challenges[variant.value]
+  higherOptions.hidden=variant.value!=='higher'
   challengeIntro.hidden=!challenge
   roundOptions.hidden=!challenge||variant.value==='blind'
   if(challenge&&!stat){
-    challengeIntro.textContent=challenge.rules
+    challengeIntro.textContent=isSurvival()?survivalRules:challenge.rules
     if(new Set(categories[mode.value][1].map(p=>p[1])).size<(variant.value==='blind'?5:2)){
       setupWarning.hidden=false
       setupWarning.textContent='Te weinig verschillende scores. Kies een andere statistiek.'

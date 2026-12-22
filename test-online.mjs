@@ -69,6 +69,37 @@ for(const challenge of ['higher','closest','blind']){
  await call(5,'answer',{...vote,token:restarted.quiz.token})
  await call(1,'close')
 }
+for(const count of [1,3]){
+ const deck=Array.from({length:5},()=>({a:0,b:1}))
+ await call(1,'create',{name:'Host',goal:5,darts:false,scores:[10,20],challenge:'higher',survival:true})
+ for(let i=2;i<=count;i++)await call(i,'join',{name:'P'+i})
+ const first=await call(1,'start',{deck})
+ const answer=(i,step,value)=>call(i,'answer',{step,token:first.quiz.token,value})
+ const miss=await answer(1,0,0)
+ if(count===1){
+   assert.equal(miss.phase,'done')
+   assert.equal(miss.stats.players[0].modes.higher.wins,0)
+ }else{
+   assert.deepEqual(miss.quiz.out,[])
+   await answer(2,0,1)
+   const reveal=await answer(3,0,1)
+   assert.deepEqual(reveal.quiz.out,[1])
+   await call(1,'advance')
+   await assert.rejects(answer(1,1,1))
+   await answer(2,1,0)
+   const end=await answer(3,1,1)
+   assert.equal(end.phase,'done')
+   assert.deepEqual(end.quiz.out,[1,2])
+   assert.equal(end.stats.players[2].modes.higher.wins,1)
+ }
+ const restart=await call(1,'start',{deck})
+ assert.deepEqual(restart.quiz.out,[])
+ let end
+ for(let i=1;i<=count;i++)end=await call(i,'answer',{step:0,token:restart.quiz.token,value:0})
+ assert.equal(end.phase,'done')
+ assert.equal(end.stats.players.reduce((n,p)=>n+p.modes.higher.wins,0),count===1?0:1)
+ await call(1,'close')
+}
 await call(1,'create',{goal:101,darts:true,scores:[96,5]})
 await call(1,'start',{hostName:'Daan'})
 await call(1,'close')
@@ -208,6 +239,26 @@ function sharedMode(id){
  shared.tileGrid.firstChild.click()
  shared.statButtons.firstChild.click()
 }
+// Drawing the highest two remaining values in order makes Lower correct.
+shared.Math.random=()=>0
+sharedMode('higher')
+shared.higherStyle.value='survival'
+shared.higherStyle.onchange()
+shared.submitGame.click()
+const soloPanel=shared.challengePanel
+soloPanel.querySelector('button').click()
+assert.match(soloPanel.textContent,/Spel afgelopen.*Je bent af/)
+assert(!soloPanel.textContent.includes('Volgende vraag'))
+soloPanel.querySelector('button.play').click()
+for(let step=1;step<=5;step++){
+ soloPanel.querySelectorAll('button')[1].click()
+ if(step<5)soloPanel.querySelector('button.play').click()
+}
+assert.match(soloPanel.textContent,/Gewonnen! · 5 van 5 goed/)
+soloPanel.querySelector('button').click()
+assert(!shared.gameModes.hidden)
+shared.browse.close()
+shared.Math.random=Math.random
 sharedMode('blind')
 shared.num.value='2'
 shared.num.onchange()
