@@ -21,6 +21,8 @@ globalThis.setInterval=()=>{}
 eval(h.split('<script>')[1].split('</script>')[0]+`
 assert.equal(players.length,5227);assert.equal(players.find(p=>p[0]==='Dennis Bergkamp')[1],87);assert(players.some(p=>p[1]===0));for(const k of ['topscere','topscec','totalCL','totalNL2','totalL1','totalIT1','totalES1','totalFR1']){assert(categories[k][1].some(p=>p[1]===0),k);assert(categories[k][1].every(p=>Number.isInteger(p[1])),k)}assert.equal(categories.topscere[1].length,8150);setup();assert.equal(mode.value,'career');filterStats('Land','Brazilië');assert.equal(mode.value,'3439:1');assert.equal(categories['3439:1'][1][0][1],143);assert.equal(categories['610:2'][1].find(p=>p[0]==='Johan Cruijff')[1],270)
 let e={preventDefault(){}}
+const originalRandom=Math.random
+Math.random=()=>0
 function play(value){query.value=value;pick.onsubmit(e)}
 function game(k,g){names.children=[{value:'Daan'},{value:'Sam'}];mode.value=k;goal.value=g;start.onsubmit(e)}
 for(let [id,n,g] of [['ES1','Lionel Messi',474],['CL','Cristiano Ronaldo',140],['NL2','Ruud van Nistelrooy',17],['NL2','Gerald Sibon',34],['FR1','Roger Courtois',202],['FR1','Raymond Kopa',75],['IT1','Francesco Totti',250],['L1','Gerd Müller',365],['FR1','Delio Onnis',299]]){let a=categories['total'+id][1];assert.equal(a.find(p=>p[0]===n)[1],g);console.log(id,a.length,n,g)}
@@ -68,17 +70,19 @@ categories.fixture[1]=[['Maximum',180],['Te hoog',181],['Laag',1]]
 for(const value of [101,301,501,701]){
   variant.value=String(value);game('fixture',value)
   play('Te hoog')
-  assert(msg.textContent.includes('180'))
-  assert.equal(used.length,0);assert.equal(log.length,0);assert.equal(turn,0)
+  assert(log[0][3])
+  assert.equal(used.length,1);assert.equal(log.length,1);assert.equal(turn,1)
   assert.equal(team[0].points,value)
   play('Maximum')
-  assert.equal(team[0].points,value<180?value:value-180)
-  assert.equal(turn,1)
+  assert.equal(team[1].points,value<180?value:value-180)
+  assert.equal(turn,0)
   play('Laag')
   assert(done&&!missed.innerHTML.includes('Te hoog'))
 }
 variant.value='classic';game('fixture',500);play('Te hoog')
 assert.equal(team[0].points,181)
+Math.random=()=>0.99;game('fixture',500);assert.equal(turn,1)
+Math.random=originalRandom
 // Check points, turn order and end conditions against an independent model.
 let seedValue=107
 function randomInt(n){seedValue=(1664525*seedValue+1013904223)>>>0;return seedValue%n}
@@ -90,7 +94,7 @@ for(let round=0;round<160;round++){
   names.children=points.map((_,i)=>({value:'Test'+i}))
   mode.value='fixture';variant.value=down?String(goalValue):'classic';goal.value=goalValue
   start.onsubmit(e)
-  let active=0
+  let active=turn
   while(pool.length){
     const [[name,value]]=pool.splice(randomInt(pool.length),1)
     assert.equal(turn,active)

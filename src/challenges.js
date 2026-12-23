@@ -66,7 +66,7 @@ function startChallenge(){
   playLocal(config,people)
 }
 function playLocal(config,people,pool=categories[config.key][1]){
-  renderChallenge({config,pool,names:people,playingCount:people.length,host:true,phase:'playing',seat:1,moves:[],
+  renderChallenge({config,pool,names:people,playingCount:people.length,host:true,phase:'playing',seat:1+Math.floor(Math.random()*people.length),moves:[],
     quiz:{tasks:makeDeck(config,pool),step:0,out:[],voted:[],reveal:false}})
 }
 function renderChallenge(state){
@@ -113,14 +113,14 @@ function renderChallenge(state){
     q.step++
     q.reveal=false
     q.voted=[]
-    state.seat=active[0]
+    state.seat=active[Math.floor(Math.random()*active.length)]
     renderChallenge(state)
   }
   function submit(value){
     if(room)return send('answer',{value,step:q.step,token:q.token})
     moves.push({seat,step:q.step,value})
     q.voted.push(seat)
-    const next=active.find(s=>s>seat)
+    const next=active.find(s=>s>seat&&!q.voted.includes(s))||active.find(s=>!q.voted.includes(s))
     if(next){state.seat=next;state.handoff=true}
     else{
       if(survival){

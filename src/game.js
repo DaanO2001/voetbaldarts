@@ -56,7 +56,7 @@ function setup(group=labels[key][0],name=labels[key][1]){
 }
 start.onsubmit=e=>{e.preventDefault();let arr=Array.from(names.children,x=>x.value.trim()||x.placeholder);let dup=arr.findIndex((a,i)=>arr.findIndex(b=>a.toLowerCase()===b.toLowerCase())!==i);if(dup>=0){let el=names.children[dup];el.setCustomValidity('Kies een andere naam.');el.reportValidity();return}key=mode.value;team=(arr.length?arr:['Speler 1']).map(name=>({name}));players=categories[key][1];darts=!!+variant.value;limit=darts?+variant.value:+goal.value;settings.close();resetGame()}
 let turnStarted=Date.now()
-function resetGame(){turnStarted=Date.now();recent=null;team.forEach(t=>{t.before=null;t.points=darts?limit:0;t.status='' });turn=0;used=[];log=[];done=false;query.value='';lastOut='';clearOptions();updateGame();draw()}
+function resetGame(){turnStarted=Date.now();recent=null;team.forEach(t=>{t.before=null;t.points=darts?limit:0;t.status='' });turn=Math.floor(Math.random()*team.length);used=[];log=[];done=false;query.value='';lastOut='';clearOptions();updateGame();draw()}
 let lastOut=""
 function passTurn(){if(done)return;turnStarted=Date.now();let t=team[turn];recent=null;log.unshift([t.name,'Gepast',null]);lastOut='';pending++;do{turn=(turn+1)%team.length}while(team[turn].status);query.value='';query.blur();draw();animateTurn(t)}
 function remaining(t){return darts?t.points:limit-t.points}
@@ -82,7 +82,7 @@ function move(p){
   recent=null
   if(p){
     t.before=remaining(t)
-    const bust=darts&&p[1]>t.before
+    const bust=darts&&(p[1]>maxDartScore||p[1]>t.before)
     const delta=bust?0:darts?-p[1]:p[1]
     recent={player:t,from:t.points,label:bust?'No score · '+p[1]:(darts?'−':'+')+p[1]}
     t.points+=delta
@@ -167,11 +167,6 @@ function portrait(name){
   }
   return avatar
 }
-function exceedsDartLimit(player){
-  if(!darts||!player||player[1]<=maxDartScore)return false
-  msg.textContent='Deze speler is meer dan 180 punten waard. Kies een andere speler.'
-  return true
-}
 function selectedPlayer(){
   if(hits[idx])return hits[idx]
   const text=query.value.trim().toLowerCase()
@@ -229,7 +224,7 @@ hits=players.filter(([n,v,a])=>norm(n).includes(q)||norm(a||"").includes(q)).sor
 let shown=0;function showBatch(){const next=hits.slice(shown,shown+60);shown+=next.length;next.forEach(p=>{let b=document.createElement('button');b.type='button';if(key==='top1000')rankTile(b,p,used.includes(p));else{b.innerHTML='<span class="playerLabel">'+esc(p[0])+(used.includes(p)?' · al ingezet':'')+clubMarkup(p[0])+'</span>';b.prepend?.(portrait(p[0]))}b.onclick=()=>{if(onFootballerChosen)return onFootballerChosen(p);query.value=p[0];clearOptions();query.blur()};options.append(b)});linkClubs(options)}showBatch();options.onscroll=()=>{if(shown<hits.length&&options.scrollTop+options.clientHeight>=options.scrollHeight-60)showBatch()};options.more=showBatch
 if(!hits.length)msg.textContent='Geen speler gevonden in deze selectie.'}
 query.onkeydown=e=>{if(e.key==='Escape')clearOptions();if(hits.length&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();idx=idx<0&&e.key==='ArrowUp'?hits.length-1:(idx+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;while(options.children.length<=idx&&options.children.length<hits.length)options.more();Array.from(options.children).forEach((b,i)=>b.className=i===idx?'active':'');options.children[idx].scrollIntoView({block:'nearest'})}}
-pick.onsubmit=e=>{e.preventDefault();let p=selectedPlayer();if(exceedsDartLimit(p))return;if(!p){msg.textContent='Kies een speler uit de zoeklijst.';return}clearOptions();if(used.includes(p)){msg.textContent='Deze speler heb je al ingezet.';return}used.push(p);query.value="";move(p);query.blur()}
+pick.onsubmit=e=>{e.preventDefault();let p=selectedPlayer();if(!p){msg.textContent='Kies een speler uit de zoeklijst.';return}clearOptions();if(used.includes(p)){msg.textContent='Deze speler heb je al ingezet.';return}used.push(p);query.value="";move(p);query.blur()}
 
 function updateRules(countdown,goalPoints,preview=false){
   if(!preview&&typeof rules!=='undefined'&&rules.open)return

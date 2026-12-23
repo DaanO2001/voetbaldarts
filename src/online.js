@@ -124,6 +124,7 @@ function renderRoom(next){
  if(!pickerSettings.hidden)updatePicker(next,previous)
  waiting.hidden=false
  roomTitle.textContent=next.watching?'Kijkstand · '+pin:(host?'Spelleider':next.names[seat-1])+' · Spelkamer'
+ changeGame.hidden=!host||phase!=='done'||ranking||!!challenge
  restartRoom.hidden=!host
  leaveBtn.textContent=host?'Kamer sluiten':'Verlaten'
  forcePass.hidden=!!challenge||ranking||!host||phase!=='playing'||seat===next.active
@@ -224,7 +225,7 @@ roomStatsBtn.onclick=()=>{
 }
 statsClose.onclick=()=>roomStats.close()
 statsFilter.onchange=()=>{if(room)showRoomStats(room)}
-restartRoom.onclick=()=>browseGames(true)
+changeGame.onclick=restartRoom.onclick=()=>browseGames(true)
 start.onsubmit=e=>{
  e.preventDefault()
  if(settings.dataset.step==='goal')return showStep('players')
@@ -304,9 +305,8 @@ pick.onsubmit=e=>{
  e.preventDefault()
  if(room.seat!==room.active||done)return
  const p=selectedPlayer()
- if(exceedsDartLimit(p))return
+ if(key==='top1000'&&p)return chooseRankPlayer(p)
  if(!p||used.includes(p)){msg.textContent=p?'Deze speler is al ingezet.':'Kies een speler uit de zoeklijst.';return}
- if(key==='top1000')return chooseRankPlayer(p)
  send('pick',{index:players.indexOf(p)})
 }
 setInterval(()=>{if(!document.hidden)refresh()},5000)

@@ -5,9 +5,17 @@ const db=new PGlite()
 await db.exec("create role anon;create role authenticated;create schema auth;create function auth.uid() returns uuid language sql as $$select current_setting('test.uid')::uuid$$;")
 await db.exec(readFileSync('supabase.sql','utf8').replace(/^\uFEFF/,''))
 await db.exec('set role authenticated')
-let pin='',rev=0
+// Reproduce a known first seat for scripted turns without replacing the production SQL.
+let firstSeed
+for(let k=0;k<100;k++){
+ await db.query('select setseed($1)',[k/100])
+ if((await db.query('select random() as draw')).rows[0].draw<0.125){firstSeed=k/100;break}
+}
+assert.notEqual(firstSeed,undefined)
+let pin='',rev=0,scripted=true
 async function call(id,action,payload={}){
  await db.exec("set test.uid='00000000-0000-0000-0000-00000000000"+id+"'")
+ if(scripted&&action==='start')await db.query('select setseed($1)',[firstSeed])
  const result=(await db.query('select public.voetbal($1,$2,$3) as room',[action,pin,JSON.stringify({rev,...payload})])).rows[0].room
  pin=result.pin;rev=result.rev
  return result
@@ -129,12 +137,13 @@ for(const darts of [true,false]){
  await call(2,'join',{name:'Sam'})
  await call(1,'start')
  if(darts){
-   await assert.rejects(call(1,'pick',{index:1}),/180/)
-   const state=await call(1,'read')
-   assert.equal(state.active,1)
-   assert.deepEqual(state.moves,[])
+   const state=await call(1,'pick',{index:1})
+   assert.equal(state.active,2)
+   assert.equal(state.moves[0].bust,true)
+   await assert.rejects(call(2,'pick',{index:1}))
+   await call(2,'pass')
  }
- assert.equal((await call(1,'pick',{index:0})).moves[0].bust,false)
+ assert.equal((await call(1,'pick',{index:0})).moves.at(-1).bust,false)
  const next=await call(2,'pick',{index:2})
  assert.equal(next.phase,darts?'done':'playing')
  if(!darts)assert.equal((await call(1,'pick',{index:1})).phase,'done')
@@ -213,6 +222,8 @@ function screen(id){
    return Response.json(JSON.parse(readFileSync('dist/site'+url)))
  }
  w.matchMedia=()=>({matches:true})
+ w.requestAnimationFrame=callback=>w.setTimeout(callback,0)
+ w.cancelAnimationFrame=id=>w.clearTimeout(id)
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true}
  w.HTMLDialogElement.prototype.close=function(){this.open=false}
  const channel={on(){return this},subscribe(){return this},send(){}}
@@ -604,6 +615,22 @@ assert(viewer.spectator.hidden&&playingHost.stand.textContent.includes('Kijker')
 await playingHost.requestRoom('pass')
 await viewer.syncRoom()
 assert(!viewer.pick.hidden)
+await playingHost.requestRoom('stop')
+await viewer.syncRoom()
+assert(!playingHost.changeGame.hidden&&viewer.changeGame.hidden)
+const samePin=pin
+playingHost.changeGame.click()
+playingHost.gameModes.querySelector('[value="301"]').click()
+playingHost.tileGrid.firstChild.click()
+playingHost.tileGrid.firstChild.click()
+playingHost.statButtons.firstChild.click()
+await playingHost.start.onsubmit({preventDefault(){}})
+const changed=await call(1,'read')
+assert.equal(changed.pin,samePin)
+assert.equal(changed.config.goal,301)
+assert.notEqual(changed.config.key,'career')
+assert.deepEqual(changed.names,['Host','Kijker'])
+await call(1,'close')
 playingHost.close();viewer.close()
 
 pin='';rev=0
@@ -627,7 +654,9 @@ await quizHost.beginBtn.onclick()
 assert.equal((await call(1,'read')).names[0],'Daan')
 assert(!quizHost.pick.hidden)
 await assert.rejects(call(2,'choose',{index:koeman}))
-await quizHost.requestRoom('choose',{index:pool.findIndex(p=>p[0]==='Johan Cruijff')})
+const unknown=pool.findIndex(p=>p[0]==='Johan Cruijff')
+await quizHost.requestRoom('choose',{index:unknown})
+await assert.rejects(call(1,'choose',{index:unknown}))
 assert.equal(quizHost.rankMessage.textContent,'Nog geen plek bekend')
 quizHost.query.value='Ronald Koeman'
 quizHost.query.oninput()
@@ -717,9 +746,15 @@ assert(guesser.pickerSettings.hidden&&!quizHost.pickerSettings.hidden)
 assert.equal(quizHost.pickerSelect.value,'')
 await assert.rejects(call(2,'start',{nextPicker:'Sam'}))
 await assert.rejects(call(1,'start',{nextPicker:'Onbekend'}))
+quizHost.pickerSelect.value='Sam'
 await quizHost.nextRank.onclick()
 await guesser.syncRoom()
 assert(!guesser.pick.hidden)
+guesser.query.value='Ronald Koeman'
+guesser.query.oninput()
+guesser.options.querySelector('button').click()
+assert.match(guesser.msg.textContent,/Kies een andere/)
+assert.equal(guesser.query.value,'')
 await assert.rejects(call(2,'choose',{index:koeman}))
 await assert.rejects(call(3,'guess',vote))
 const sneijder=pool.findIndex(p=>p[0]==='Wesley Sneijder')
@@ -736,7 +771,13 @@ const exact=await call(1,'guess',roundTwo)
 assert.equal(exact.quiz.answer,12)
 await quizHost.syncRoom()
 quizHost.pickerSelect.value='Daan'
-await quizHost.nextRank.onclick()
+await quizHost.pickerSelect.onchange()
+await guesser.syncRoom()
+assert(!guesser.nextRank.hidden)
+await assert.rejects(call(4,'start'))
+await assert.rejects(call(2,'start',{nextPicker:'Sam'}))
+await guesser.nextRank.onclick()
+await quizHost.syncRoom()
 const picked=await call(1,'read')
 assert.equal(picked.playingCount,3)
 assert.equal(picked.active,1)
@@ -873,6 +914,18 @@ assert.deepEqual(combined.rounds,{classic:1,darts:1,ranking:0})
 assert.equal(combined.players[0].name,'Bobby')
 assert.equal(combined.players[0].modes.classic.wins,1)
 assert.equal(combined.players[0].modes.darts.busts,1)
+await call(1,'close')
+scripted=false
+await call(1,'create',{key:'career',darts:true,name:'Bo',goal:501,scores:[181,180,4]})
+for(const i of [2,3,4])await call(i,'join',{name:'P'+i})
+const starters=new Set()
+for(let i=0;i<24;i++){
+ const started=await call(1,'start')
+ assert(started.active>=1&&started.active<=4)
+ starters.add(started.active)
+ await call(1,'stop')
+}
+assert(starters.size>1)
 await call(1,'close')
 await db.close()
 console.log('Online kamers OK')

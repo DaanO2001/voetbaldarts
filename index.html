@@ -945,6 +945,7 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 @media(prefers-reduced-motion:no-preference){.reportRow,.highlights{animation:revealItem .24s ease-out backwards}}
 @media(max-width:355px){.homeActions{grid-template-columns:1fr}.homeActions button{flex-direction:row;justify-content:flex-start;padding:12px 16px;font-size:15px}}
 
+#changeGame{width:100%;margin-top:12px}
 #again{margin-top:12px}
 #matchReport:not([hidden]) + #again{margin-top:8px}
 #matchReport .shareScore{background:transparent}
@@ -1154,6 +1155,7 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 <div id="msg" role="alert">
 </div>
 <div id="matchReport" hidden></div>
+<button id="changeGame" hidden>Nieuw spel met deze kamer</button>
 <button class="play" id="again" onclick="resetGame()" hidden>Opnieuw spelen</button>
 </section>
 <section id="missed" hidden></section>
@@ -1214,7 +1216,7 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 <div id="rankRules" hidden>
 <p>Iedere ronde kiest iemand een Eredivisiespeler. Is er nog geen plek bekend? Kies dan opnieuw.</p>
 <p>Alle spelers, ook de kiezer, raden elk één keer een plek van 1 t/m 1.000. Je ziet wie al heeft ingediend. Pas als iedereen klaar is, verschijnen de antwoorden op de ranglijn. De gele markering is de echte plek. Wie het dichtstbij zit wint. Bij gelijke afstand deel je de winst.</p>
-<p>De spelleider start de volgende ronde. De volgende deelnemer kiest dan een voetballer.</p>
+<p>De spelleider of de vorige kiezer start de volgende ronde. De app loot de kiezer, tenzij de spelleider iemand aanwijst. Al gekozen? Kies een andere voetballer.</p>
 <a href="https://top1000.vriendenloterijeredivisie.nl/nl/results" target="_blank" rel="noopener">Officiële ranglijst van de Eredivisie en ESPN</a>
 </div>
 <div id="scoreRules">
@@ -1244,7 +1246,7 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 </div>
 <div id="dartRules" hidden>
 <h3 id="dartTitle"></h3>
-<p>Je mag maximaal <b>180 punten per beurt</b> inzetten. Is een voetballer meer waard? Kies dan opnieuw zonder je beurt te verliezen. De punten van een geldige inzet gaan van je score af. Wie als eerste precies op nul komt, wint.</p>
+<p>Een inzet boven <b>180 punten</b> telt als no score. Je score blijft gelijk, de voetballer is verbruikt en je beurt is voorbij. De punten van een geldige inzet gaan van je score af. Wie als eerste precies op nul komt, wint.</p>
 <div class="example">Voorbeeld · Premier League · Carrièregoals<br>
 <strong id="dartExample"></strong>
 <div class="track"><div id="dartProgress"></div></div>
@@ -1387,7 +1389,7 @@ function setup(group=labels[key][0],name=labels[key][1]){
 }
 start.onsubmit=e=>{e.preventDefault();let arr=Array.from(names.children,x=>x.value.trim()||x.placeholder);let dup=arr.findIndex((a,i)=>arr.findIndex(b=>a.toLowerCase()===b.toLowerCase())!==i);if(dup>=0){let el=names.children[dup];el.setCustomValidity('Kies een andere naam.');el.reportValidity();return}key=mode.value;team=(arr.length?arr:['Speler 1']).map(name=>({name}));players=categories[key][1];darts=!!+variant.value;limit=darts?+variant.value:+goal.value;settings.close();resetGame()}
 let turnStarted=Date.now()
-function resetGame(){turnStarted=Date.now();recent=null;team.forEach(t=>{t.before=null;t.points=darts?limit:0;t.status='' });turn=0;used=[];log=[];done=false;query.value='';lastOut='';clearOptions();updateGame();draw()}
+function resetGame(){turnStarted=Date.now();recent=null;team.forEach(t=>{t.before=null;t.points=darts?limit:0;t.status='' });turn=Math.floor(Math.random()*team.length);used=[];log=[];done=false;query.value='';lastOut='';clearOptions();updateGame();draw()}
 let lastOut=""
 function passTurn(){if(done)return;turnStarted=Date.now();let t=team[turn];recent=null;log.unshift([t.name,'Gepast',null]);lastOut='';pending++;do{turn=(turn+1)%team.length}while(team[turn].status);query.value='';query.blur();draw();animateTurn(t)}
 function remaining(t){return darts?t.points:limit-t.points}
@@ -1413,7 +1415,7 @@ function move(p){
   recent=null
   if(p){
     t.before=remaining(t)
-    const bust=darts&&p[1]>t.before
+    const bust=darts&&(p[1]>maxDartScore||p[1]>t.before)
     const delta=bust?0:darts?-p[1]:p[1]
     recent={player:t,from:t.points,label:bust?'No score · '+p[1]:(darts?'−':'+')+p[1]}
     t.points+=delta
@@ -1498,11 +1500,6 @@ function portrait(name){
   }
   return avatar
 }
-function exceedsDartLimit(player){
-  if(!darts||!player||player[1]<=maxDartScore)return false
-  msg.textContent='Deze speler is meer dan 180 punten waard. Kies een andere speler.'
-  return true
-}
 function selectedPlayer(){
   if(hits[idx])return hits[idx]
   const text=query.value.trim().toLowerCase()
@@ -1560,7 +1557,7 @@ hits=players.filter(([n,v,a])=>norm(n).includes(q)||norm(a||"").includes(q)).sor
 let shown=0;function showBatch(){const next=hits.slice(shown,shown+60);shown+=next.length;next.forEach(p=>{let b=document.createElement('button');b.type='button';if(key==='top1000')rankTile(b,p,used.includes(p));else{b.innerHTML='<span class="playerLabel">'+esc(p[0])+(used.includes(p)?' · al ingezet':'')+clubMarkup(p[0])+'</span>';b.prepend?.(portrait(p[0]))}b.onclick=()=>{if(onFootballerChosen)return onFootballerChosen(p);query.value=p[0];clearOptions();query.blur()};options.append(b)});linkClubs(options)}showBatch();options.onscroll=()=>{if(shown<hits.length&&options.scrollTop+options.clientHeight>=options.scrollHeight-60)showBatch()};options.more=showBatch
 if(!hits.length)msg.textContent='Geen speler gevonden in deze selectie.'}
 query.onkeydown=e=>{if(e.key==='Escape')clearOptions();if(hits.length&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();idx=idx<0&&e.key==='ArrowUp'?hits.length-1:(idx+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;while(options.children.length<=idx&&options.children.length<hits.length)options.more();Array.from(options.children).forEach((b,i)=>b.className=i===idx?'active':'');options.children[idx].scrollIntoView({block:'nearest'})}}
-pick.onsubmit=e=>{e.preventDefault();let p=selectedPlayer();if(exceedsDartLimit(p))return;if(!p){msg.textContent='Kies een speler uit de zoeklijst.';return}clearOptions();if(used.includes(p)){msg.textContent='Deze speler heb je al ingezet.';return}used.push(p);query.value="";move(p);query.blur()}
+pick.onsubmit=e=>{e.preventDefault();let p=selectedPlayer();if(!p){msg.textContent='Kies een speler uit de zoeklijst.';return}clearOptions();if(used.includes(p)){msg.textContent='Deze speler heb je al ingezet.';return}used.push(p);query.value="";move(p);query.blur()}
 
 function updateRules(countdown,goalPoints,preview=false){
   if(!preview&&typeof rules!=='undefined'&&rules.open)return
@@ -2067,7 +2064,13 @@ variant.onchange=()=>{
   submitGame.disabled=!rank&&!mode.value
 }
 function chooseRankPlayer(player){
-  if(used.includes(player)){msg.textContent='Deze speler is al gekozen.';return}
+  if(used.some(p=>p[1]===player[1])){
+    query.value=''
+    clearOptions()
+    msg.textContent='🟥 Al gekozen. Kies een andere voetballer.'
+    query.focus()
+    return
+  }
   if(room.seat!==room.active||room.quiz.found||room.phase!=='playing')return
   query.blur()
   return send('choose',{index:players.indexOf(player)})
@@ -2079,14 +2082,14 @@ rankForm.onsubmit=e=>{
 }
 function updatePicker(next,previous){
   const choice=previous?.quiz?.round===next.quiz.round?pickerSelect.value:''
-  const automatic=next.names[next.active%next.names.length]
-  pickerSelect.replaceChildren(new Option('Automatisch · '+automatic,''))
+  pickerSelect.replaceChildren(new Option('Willekeurig',''))
   for(const name of next.names)pickerSelect.add(new Option(name,name))
-  pickerSelect.value=next.names.includes(choice)?choice:''
+  pickerSelect.value=next.quiz.nextPicker??(next.names.includes(choice)?choice:'')
   pickerSelect.disabled=!next.canPickNext
   pickerNotice.hidden=!!next.canPickNext
 }
-nextRank.onclick=()=>send('start',{nextPicker:pickerSelect.value})
+pickerSelect.onchange=()=>send('picker',{nextPicker:pickerSelect.value})
+nextRank.onclick=()=>send('start',room.host?{nextPicker:pickerSelect.value}:{})
 function rankScores(moves,names,answer){
   const scores=moves.map(m=>({name:names[m.seat-1],guess:m.value,delta:m.value-answer}))
     .sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta))
@@ -2193,7 +2196,7 @@ function renderRanking(next,previous){
   heading.textContent='Kies een Eredivisiespeler'
   query.placeholder='Zoek uit 8.009 voetballers'
   rankForm.hidden=!guessing
-  nextRank.hidden=!host||!done
+  nextRank.hidden=!done||!(host||(mine&&q.allowContinue))
   rankRound.textContent='Ronde '+q.round
   rankResults.replaceChildren()
   rankRecap.hidden=matchReport.hidden=true
@@ -2346,7 +2349,7 @@ function startChallenge(){
   playLocal(config,people)
 }
 function playLocal(config,people,pool=categories[config.key][1]){
-  renderChallenge({config,pool,names:people,playingCount:people.length,host:true,phase:'playing',seat:1,moves:[],
+  renderChallenge({config,pool,names:people,playingCount:people.length,host:true,phase:'playing',seat:1+Math.floor(Math.random()*people.length),moves:[],
     quiz:{tasks:makeDeck(config,pool),step:0,out:[],voted:[],reveal:false}})
 }
 function renderChallenge(state){
@@ -2393,14 +2396,14 @@ function renderChallenge(state){
     q.step++
     q.reveal=false
     q.voted=[]
-    state.seat=active[0]
+    state.seat=active[Math.floor(Math.random()*active.length)]
     renderChallenge(state)
   }
   function submit(value){
     if(room)return send('answer',{value,step:q.step,token:q.token})
     moves.push({seat,step:q.step,value})
     q.voted.push(seat)
-    const next=active.find(s=>s>seat)
+    const next=active.find(s=>s>seat&&!q.voted.includes(s))||active.find(s=>!q.voted.includes(s))
     if(next){state.seat=next;state.handoff=true}
     else{
       if(survival){
@@ -2785,6 +2788,7 @@ function renderRoom(next){
  if(!pickerSettings.hidden)updatePicker(next,previous)
  waiting.hidden=false
  roomTitle.textContent=next.watching?'Kijkstand · '+pin:(host?'Spelleider':next.names[seat-1])+' · Spelkamer'
+ changeGame.hidden=!host||phase!=='done'||ranking||!!challenge
  restartRoom.hidden=!host
  leaveBtn.textContent=host?'Kamer sluiten':'Verlaten'
  forcePass.hidden=!!challenge||ranking||!host||phase!=='playing'||seat===next.active
@@ -2885,7 +2889,7 @@ roomStatsBtn.onclick=()=>{
 }
 statsClose.onclick=()=>roomStats.close()
 statsFilter.onchange=()=>{if(room)showRoomStats(room)}
-restartRoom.onclick=()=>browseGames(true)
+changeGame.onclick=restartRoom.onclick=()=>browseGames(true)
 start.onsubmit=e=>{
  e.preventDefault()
  if(settings.dataset.step==='goal')return showStep('players')
@@ -2965,9 +2969,8 @@ pick.onsubmit=e=>{
  e.preventDefault()
  if(room.seat!==room.active||done)return
  const p=selectedPlayer()
- if(exceedsDartLimit(p))return
+ if(key==='top1000'&&p)return chooseRankPlayer(p)
  if(!p||used.includes(p)){msg.textContent=p?'Deze speler is al ingezet.':'Kies een speler uit de zoeklijst.';return}
- if(key==='top1000')return chooseRankPlayer(p)
  send('pick',{index:players.indexOf(p)})
 }
 setInterval(()=>{if(!document.hidden)refresh()},5000)

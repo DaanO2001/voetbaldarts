@@ -7,7 +7,13 @@ variant.onchange=()=>{
   submitGame.disabled=!rank&&!mode.value
 }
 function chooseRankPlayer(player){
-  if(used.includes(player)){msg.textContent='Deze speler is al gekozen.';return}
+  if(used.some(p=>p[1]===player[1])){
+    query.value=''
+    clearOptions()
+    msg.textContent='🟥 Al gekozen. Kies een andere voetballer.'
+    query.focus()
+    return
+  }
   if(room.seat!==room.active||room.quiz.found||room.phase!=='playing')return
   query.blur()
   return send('choose',{index:players.indexOf(player)})
@@ -19,14 +25,14 @@ rankForm.onsubmit=e=>{
 }
 function updatePicker(next,previous){
   const choice=previous?.quiz?.round===next.quiz.round?pickerSelect.value:''
-  const automatic=next.names[next.active%next.names.length]
-  pickerSelect.replaceChildren(new Option('Automatisch · '+automatic,''))
+  pickerSelect.replaceChildren(new Option('Willekeurig',''))
   for(const name of next.names)pickerSelect.add(new Option(name,name))
-  pickerSelect.value=next.names.includes(choice)?choice:''
+  pickerSelect.value=next.quiz.nextPicker??(next.names.includes(choice)?choice:'')
   pickerSelect.disabled=!next.canPickNext
   pickerNotice.hidden=!!next.canPickNext
 }
-nextRank.onclick=()=>send('start',{nextPicker:pickerSelect.value})
+pickerSelect.onchange=()=>send('picker',{nextPicker:pickerSelect.value})
+nextRank.onclick=()=>send('start',room.host?{nextPicker:pickerSelect.value}:{})
 function rankScores(moves,names,answer){
   const scores=moves.map(m=>({name:names[m.seat-1],guess:m.value,delta:m.value-answer}))
     .sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta))
@@ -133,7 +139,7 @@ function renderRanking(next,previous){
   heading.textContent='Kies een Eredivisiespeler'
   query.placeholder='Zoek uit 8.009 voetballers'
   rankForm.hidden=!guessing
-  nextRank.hidden=!host||!done
+  nextRank.hidden=!done||!(host||(mine&&q.allowContinue))
   rankRound.textContent='Ronde '+q.round
   rankResults.replaceChildren()
   rankRecap.hidden=matchReport.hidden=true
