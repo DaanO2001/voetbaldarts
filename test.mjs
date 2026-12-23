@@ -124,7 +124,7 @@ assert.deepEqual(round.rows[1].line,[100,60,60])
 assert.equal(round.rows[0].throws,1)
 delete categories.fixture
 
-game('418:1',741);play('Raúl');assert.equal(team[0].points,741);console.log('OK',keys.length,category.textContent)
+game('418:1',741);const starter=turn;play('Raúl');assert.equal(team[starter].points,741);console.log('OK',keys.length,category.textContent)
 `)
 globalThis.fetch=net
 if(process.argv[2])for(let id of ['liveNL2','liveCL','liveES1','liveL1','liveIT1','liveFR1']){let res=await worker.fetch(new Request('https://test/stats/'+id),{});console.log(id,res.status,(await res.json()).rows?.length)}
