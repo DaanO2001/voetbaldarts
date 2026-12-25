@@ -1,7 +1,8 @@
 import {cpSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {buildSync} from 'esbuild'
 const lib=buildSync({entryPoints:['src/online-lib.js'],bundle:true,write:false,globalName:'OnlineLib',minify:true}).outputFiles[0].text
-const read = name => readFileSync('src/'+name,'utf8').trim()
+const officialIds=JSON.parse(readFileSync('supabase.sql','utf8').match(/1001-array_position\(array(\[[\d,]+\])/)[1])
+const read = name => readFileSync('src/'+name,'utf8').trim().replace('/*OFFICIAL_IDS*/null',JSON.stringify(officialIds))
 const data = name => JSON.stringify(JSON.parse(read(name+'.json'))).replaceAll('<','\\u003c')
 // Keep the standalone page and the server version self-contained.
 const fontDir='node_modules/@fontsource/poppins/'

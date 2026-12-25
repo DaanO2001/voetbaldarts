@@ -14,7 +14,7 @@ const server=createServer(async (req,res)=>{
     if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return}
     const url=new URL(req.url,'http://localhost')
     if(url.pathname==='/api/clubs')return await clubs(req,res)
-    if(/^\/icons\/(vd-(32|180|192|512)\.png|teams\/[A-Za-z0-9]+\.png|app\.webmanifest)$/.test(url.pathname)){
+    if(/^\/icons\/(top1000\.png|vd-(32|180|192|512)\.png|teams\/[A-Za-z0-9]+\.png|app\.webmanifest)$/.test(url.pathname)){
       const icon=await readFile(new URL('./dist/site'+url.pathname,import.meta.url))
       res.writeHead(200,{'Content-Type':url.pathname.endsWith('.png')?'image/png':'application/manifest+json'})
       res.end(req.method==='HEAD'?undefined:icon)

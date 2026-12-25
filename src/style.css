@@ -656,7 +656,22 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 #setupTitle{outline:none}
 #restartRoom{width:100%;margin-top:16px}
 
-#browse #gameModes{grid-template-columns:repeat(3,minmax(0,1fr))}
+#browse #gameModes{grid-template-columns:repeat(6,minmax(0,1fr))}
+#gameModes .dartTile{grid-column:span 2}
+#gameModes .modeTile{container-type:inline-size;position:relative;grid-column:span 3;display:grid;min-width:0}
+#gameModes .modeTile:first-of-type,#gameModes .modeTile:has([value="top100"]){margin-top:8px}
+#gameModes .modeTile:has([value="top100"])+.modeTile,#gameModes .modeTile:first-of-type+.modeTile{margin-top:8px}
+#gameModes .modeTile:last-child:nth-child(odd){grid-column:1/-1;margin-top:8px}
+#browse #gameModes .modeChoice{align-items:flex-start;justify-content:flex-end;text-align:left;text-transform:none;min-width:0;overflow-wrap:anywhere;font-size:clamp(14px,12cqi,19px);line-height:1.15;padding:40px 12px 12px;min-height:98px;gap:8px;text-wrap:balance}
+#browse #gameModes .modeChoice[value="top100"]{background:#11566c}
+#browse #gameModes .modeChoice[value="top1000"]{padding:0;gap:0;overflow:hidden;background:#071e58}
+#gameModes .modeChoice[value="top1000"]::before{content:"";width:100%;flex:1 0 100px;background:url("icons/top1000.png") center / auto clamp(124px,100cqi,176px) no-repeat;background-color:#03082f}
+#gameModes .modeChoice[value="top1000"] small{padding:12px}
+#gameModes .modeTile:last-child:nth-child(odd) .modeChoice::before{background-size:cover}
+#browse #gameModes .modeInfo{position:absolute;top:0;right:0;width:44px;min-height:44px;padding:0;background:transparent;color:white}
+#browse #gameModes [value="classic"]+.modeInfo{color:var(--navy)}
+.modeInfo span{display:grid;place-items:center;border:1.5px solid currentColor;width:22px;height:22px;border-radius:50%;font:bold 16px Georgia,serif;text-transform:none}
+.modeInfo[aria-expanded=true] span{background:white;color:var(--navy)}
 #gameModes button{padding:12px 4px;gap:4px;min-height:88px;font-size:clamp(16px,5vw,24px);text-transform:uppercase;line-height:1;font-weight:900}
 #gameModes .wideMode{grid-column:1/-1}
 #gameModes [value="customDarts"]{min-height:52px;font-weight:700;font-size:15px;text-transform:none}
@@ -740,7 +755,7 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 #browse #gameModes button{border:0;background:#193e6b;color:white}
 #browse #gameModes :is(.dartTile,[value="customDarts"]){background:var(--blue)}
 #browse #gameModes .wideMode:not([value="customDarts"]){align-items:flex-start;text-align:left;padding:12px 16px;min-height:68px;font-size:19px;text-transform:none;gap:4px}
-#browse #gameModes [value="classic"]{margin:8px 0;background:var(--lime);color:var(--navy)}
+#browse #gameModes [value="classic"]{background:var(--lime);color:var(--navy)}
 #browse #gameModes small{color:inherit;letter-spacing:normal;font-weight:500;line-height:1.4;font-size:13px}
 #browse #gameModes button:is(:hover,:focus-visible){outline:2px solid white;outline-offset:2px}
 #board.inChallenge>:not(#challengePanel){display:none!important}

@@ -4,6 +4,7 @@ const challenges={
   blind:{title:'Ranking',rules:'Zet vijf voetballers één voor één op een vrije plek. Nummer 1 heeft de hoogste score. Elke plek ernaast kost één strafpunt. De minste strafpunten winnen.'}
 }
 const modeCaptions={
+  top100:'Maak een ranglijst per club, competitie of land',
   classic:'Begin op 0 en blijf onder of op je doel',
   closest:'Wie komt het dichtst bij het doel?',
   higher:'Vergelijk twee voetballers',

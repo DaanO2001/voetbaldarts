@@ -20,6 +20,7 @@ function chooseRankPlayer(player){
 }
 rankForm.onsubmit=e=>{
   e.preventDefault()
+  if(soloRank)return soloGuess()
   const {round,chosen}=room.quiz
   return send('guess',{round,chosen,value:Number(rankNumber.value)})
 }
@@ -32,7 +33,7 @@ function updatePicker(next,previous){
   pickerNotice.hidden=!!next.canPickNext
 }
 pickerSelect.onchange=()=>send('picker',{nextPicker:pickerSelect.value})
-nextRank.onclick=()=>send('start',room.host?{nextPicker:pickerSelect.value}:{})
+nextRank.onclick=()=>soloRank?soloRound():send('start',room.host?{nextPicker:pickerSelect.value}:{})
 function rankScores(moves,names,answer){
   const scores=moves.map(m=>({name:names[m.seat-1],guess:m.value,delta:m.value-answer}))
     .sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta))
@@ -46,10 +47,11 @@ function rankScores(moves,names,answer){
 }
 let lineObserver,zoomFrame
 function rankWindow(values){
+  const max=Number(rankNumber.max)
   const low=Math.min(...values),high=Math.max(...values)
   const padding=Math.max(2,Math.ceil((high-low)/5))
-  const span=Math.min(999,high-low+2*padding)
-  const start=Math.max(1,Math.min(low-padding,1000-span))
+  const span=Math.min(max-1,high-low+2*padding)
+  const start=Math.max(1,Math.min(low-padding,max-span))
   return [start,start+span]
 }
 function showRankLine(player,answer,scores,animate){
@@ -95,14 +97,15 @@ function showRankLine(player,answer,scores,animate){
     axis.dataset.to=Math.round(to).toLocaleString('nl-NL')
     for(const mark of marks)mark.pin.style.left=(mark.guess-from)/(to-from)*100+'%'
   }
-  if(animate&&end-start<999&&typeof requestAnimationFrame==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const fullSpan=Number(rankNumber.max)-1
+  if(animate&&end-start<fullSpan&&typeof requestAnimationFrame==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     // Interpolate the marker positions and derive the visible scale from them.
     // Keep the labels in their final lanes to avoid shifting the results table.
     const began=performance.now()
     function zoom(time){
       const t=Math.max(0,Math.min(1,(time-began-160)/600))
       const progress=t*t*(3-2*t)
-      const span=1/((1-progress)/999+progress/(end-start))
+      const span=1/((1-progress)/fullSpan+progress/(end-start))
       const from=1+progress*(start-1)*span/(end-start)
       drawScale(from,from+span)
       axis.style.setProperty('--reveal',Math.max(0,(t-.75)*4))
@@ -125,7 +128,7 @@ function renderRanking(next,previous){
   const choosing=!done&&!q.found
   const guessing=!done&&q.found&&seat&&seat<=playingCount&&(q.everyone||!mine)&&!q.submitted
   used=q.used.map(i=>players[i])
-  onFootballerChosen=chooseRankPlayer
+  onFootballerChosen=soloRank?soloChoose:chooseRankPlayer
   if(previous?.quiz?.round!==q.round||previous?.quiz?.chosen!==q.chosen){
     query.value='';clearOptions();rankNumber.value=''
   }
@@ -159,13 +162,20 @@ function renderRanking(next,previous){
   if(player){
     const text=document.createElement('b')
     text.textContent=rankName(player)
-    text.append(rankCrests(player))
+    if(key==='top1000')text.append(rankCrests(player))
     rankPlayer.append(portrait(rankName(player)),text)
   }
   if(next.config.stopped||(done&&!q.answer)){
     rankPanel.classList.remove('revealed')
     rankMessage.textContent='Ronde gestopt'
     rankHint.textContent='De antwoorden blijven verborgen.'
+    return
+  }
+  if(soloRank&&!done){
+    heading.textContent='Kies een speler'
+    query.placeholder='Zoek op naam'
+    rankMessage.textContent=choosing?'Zelf kiezen':'Raad de plek'
+    rankHint.textContent=choosing?'Zoek een speler uit de lijst.':'Op welke plek staat deze speler?'
     return
   }
   if(choosing){
@@ -196,7 +206,7 @@ function renderRanking(next,previous){
     return
   }
   const scores=rankScores(next.moves,names,q.answer)
-  renderRankRecap(scores,rankName(player),q.answer)
+  if(!soloRank)renderRankRecap(scores,rankName(player),q.answer)
   rankMessage.textContent=q.answer
   rankMessage.setAttribute('aria-label','Plek '+q.answer)
   rankHint.textContent=''
@@ -207,7 +217,7 @@ function renderRanking(next,previous){
     row.style.color=s.color
     const name=document.createElement('b')
     name.textContent=s.name
-    if(s.result==='closest'){
+    if(s.result==='closest'&&!soloRank){
       const trophy=document.createElement('span')
       trophy.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Winnaar"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v5m-4 2h8"/></svg>'
       name.prepend(trophy)
@@ -223,4 +233,81 @@ function renderRanking(next,previous){
     rankResults.append(row)
     if(previous?.phase!=='done')microEnter(row,160+rankResults.children.length*44)
   }
+}
+let soloRank
+function soloPool(type,stat){
+  if(type==='top1000'){
+    const positions=new Map((/*OFFICIAL_IDS*/null).map((id,i)=>[id,1000-i]))
+    return rankingPlayers.filter(p=>positions.has(p[1])).map(p=>({player:p,rank:positions.get(p[1])}))
+  }
+  const sorted=categories[stat][1].slice().sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'nl'))
+  let rank
+  return sorted.slice(0,100).map((player,i)=>{
+    if(!i||player[1]!==sorted[i-1][1])rank=i+1
+    return {player,rank}
+  })
+}
+function clearSoloRank(){
+  if(!soloRank)return
+  soloRank=null
+  rankPanel.hidden=true
+  rankTitle.textContent='Eredivisie Top 1000'
+  rankNumber.min=1
+  rankNumber.max=1000
+  rankNumber.placeholder='1 – 1000'
+  nextRank.textContent='Volgende ronde'
+  activeCard.hidden=stand.hidden=skipBtn.hidden=playPanel.hidden=document.getElementById('history').hidden=false
+  onFootballerChosen=null
+  throwBtn.textContent='Inzetten'
+}
+function startSoloRank(pool,random){
+  pending++
+  settings.close()
+  setChallenge(null)
+  activeChallenge=variant.value
+  key=variant.value==='top1000'?'top1000':mode.value
+  players=pool.map(p=>p.player)
+  soloRank={pool,random,total:0,exact:0,used:[]}
+  welcome.hidden=true
+  board.hidden=false
+  rankTitle.textContent=selectionSummary.textContent
+  const min=key==='top1000'?11:1,max=key==='top1000'?1000:pool.length
+  rankNumber.min=min
+  rankNumber.max=max
+  rankNumber.placeholder=min+' – '+max
+  nextRank.textContent='Volgende ronde'
+  soloRound()
+}
+function soloRound(){
+  const s=soloRank
+  if(s.used.length===players.length)return browseGames(false)
+  const remaining=players.filter((p,i)=>!s.used.includes(i))
+  s.state={config:{},names:['Jij'],seat:1,active:1,playingCount:1,host:true,phase:'playing',
+    quiz:{round:s.used.length+1,used:s.used,everyone:true,voted:[]}}
+  if(s.random)return soloChoose(remaining[Math.floor(Math.random()*remaining.length)])
+  renderRanking(s.state)
+}
+function soloChoose(player){
+  const s=soloRank,i=players.indexOf(player)
+  if(i<0||s.used.includes(i)){
+    msg.textContent='Kies een andere speler.'
+    return
+  }
+  query.blur()
+  s.used.push(i)
+  Object.assign(s.state.quiz,{chosen:i,found:true,answer:s.pool[i].rank})
+  renderRanking(s.state)
+}
+function soloGuess(){
+  const s=soloRank,{quiz}=s.state
+  if(!quiz.found||done||!rankNumber.checkValidity())return
+  const value=Number(rankNumber.value),distance=Math.abs(value-quiz.answer)
+  s.total+=distance
+  if(!distance)s.exact++
+  s.state.phase='done'
+  s.state.moves=[{seat:1,value}]
+  renderRanking(s.state)
+  const stat=key==='top1000'?'':players[quiz.chosen][1].toLocaleString('nl-NL')+' · '+labels[key][2]+' · '
+  rankCount.textContent=stat+s.exact+' van '+quiz.round+' raak · Gemiddeld '+(s.total/quiz.round).toLocaleString('nl-NL',{maximumFractionDigits:1})+' plekken ernaast'
+  if(s.used.length===players.length)nextRank.textContent='Nieuw spel'
 }

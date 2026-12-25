@@ -1,5 +1,6 @@
 let activeChallenge
 const ruleExamples={
+  top100:['Raad de plek','18','20','2','Jouw gok','Echte plek','Verschil','Je zit er 2 plekken naast'],
   closest:['Doel · 50 goals','47','50','54','3 ernaast','Doel','4 ernaast','47 wint deze vraag · 3 strafpunten'],
   top1000:['Raad de plek','18','20','25','Sam','Echte plek','Daan','Sam wint · 2 plekken verschil'],
   higher:['Premier League · Goals','87','↑','175','Bergkamp','Hoger','Henry','Hoger gekozen · +1 punt'],
@@ -18,7 +19,7 @@ function drawRules(){
     updateRules(id==='darts',id===ruleMode.dataset.initial?Number(ruleMode.dataset.goal):id==='classic'?100:501,true)
     return
   }
-  challengeRules.textContent=id==='normal'?normalRules:id==='survival'?survivalRules:challenges[id]?.rules||''
+  challengeRules.textContent=id==='top100'?'Kies een statistiek. De hoogste waarde staat op 1. Bij gelijke waarden delen spelers een plek, bijvoorbeeld 1, 2, 2, 4. Kies zelf een naam of krijg een willekeurige speler en raad de plek. Hoe lager je gemiddelde afwijking, hoe beter.':id==='normal'?normalRules:id==='survival'?survivalRules:challenges[id]?.rules||''
   const example=ruleExamples[id]
   if(example){
     const [title,a,b,c,x,y,z,result]=example

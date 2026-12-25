@@ -157,7 +157,8 @@ function browseGames(online,selected,group){
     hosting=online
     hostError.textContent=''
     hostOptions.hidden=!online||!!room
-    localNames.hidden=online
+    const solo=!online&&(!selected||selected==='top100')
+    localNames.hidden=online||solo
     setup(group||null,name||null)
     const custom=variant.querySelector('[data-custom]')
     if(custom)custom.remove()
@@ -177,6 +178,7 @@ function browseGames(online,selected,group){
       button.onclick=()=>{
         mode.value=option.value
         info()
+        if(solo)return chooseStyle()
         showStep(selected==='classic'?'goal':'players')
       }
       statButtons.append(button)
@@ -187,6 +189,29 @@ function browseGames(online,selected,group){
       settings.close()
       browseGames(online,selected,group)
     }
+    function chooseStyle(){
+      showStep('players')
+      settings.dataset.step='solo'
+      participants.hidden=submitGame.hidden=true
+      setupTitle.textContent='Wie kiest de speler?'
+      const pool=soloPool(variant.value,mode.value)
+      selectionSummary.textContent=name?labels[mode.value].slice(1,3).join(' · ')+' · Top '+pool.length:'Eredivisie Top 1000'
+      dataNote.hidden=false
+      dataNote.textContent=name?'Hoogste waarde eerst. Gelijke scores delen een plek.':'Je speelt met de bekende plekken 11 t/m 1.000.'
+      statButtons.hidden=false
+      statButtons.replaceChildren()
+      for(const random of [false,true]){
+        const button=document.createElement('button')
+        button.type='button'
+        button.textContent=random?'Willekeurige speler':'Zelf een speler kiezen'
+        button.disabled=pool.length<2
+        button.onclick=()=>startSoloRank(pool,random)
+        statButtons.append(button)
+      }
+      if(pool.length<2)dataNote.textContent='Te weinig spelers. Kies een andere statistiek.'
+      if(name)stepBack.onclick=()=>{settings.close();configure(name)}
+    }
+    if(solo&&!name)return chooseStyle()
     showStep(name?'stat':'players')
   }
   tileGrid.replaceChildren()
@@ -196,7 +221,7 @@ function browseGames(online,selected,group){
     for(const option of variant.options){
       if(option.dataset.custom)continue
       const rank=option.value==='top1000'
-      if(rank&&!online)continue
+      if(online&&option.value==='top100')continue
       const button=document.createElement('button')
       if(Number(option.value)){
         button.className='dartTile'
@@ -205,16 +230,39 @@ function browseGames(online,selected,group){
       }else{
         button.className='wideMode'
         button.textContent=option.value==='customDarts'?'+ Eigen startscore':option.textContent
-        const caption=modeCaptions[option.value]
-        if(caption){
-          const small=document.createElement('small')
-          small.textContent=caption
-          button.append(small)
-        }
       }
       button.value=option.value
       button.onclick=()=>option.value==='blind'?chooseRanking(online):rank?configure():option.value==='customDarts'?customDarts():browseGames(online,option.value)
-      gameModes.append(button)
+      const caption=modeCaptions[option.value]
+      if(!caption){
+        gameModes.append(button)
+        continue
+      }
+      const tile=document.createElement('div')
+      tile.className='modeTile'
+      button.className='modeChoice'
+      if(rank){
+        button.setAttribute('aria-label',option.textContent)
+        button.textContent=''
+      }
+      const description=document.createElement('small')
+      description.id='about-'+option.value
+      description.textContent=caption
+      description.hidden=true
+      button.append(description)
+      const infoButton=document.createElement('button')
+      infoButton.type='button'
+      infoButton.className='modeInfo'
+      infoButton.innerHTML='<span aria-hidden="true">i</span>'
+      infoButton.setAttribute('aria-label','Uitleg over '+option.textContent)
+      infoButton.setAttribute('aria-controls',description.id)
+      infoButton.setAttribute('aria-expanded','false')
+      infoButton.onclick=()=>{
+        description.hidden=!description.hidden
+        infoButton.setAttribute('aria-expanded',String(!description.hidden))
+      }
+      tile.append(button,infoButton)
+      gameModes.append(tile)
     }
   }
   const items=!selected?[]:group?featured[group]:[['Clubs',610],['Competitie','NL1'],['Land','nl']]

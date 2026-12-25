@@ -76,7 +76,7 @@
 <div id="board" hidden>
 <section id="challengePanel" hidden></section>
 <section id="rankPanel" hidden>
-<div class="rankLabel">Eredivisie Top 1000 <span id="rankRound"></span></div>
+<div class="rankLabel"><span id="rankTitle">Eredivisie Top 1000</span> <span id="rankRound"></span></div>
 <div class="rankSummary">
 <h2 id="rankMessage" aria-live="polite"></h2>
 <div id="rankPlayer"></div>
@@ -188,11 +188,14 @@
 <option value="survival">Higher or Lower · Survival</option>
 <option value="normal">Ranking · Normaal</option>
 <option value="blind">Ranking · Blind</option>
+<option value="top100">Top 100</option>
 <option value="top1000">Eredivisie Top 1000</option>
 </select>
 <div id="ruleDemo"></div>
 <p id="challengeRules" hidden></p>
 <div id="rankRules" hidden>
+<p>Solo kies je zelf een naam of krijg je een willekeurige speler. Raad de plek en probeer je gemiddelde afwijking zo laag mogelijk te houden.</p>
+<strong>Online</strong>
 <p>Iedere ronde kiest iemand een Eredivisiespeler. Is er nog geen plek bekend? Kies dan opnieuw.</p>
 <p>Alle spelers, ook de kiezer, raden elk één keer een plek van 1 t/m 1.000. Je ziet wie al heeft ingediend. Pas als iedereen klaar is, verschijnen de antwoorden op de ranglijn. De gele markering is de echte plek. Wie het dichtstbij zit wint. Bij gelijke afstand deel je de winst.</p>
 <p>De spelleider of de vorige kiezer start de volgende ronde. De app loot de kiezer, tenzij de spelleider iemand aanwijst. Al gekozen? Kies een andere voetballer.</p>
@@ -277,6 +280,7 @@
 <option value="closest">Dichtstbij</option>
 <option value="higher">Higher or Lower</option>
 <option value="blind">Ranking</option>
+<option value="top100">Top 100</option>
 <option id="rankOption" value="top1000" hidden>Eredivisie Top 1000</option>
 </select>
 <div id="classicGoal"><label for="goal">DOEL</label>

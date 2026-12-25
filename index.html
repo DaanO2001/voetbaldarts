@@ -892,7 +892,22 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
 #setupTitle{outline:none}
 #restartRoom{width:100%;margin-top:16px}
 
-#browse #gameModes{grid-template-columns:repeat(3,minmax(0,1fr))}
+#browse #gameModes{grid-template-columns:repeat(6,minmax(0,1fr))}
+#gameModes .dartTile{grid-column:span 2}
+#gameModes .modeTile{container-type:inline-size;position:relative;grid-column:span 3;display:grid;min-width:0}
+#gameModes .modeTile:first-of-type,#gameModes .modeTile:has([value="top100"]){margin-top:8px}
+#gameModes .modeTile:has([value="top100"])+.modeTile,#gameModes .modeTile:first-of-type+.modeTile{margin-top:8px}
+#gameModes .modeTile:last-child:nth-child(odd){grid-column:1/-1;margin-top:8px}
+#browse #gameModes .modeChoice{align-items:flex-start;justify-content:flex-end;text-align:left;text-transform:none;min-width:0;overflow-wrap:anywhere;font-size:clamp(14px,12cqi,19px);line-height:1.15;padding:40px 12px 12px;min-height:98px;gap:8px;text-wrap:balance}
+#browse #gameModes .modeChoice[value="top100"]{background:#11566c}
+#browse #gameModes .modeChoice[value="top1000"]{padding:0;gap:0;overflow:hidden;background:#071e58}
+#gameModes .modeChoice[value="top1000"]::before{content:"";width:100%;flex:1 0 100px;background:url("icons/top1000.png") center / auto clamp(124px,100cqi,176px) no-repeat;background-color:#03082f}
+#gameModes .modeChoice[value="top1000"] small{padding:12px}
+#gameModes .modeTile:last-child:nth-child(odd) .modeChoice::before{background-size:cover}
+#browse #gameModes .modeInfo{position:absolute;top:0;right:0;width:44px;min-height:44px;padding:0;background:transparent;color:white}
+#browse #gameModes [value="classic"]+.modeInfo{color:var(--navy)}
+.modeInfo span{display:grid;place-items:center;border:1.5px solid currentColor;width:22px;height:22px;border-radius:50%;font:bold 16px Georgia,serif;text-transform:none}
+.modeInfo[aria-expanded=true] span{background:white;color:var(--navy)}
 #gameModes button{padding:12px 4px;gap:4px;min-height:88px;font-size:clamp(16px,5vw,24px);text-transform:uppercase;line-height:1;font-weight:900}
 #gameModes .wideMode{grid-column:1/-1}
 #gameModes [value="customDarts"]{min-height:52px;font-weight:700;font-size:15px;text-transform:none}
@@ -976,7 +991,7 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 #browse #gameModes button{border:0;background:#193e6b;color:white}
 #browse #gameModes :is(.dartTile,[value="customDarts"]){background:var(--blue)}
 #browse #gameModes .wideMode:not([value="customDarts"]){align-items:flex-start;text-align:left;padding:12px 16px;min-height:68px;font-size:19px;text-transform:none;gap:4px}
-#browse #gameModes [value="classic"]{margin:8px 0;background:var(--lime);color:var(--navy)}
+#browse #gameModes [value="classic"]{background:var(--lime);color:var(--navy)}
 #browse #gameModes small{color:inherit;letter-spacing:normal;font-weight:500;line-height:1.4;font-size:13px}
 #browse #gameModes button:is(:hover,:focus-visible){outline:2px solid white;outline-offset:2px}
 #board.inChallenge>:not(#challengePanel){display:none!important}
@@ -1097,7 +1112,7 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 <div id="board" hidden>
 <section id="challengePanel" hidden></section>
 <section id="rankPanel" hidden>
-<div class="rankLabel">Eredivisie Top 1000 <span id="rankRound"></span></div>
+<div class="rankLabel"><span id="rankTitle">Eredivisie Top 1000</span> <span id="rankRound"></span></div>
 <div class="rankSummary">
 <h2 id="rankMessage" aria-live="polite"></h2>
 <div id="rankPlayer"></div>
@@ -1209,11 +1224,14 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 <option value="survival">Higher or Lower · Survival</option>
 <option value="normal">Ranking · Normaal</option>
 <option value="blind">Ranking · Blind</option>
+<option value="top100">Top 100</option>
 <option value="top1000">Eredivisie Top 1000</option>
 </select>
 <div id="ruleDemo"></div>
 <p id="challengeRules" hidden></p>
 <div id="rankRules" hidden>
+<p>Solo kies je zelf een naam of krijg je een willekeurige speler. Raad de plek en probeer je gemiddelde afwijking zo laag mogelijk te houden.</p>
+<strong>Online</strong>
 <p>Iedere ronde kiest iemand een Eredivisiespeler. Is er nog geen plek bekend? Kies dan opnieuw.</p>
 <p>Alle spelers, ook de kiezer, raden elk één keer een plek van 1 t/m 1.000. Je ziet wie al heeft ingediend. Pas als iedereen klaar is, verschijnen de antwoorden op de ranglijn. De gele markering is de echte plek. Wie het dichtstbij zit wint. Bij gelijke afstand deel je de winst.</p>
 <p>De spelleider of de vorige kiezer start de volgende ronde. De app loot de kiezer, tenzij de spelleider iemand aanwijst. Al gekozen? Kies een andere voetballer.</p>
@@ -1298,6 +1316,7 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 <option value="closest">Dichtstbij</option>
 <option value="higher">Higher or Lower</option>
 <option value="blind">Ranking</option>
+<option value="top100">Top 100</option>
 <option id="rankOption" value="top1000" hidden>Eredivisie Top 1000</option>
 </select>
 <div id="classicGoal"><label for="goal">DOEL</label>
@@ -2077,6 +2096,7 @@ function chooseRankPlayer(player){
 }
 rankForm.onsubmit=e=>{
   e.preventDefault()
+  if(soloRank)return soloGuess()
   const {round,chosen}=room.quiz
   return send('guess',{round,chosen,value:Number(rankNumber.value)})
 }
@@ -2089,7 +2109,7 @@ function updatePicker(next,previous){
   pickerNotice.hidden=!!next.canPickNext
 }
 pickerSelect.onchange=()=>send('picker',{nextPicker:pickerSelect.value})
-nextRank.onclick=()=>send('start',room.host?{nextPicker:pickerSelect.value}:{})
+nextRank.onclick=()=>soloRank?soloRound():send('start',room.host?{nextPicker:pickerSelect.value}:{})
 function rankScores(moves,names,answer){
   const scores=moves.map(m=>({name:names[m.seat-1],guess:m.value,delta:m.value-answer}))
     .sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta))
@@ -2103,10 +2123,11 @@ function rankScores(moves,names,answer){
 }
 let lineObserver,zoomFrame
 function rankWindow(values){
+  const max=Number(rankNumber.max)
   const low=Math.min(...values),high=Math.max(...values)
   const padding=Math.max(2,Math.ceil((high-low)/5))
-  const span=Math.min(999,high-low+2*padding)
-  const start=Math.max(1,Math.min(low-padding,1000-span))
+  const span=Math.min(max-1,high-low+2*padding)
+  const start=Math.max(1,Math.min(low-padding,max-span))
   return [start,start+span]
 }
 function showRankLine(player,answer,scores,animate){
@@ -2152,14 +2173,15 @@ function showRankLine(player,answer,scores,animate){
     axis.dataset.to=Math.round(to).toLocaleString('nl-NL')
     for(const mark of marks)mark.pin.style.left=(mark.guess-from)/(to-from)*100+'%'
   }
-  if(animate&&end-start<999&&typeof requestAnimationFrame==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const fullSpan=Number(rankNumber.max)-1
+  if(animate&&end-start<fullSpan&&typeof requestAnimationFrame==='function'&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     // Interpolate the marker positions and derive the visible scale from them.
     // Keep the labels in their final lanes to avoid shifting the results table.
     const began=performance.now()
     function zoom(time){
       const t=Math.max(0,Math.min(1,(time-began-160)/600))
       const progress=t*t*(3-2*t)
-      const span=1/((1-progress)/999+progress/(end-start))
+      const span=1/((1-progress)/fullSpan+progress/(end-start))
       const from=1+progress*(start-1)*span/(end-start)
       drawScale(from,from+span)
       axis.style.setProperty('--reveal',Math.max(0,(t-.75)*4))
@@ -2182,7 +2204,7 @@ function renderRanking(next,previous){
   const choosing=!done&&!q.found
   const guessing=!done&&q.found&&seat&&seat<=playingCount&&(q.everyone||!mine)&&!q.submitted
   used=q.used.map(i=>players[i])
-  onFootballerChosen=chooseRankPlayer
+  onFootballerChosen=soloRank?soloChoose:chooseRankPlayer
   if(previous?.quiz?.round!==q.round||previous?.quiz?.chosen!==q.chosen){
     query.value='';clearOptions();rankNumber.value=''
   }
@@ -2216,13 +2238,20 @@ function renderRanking(next,previous){
   if(player){
     const text=document.createElement('b')
     text.textContent=rankName(player)
-    text.append(rankCrests(player))
+    if(key==='top1000')text.append(rankCrests(player))
     rankPlayer.append(portrait(rankName(player)),text)
   }
   if(next.config.stopped||(done&&!q.answer)){
     rankPanel.classList.remove('revealed')
     rankMessage.textContent='Ronde gestopt'
     rankHint.textContent='De antwoorden blijven verborgen.'
+    return
+  }
+  if(soloRank&&!done){
+    heading.textContent='Kies een speler'
+    query.placeholder='Zoek op naam'
+    rankMessage.textContent=choosing?'Zelf kiezen':'Raad de plek'
+    rankHint.textContent=choosing?'Zoek een speler uit de lijst.':'Op welke plek staat deze speler?'
     return
   }
   if(choosing){
@@ -2253,7 +2282,7 @@ function renderRanking(next,previous){
     return
   }
   const scores=rankScores(next.moves,names,q.answer)
-  renderRankRecap(scores,rankName(player),q.answer)
+  if(!soloRank)renderRankRecap(scores,rankName(player),q.answer)
   rankMessage.textContent=q.answer
   rankMessage.setAttribute('aria-label','Plek '+q.answer)
   rankHint.textContent=''
@@ -2264,7 +2293,7 @@ function renderRanking(next,previous){
     row.style.color=s.color
     const name=document.createElement('b')
     name.textContent=s.name
-    if(s.result==='closest'){
+    if(s.result==='closest'&&!soloRank){
       const trophy=document.createElement('span')
       trophy.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Winnaar"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v5m-4 2h8"/></svg>'
       name.prepend(trophy)
@@ -2281,12 +2310,90 @@ function renderRanking(next,previous){
     if(previous?.phase!=='done')microEnter(row,160+rankResults.children.length*44)
   }
 }
+let soloRank
+function soloPool(type,stat){
+  if(type==='top1000'){
+    const positions=new Map(([715,3058,13465,14698,928,5446,1585,7357,3310,184,12901,11536,6454,4813,5410,3286,2539,6766,3196,17950,730,2917,6493,10654,1699,9064,5914,2218,616,2968,7555,4171,5731,6970,2713,4222,3406,6592,1474,2182,3700,6967,1672,5173,8674,322,964,670,1717,82,10057,6016,1096,3571,5623,9439,1381,2296,8722,193,1921,610,7216,21457,9664,757,2791,2275,3073,4903,4474,1444,2125,3925,1870,874,574,2653,682,2542,3607,463,4384,3166,4825,6346,8335,10969,10744,9016,2158,2011,9256,2212,4600,11179,2362,3913,6052,691,5893,11374,4975,4420,9073,7693,1129,4147,1954,793,3610,6076,5392,1042,5698,9391,6298,5704,1168,6007,15559,223,14503,8881,157,4654,934,8845,187,8410,3268,1846,2521,1945,4435,5725,22270,7570,3574,2314,6874,3901,2185,6751,634,5599,10549,5335,12208,3145,5263,5434,2050,2335,3691,16420,13393,5995,2617,1174,6664,4090,16483,7495,70,754,12229,2284,2419,3826,7771,5560,1102,292,8266,5503,3115,2869,3331,12376,658,2005,4129,5467,1396,13090,3514,2908,2059,1420,1450,13045,2872,11182,2533,3922,2884,544,4372,4042,3742,6433,4558,1567,2605,6421,3304,1090,7090,1807,7081,1306,1300,4678,2368,2686,3274,17197,4015,1186,9145,3949,4792,1348,3910,2434,922,892,6928,11512,6145,7228,11722,12565,4123,124,352,1936,3832,5371,1156,1750,14182,3604,1636,880,7288,22,9190,583,1957,1537,9229,3805,355,6349,1987,1843,15382,3301,6625,2842,4723,4582,991,4945,2164,1030,12472,6535,4192,6010,2500,6892,4930,304,2734,547,1675,1237,7069,1282,3736,919,5290,5332,1363,6628,2227,11833,4879,2899,10276,688,232,2578,8362,4495,859,5545,8533,5407,2401,2089,211,12688,1612,2035,4708,2068,6721,9304,40,235,454,457,12790,10957,112,4555,2911,508,1426,8248,1852,6787,6322,5608,2299,2482,4204,11542,115,1111,6424,3820,4852,6541,11605,2518,12244,229,8158,11191,10849,502,7690,12250,6292,4498,1522,22963,5035,3325,3454,1261,2677,4696,10021,592,8032,106,6439,3205,7258,256,1291,1147,7807,5059,940,9091,6406,4513,673,4429,9631,10327,136,541,361,1045,9451,4795,5281,7513,2668,11038,3877,1366,6028,2359,2278,814,9529,1390,3034,4759,10918,11524,130,976,745,12145,2776,1276,11233,3937,7948,631,8878,1318,8428,11980,4450,2167,2545,10018,2683,1789,2140,4936,2392,604,8134,4336,3409,478,3964,2536,5389,949,1429,9544,3313,1966,9595,18259,6325,2083,4378,67,2761,4525,8488,5170,6448,559,3169,3193,790,2191,8047,12007,319,3451,2350,13081,2959,4369,4630,1525,451,2593,13012,12628,613,1387,14461,3178,295,109,241,6784,7285,3796,88,4135,4111,20416,12406,3229,271,4912,6499,5875,4054,12502,4915,625,253,8506,3184,5632,11140,2932,3961,5587,6526,145,1048,2527,3943,2122,1462,5470,1435,346,3640,202,5980,2464,376,1393,4168,700,3226,169,7834,1756,526,2146,3481,2200,4099,7747,2626,4675,10285,1576,649,2365,289,1438,1375,8383,871,703,6916,850,6862,7309,280,4822,4984,5944,18673,6466,3049,8113,712,775,1849,7567,2971,1486,2611,2431,2560,4048,6898,7528,4165,5662,2722,12619,10264,1357,12355,406,4960,1804,1351,7840,250,4501,4363,12892,664,484,4732,6148,7552,5926,6808,646,9823,10222,7150,2506,8119,511,856,697,3472,6949,12001,718,1243,1915,2701,94,3016,889,1342,5443,5689,3442,1627,337,3931,2689,310,655,154,5896,436,1258,4564,805,607,10282,1054,4231,6886,1696,667,7132,6964,979,1693,1687,1930,118,847,1810,1573,1543,43,1783,6472,265,1018,1900,6109,2860,2395,6079,3808,3781,5158,100,3253,4729,2026,6736,2803,5536,7099,529,3088,3037,3355,283,3220,3679,178,394,1255,364,1204,9268,2671,6925,643,20986,10381,1744,796,313,6793,12280,325,5734,7270,424,1540,760,3490,751,3955,1144,49,2416,3946,2248,6091,1024,12127,1561,1033,7234,499,7000,4516,4909,1099,1837,11725,403,205,619,328,3706,6670,9010,5884,334,7063,10486,15451,6769,1294,11611,1897,841,1690,1483,151,910,3433,4660,37,7144,5620,15697,1039,1324,8257,1135,7486,4444,76,5311,997,4711,5179,1765,7393,238,307,652,3658,4009,163,1027,1555,5722,4201,1153,13,7255,1570,694,898,733,301,73,2986,1738,475,412,4,9961,3160,2077,2629,8386,3556,2113,349,121,6085,2728,883,4651,5047,9253,3013,5974,1345,1,13591,445,340,7273,1621,2824,1369,8980,799,6457,1402,127,139,8251,472,7108,2914,3973,1075,1891,2614,3859,1594,637,1894,2017,4843,1339,7375,6064,601,3271,2755,2833,379,4864,1072,7537,103,3463,3232,6577,589,28,2692,6661,196,11266,8893,2206,9223,1549,4594,4225,61,1177,14425,7882,8668,826,6196,4648,7057,5209,2380,17770,4279,3508,535,3445,628,5572,7717,1777,7171,4552,580,148,6571,142,6532,763,6940,277,2290,166,244,4831,1546,85,367,1975,7969,8959,6106,1663,3835,1858,2074,4762,3028,961,262,967,4615,6289,7,358,3070,5116,1969,907,2152,172,6739,286,10873,742,6121,388,1480,4057,5836,10,4939,4810,886,4873,3670,1159,220,2965,5455,4492,7426,1078,1009,2956,25,8911,817,3382,7054,430,2023,5278,316,199,13936,4117,1423,226,190,19,433,8146,1630,1336,7183,175,6745,955,79,64,4246,2326,6595,46,4243,958,3151,4003,34,331,4126,490,493,1864,1729,736,52,4714,3031,58,16,1489,55,448,1588,5767,8713,550,835,3856,7384,1120,4324,418]).map((id,i)=>[id,1000-i]))
+    return rankingPlayers.filter(p=>positions.has(p[1])).map(p=>({player:p,rank:positions.get(p[1])}))
+  }
+  const sorted=categories[stat][1].slice().sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'nl'))
+  let rank
+  return sorted.slice(0,100).map((player,i)=>{
+    if(!i||player[1]!==sorted[i-1][1])rank=i+1
+    return {player,rank}
+  })
+}
+function clearSoloRank(){
+  if(!soloRank)return
+  soloRank=null
+  rankPanel.hidden=true
+  rankTitle.textContent='Eredivisie Top 1000'
+  rankNumber.min=1
+  rankNumber.max=1000
+  rankNumber.placeholder='1 – 1000'
+  nextRank.textContent='Volgende ronde'
+  activeCard.hidden=stand.hidden=skipBtn.hidden=playPanel.hidden=document.getElementById('history').hidden=false
+  onFootballerChosen=null
+  throwBtn.textContent='Inzetten'
+}
+function startSoloRank(pool,random){
+  pending++
+  settings.close()
+  setChallenge(null)
+  activeChallenge=variant.value
+  key=variant.value==='top1000'?'top1000':mode.value
+  players=pool.map(p=>p.player)
+  soloRank={pool,random,total:0,exact:0,used:[]}
+  welcome.hidden=true
+  board.hidden=false
+  rankTitle.textContent=selectionSummary.textContent
+  const min=key==='top1000'?11:1,max=key==='top1000'?1000:pool.length
+  rankNumber.min=min
+  rankNumber.max=max
+  rankNumber.placeholder=min+' – '+max
+  nextRank.textContent='Volgende ronde'
+  soloRound()
+}
+function soloRound(){
+  const s=soloRank
+  if(s.used.length===players.length)return browseGames(false)
+  const remaining=players.filter((p,i)=>!s.used.includes(i))
+  s.state={config:{},names:['Jij'],seat:1,active:1,playingCount:1,host:true,phase:'playing',
+    quiz:{round:s.used.length+1,used:s.used,everyone:true,voted:[]}}
+  if(s.random)return soloChoose(remaining[Math.floor(Math.random()*remaining.length)])
+  renderRanking(s.state)
+}
+function soloChoose(player){
+  const s=soloRank,i=players.indexOf(player)
+  if(i<0||s.used.includes(i)){
+    msg.textContent='Kies een andere speler.'
+    return
+  }
+  query.blur()
+  s.used.push(i)
+  Object.assign(s.state.quiz,{chosen:i,found:true,answer:s.pool[i].rank})
+  renderRanking(s.state)
+}
+function soloGuess(){
+  const s=soloRank,{quiz}=s.state
+  if(!quiz.found||done||!rankNumber.checkValidity())return
+  const value=Number(rankNumber.value),distance=Math.abs(value-quiz.answer)
+  s.total+=distance
+  if(!distance)s.exact++
+  s.state.phase='done'
+  s.state.moves=[{seat:1,value}]
+  renderRanking(s.state)
+  const stat=key==='top1000'?'':players[quiz.chosen][1].toLocaleString('nl-NL')+' · '+labels[key][2]+' · '
+  rankCount.textContent=stat+s.exact+' van '+quiz.round+' raak · Gemiddeld '+(s.total/quiz.round).toLocaleString('nl-NL',{maximumFractionDigits:1})+' plekken ernaast'
+  if(s.used.length===players.length)nextRank.textContent='Nieuw spel'
+}
 const challenges={
   closest:{title:'Dichtstbij',rules:'Kies een voetballer die zo dicht mogelijk bij het doel zit. Elk punt boven of onder het doel kost één strafpunt. De laagste totaalscore wint.'},
   higher:{title:'Higher or Lower',rules:'Heeft de tweede voetballer een hogere of lagere score dan de eerste? Elk goed antwoord is één punt. Wie na 5 of 10 vragen de meeste punten heeft, wint. Bij gelijke scores deel je de winst.'},
   blind:{title:'Ranking',rules:'Zet vijf voetballers één voor één op een vrije plek. Nummer 1 heeft de hoogste score. Elke plek ernaast kost één strafpunt. De minste strafpunten winnen.'}
 }
 const modeCaptions={
+  top100:'Maak een ranglijst per club, competitie of land',
   classic:'Begin op 0 en blijf onder of op je doel',
   closest:'Wie komt het dichtst bij het doel?',
   higher:'Vergelijk twee voetballers',
@@ -2615,6 +2722,7 @@ function showRanking(rows,selected,order,pool,add){
 }
 let activeChallenge
 const ruleExamples={
+  top100:['Raad de plek','18','20','2','Jouw gok','Echte plek','Verschil','Je zit er 2 plekken naast'],
   closest:['Doel · 50 goals','47','50','54','3 ernaast','Doel','4 ernaast','47 wint deze vraag · 3 strafpunten'],
   top1000:['Raad de plek','18','20','25','Sam','Echte plek','Daan','Sam wint · 2 plekken verschil'],
   higher:['Premier League · Goals','87','↑','175','Bergkamp','Hoger','Henry','Hoger gekozen · +1 punt'],
@@ -2633,7 +2741,7 @@ function drawRules(){
     updateRules(id==='darts',id===ruleMode.dataset.initial?Number(ruleMode.dataset.goal):id==='classic'?100:501,true)
     return
   }
-  challengeRules.textContent=id==='normal'?normalRules:id==='survival'?survivalRules:challenges[id]?.rules||''
+  challengeRules.textContent=id==='top100'?'Kies een statistiek. De hoogste waarde staat op 1. Bij gelijke waarden delen spelers een plek, bijvoorbeeld 1, 2, 2, 4. Kies zelf een naam of krijg een willekeurige speler en raad de plek. Hoe lager je gemiddelde afwijking, hoe beter.':id==='normal'?normalRules:id==='survival'?survivalRules:challenges[id]?.rules||''
   const example=ruleExamples[id]
   if(example){
     const [title,a,b,c,x,y,z,result]=example
@@ -2756,6 +2864,7 @@ async function send(action,fields={},pin=room?.pin||''){
  }finally{busy=false}
 }
 function renderRoom(next){
+ clearSoloRank()
  const previous=room
  const {config,host,seat,phase,pin}=next
  const ranking=config.key==='top1000'
@@ -2896,6 +3005,7 @@ start.onsubmit=e=>{
  if(settings.dataset.step!=='players'||submitGame.disabled)return
  if(!hosting){
    hostError.textContent=''
+   clearSoloRank()
    if(challenges[variant.value])return startChallenge()
    localStart(e)
    if(!settings.open)setChallenge(null)
@@ -2965,6 +3075,10 @@ skipBtn.onclick=()=>room?send('pass'):passTurn()
 hold.onclick=()=>room?send('hold'):draw(true)
 again.onclick=()=>room?send('start'):resetGame()
 pick.onsubmit=e=>{
+ if(soloRank){
+   e.preventDefault()
+   return soloChoose(selectedPlayer())
+ }
  if(!room)return localPick(e)
  e.preventDefault()
  if(room.seat!==room.active||done)return
@@ -3148,7 +3262,8 @@ function browseGames(online,selected,group){
     hosting=online
     hostError.textContent=''
     hostOptions.hidden=!online||!!room
-    localNames.hidden=online
+    const solo=!online&&(!selected||selected==='top100')
+    localNames.hidden=online||solo
     setup(group||null,name||null)
     const custom=variant.querySelector('[data-custom]')
     if(custom)custom.remove()
@@ -3168,6 +3283,7 @@ function browseGames(online,selected,group){
       button.onclick=()=>{
         mode.value=option.value
         info()
+        if(solo)return chooseStyle()
         showStep(selected==='classic'?'goal':'players')
       }
       statButtons.append(button)
@@ -3178,6 +3294,29 @@ function browseGames(online,selected,group){
       settings.close()
       browseGames(online,selected,group)
     }
+    function chooseStyle(){
+      showStep('players')
+      settings.dataset.step='solo'
+      participants.hidden=submitGame.hidden=true
+      setupTitle.textContent='Wie kiest de speler?'
+      const pool=soloPool(variant.value,mode.value)
+      selectionSummary.textContent=name?labels[mode.value].slice(1,3).join(' · ')+' · Top '+pool.length:'Eredivisie Top 1000'
+      dataNote.hidden=false
+      dataNote.textContent=name?'Hoogste waarde eerst. Gelijke scores delen een plek.':'Je speelt met de bekende plekken 11 t/m 1.000.'
+      statButtons.hidden=false
+      statButtons.replaceChildren()
+      for(const random of [false,true]){
+        const button=document.createElement('button')
+        button.type='button'
+        button.textContent=random?'Willekeurige speler':'Zelf een speler kiezen'
+        button.disabled=pool.length<2
+        button.onclick=()=>startSoloRank(pool,random)
+        statButtons.append(button)
+      }
+      if(pool.length<2)dataNote.textContent='Te weinig spelers. Kies een andere statistiek.'
+      if(name)stepBack.onclick=()=>{settings.close();configure(name)}
+    }
+    if(solo&&!name)return chooseStyle()
     showStep(name?'stat':'players')
   }
   tileGrid.replaceChildren()
@@ -3187,7 +3326,7 @@ function browseGames(online,selected,group){
     for(const option of variant.options){
       if(option.dataset.custom)continue
       const rank=option.value==='top1000'
-      if(rank&&!online)continue
+      if(online&&option.value==='top100')continue
       const button=document.createElement('button')
       if(Number(option.value)){
         button.className='dartTile'
@@ -3196,16 +3335,39 @@ function browseGames(online,selected,group){
       }else{
         button.className='wideMode'
         button.textContent=option.value==='customDarts'?'+ Eigen startscore':option.textContent
-        const caption=modeCaptions[option.value]
-        if(caption){
-          const small=document.createElement('small')
-          small.textContent=caption
-          button.append(small)
-        }
       }
       button.value=option.value
       button.onclick=()=>option.value==='blind'?chooseRanking(online):rank?configure():option.value==='customDarts'?customDarts():browseGames(online,option.value)
-      gameModes.append(button)
+      const caption=modeCaptions[option.value]
+      if(!caption){
+        gameModes.append(button)
+        continue
+      }
+      const tile=document.createElement('div')
+      tile.className='modeTile'
+      button.className='modeChoice'
+      if(rank){
+        button.setAttribute('aria-label',option.textContent)
+        button.textContent=''
+      }
+      const description=document.createElement('small')
+      description.id='about-'+option.value
+      description.textContent=caption
+      description.hidden=true
+      button.append(description)
+      const infoButton=document.createElement('button')
+      infoButton.type='button'
+      infoButton.className='modeInfo'
+      infoButton.innerHTML='<span aria-hidden="true">i</span>'
+      infoButton.setAttribute('aria-label','Uitleg over '+option.textContent)
+      infoButton.setAttribute('aria-controls',description.id)
+      infoButton.setAttribute('aria-expanded','false')
+      infoButton.onclick=()=>{
+        description.hidden=!description.hidden
+        infoButton.setAttribute('aria-expanded',String(!description.hidden))
+      }
+      tile.append(button,infoButton)
+      gameModes.append(tile)
     }
   }
   const items=!selected?[]:group?featured[group]:[['Clubs',610],['Competitie','NL1'],['Land','nl']]

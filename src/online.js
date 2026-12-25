@@ -92,6 +92,7 @@ async function send(action,fields={},pin=room?.pin||''){
  }finally{busy=false}
 }
 function renderRoom(next){
+ clearSoloRank()
  const previous=room
  const {config,host,seat,phase,pin}=next
  const ranking=config.key==='top1000'
@@ -232,6 +233,7 @@ start.onsubmit=e=>{
  if(settings.dataset.step!=='players'||submitGame.disabled)return
  if(!hosting){
    hostError.textContent=''
+   clearSoloRank()
    if(challenges[variant.value])return startChallenge()
    localStart(e)
    if(!settings.open)setChallenge(null)
@@ -301,6 +303,10 @@ skipBtn.onclick=()=>room?send('pass'):passTurn()
 hold.onclick=()=>room?send('hold'):draw(true)
 again.onclick=()=>room?send('start'):resetGame()
 pick.onsubmit=e=>{
+ if(soloRank){
+   e.preventDefault()
+   return soloChoose(selectedPlayer())
+ }
  if(!room)return localPick(e)
  e.preventDefault()
  if(room.seat!==room.active||done)return
