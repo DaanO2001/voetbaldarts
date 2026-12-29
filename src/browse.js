@@ -175,6 +175,11 @@ function browseGames(online,selected,group){
       const button=document.createElement('button')
       button.type='button'
       button.textContent=option.textContent
+      if(selected==='top100'){
+        const size=topSize(categories[option.value][1])
+        button.disabled=!size
+        button.textContent+=size?' ? Top '+size:' ? Minder dan 25 spelers met een positieve score'
+      }
       button.onclick=()=>{
         mode.value=option.value
         info()
@@ -197,7 +202,7 @@ function browseGames(online,selected,group){
       const pool=soloPool(variant.value,mode.value)
       selectionSummary.textContent=name?labels[mode.value].slice(1,3).join(' · ')+' · Top '+pool.length:'Eredivisie Top 1000'
       dataNote.hidden=false
-      dataNote.textContent=name?'Hoogste waarde eerst. Gelijke scores delen een plek.':'Je speelt met de bekende plekken 11 t/m 1.000.'
+      dataNote.textContent=name?'Alleen scores boven nul tellen mee. Gelijke scores delen een plek.':'Je speelt met de bekende plekken 11 t/m 1.000.'
       statButtons.hidden=false
       statButtons.replaceChildren()
       for(const random of [false,true]){
@@ -287,6 +292,7 @@ function browseGames(online,selected,group){
       names.sort((a,b)=>a.localeCompare(b,'nl'))
     }
     teamQuery.placeholder={Club:'Zoek een club',Competitie:'Zoek een competitie',Land:'Zoek een land'}[group]
+    const matchButtons=new Map()
     teamQuery.onfocus=()=>{
       browse.classList.add('searching')
       teamQuery.oninput()
@@ -322,6 +328,10 @@ function browseGames(online,selected,group){
       tileGrid.hidden=true
       function addMatch(name,remote){
         if(!teamMatches.children.length)teamMatches.textContent=''
+        if(!remote&&matchButtons.has(name)){
+          teamMatches.append(matchButtons.get(name))
+          return
+        }
         const id=remote?.id||clubIds.get(name)
         const button=document.createElement('button')
         button.textContent=name
@@ -346,6 +356,7 @@ function browseGames(online,selected,group){
           }
           configure(name)
         }
+        if(!remote)matchButtons.set(name,button)
         teamMatches.append(button)
       }
       const matches=names.map(name=>({name,priority:searchPriority(name,q,clubs)}))

@@ -37,11 +37,14 @@ async function rpc(action,pin,payload){
 async function refresh(){
  if(!room||busy||reading)return
  reading=true
+ const currentRoom=room
  try{
    const next=await rpc(room.watching?'watch':'read',room.pin,{})
+   if(currentRoom!==room)return
    if(!busy&&next.rev>room.rev)renderRoom(next)
    if(!busy)say('')
  }catch(e){
+   if(currentRoom!==room||busy)return
    say(e.message)
    if(/gesloten|zit niet/.test(e.message)){
      localStorage.removeItem(storageKey)

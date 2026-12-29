@@ -235,14 +235,21 @@ function renderRanking(next,previous){
   }
 }
 let soloRank
+function topSize(rows){
+  const count=rows.reduce((n,p)=>n+(p[1]>0),0)
+  return [100,50,25].find(size=>count>=size)??0
+}
 function soloPool(type,stat){
   if(type==='top1000'){
     const positions=new Map((/*OFFICIAL_IDS*/null).map((id,i)=>[id,1000-i]))
     return rankingPlayers.filter(p=>positions.has(p[1])).map(p=>({player:p,rank:positions.get(p[1])}))
   }
-  const sorted=categories[stat][1].slice().sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'nl'))
+  const rows=categories[stat][1]
+  const size=topSize(rows)
+  if(!size)return []
+  const sorted=rows.filter(p=>p[1]>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'nl'))
   let rank
-  return sorted.slice(0,100).map((player,i)=>{
+  return sorted.slice(0,size).map((player,i)=>{
     if(!i||player[1]!==sorted[i-1][1])rank=i+1
     return {player,rank}
   })
@@ -267,7 +274,7 @@ function startSoloRank(pool,random){
   activeChallenge=variant.value
   key=variant.value==='top1000'?'top1000':mode.value
   players=pool.map(p=>p.player)
-  soloRank={pool,random,total:0,exact:0,used:[]}
+  soloRank={pool,random,remaining:random?players.slice():null,total:0,exact:0,used:[]}
   welcome.hidden=true
   board.hidden=false
   rankTitle.textContent=selectionSummary.textContent
@@ -281,10 +288,13 @@ function startSoloRank(pool,random){
 function soloRound(){
   const s=soloRank
   if(s.used.length===players.length)return browseGames(false)
-  const remaining=players.filter((p,i)=>!s.used.includes(i))
+
   s.state={config:{},names:['Jij'],seat:1,active:1,playingCount:1,host:true,phase:'playing',
     quiz:{round:s.used.length+1,used:s.used,everyone:true,voted:[]}}
-  if(s.random)return soloChoose(remaining[Math.floor(Math.random()*remaining.length)])
+  if(s.random){
+    const i=Math.floor(Math.random()*s.remaining.length)
+    return soloChoose(s.remaining.splice(i,1)[0])
+  }
   renderRanking(s.state)
 }
 function soloChoose(player){

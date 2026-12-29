@@ -16,12 +16,25 @@ if(k==='topscnedxi')return extendZeros(rows,categories.caps[1])
 if(k==='minutes')return rows.map(r=>[r[0],r[2]])
 if(k.includes(':'))return rows.filter(r=>r[+k.split(':')[1]]!=null).map(r=>[r[0],r[+k.split(':')[1]]])
 return rows}
+// Materialize a category only when selected. A live refresh can replace it directly.
+function lazyStats(title,key,rows,goal,source,url){
+  const category=[title,null,goal,source,url]
+  function storeRows(value){
+    Object.defineProperty(category,1,{value,writable:true,enumerable:true,configurable:true})
+    return value
+  }
+  Object.defineProperty(category,1,{
+    get:()=>storeRows(unique(project(key,rows))),
+    set:storeRows,configurable:true,enumerable:true
+  })
+  return category
+}
 for(let [id,c] of Object.entries(catalog)){
 if(!seed[id]||(c.league&&!['GB1','NL1'].includes(id)))continue
 let choices=c.league?[[1,'Wedstrijden'],[2,'Speelminuten'],[4,'Goals']]:stats.map((s,i)=>[i+1,c.group==='Land'&&i===0?'Interlands':s])
 for(let [col,title] of choices){
 if((id==='3379'&&col<=2)||(id==='404'&&col===2)||(['NL1','GB1'].includes(id)&&col===4))continue
-let k=id+':'+col;labels[k]=[c.group,c.name,title,id];categories[k]=[c.name+' · '+title,unique(project(k,seed[id])),title==='Speelminuten'?50000:col===1?500:col>=5?5:col>=3?35:100,'Transfermarkt',c.url]}}
+let k=id+':'+col;labels[k]=[c.group,c.name,title,id];categories[k]=lazyStats(c.name+' · '+title,k,seed[id],title==='Speelminuten'?50000:col===1?500:col>=5?5:col>=3?35:100,'Transfermarkt',c.url)}}
 
 categories.career[1]=unique(project('career',seed.GB1));players=categories.career[1]
 for(let k of ['career','GB1:1','GB1:2']){categories[k][3]='Premier League';categories[k][4]='https://www.premierleague.com/en/stats/all-time'}
@@ -34,13 +47,13 @@ labels.bosch[3]='404'
 for(let [id,name] of Object.entries({NL2:'Eerste Divisie',ES1:'LaLiga',IT1:'Serie A',L1:'Bundesliga',FR1:'Ligue 1',CL:'Champions League'})){
 let total='total'+id
 labels[total]=['Competitie',name,'Carrièregoals','live'+id]
-categories[total]=[name+' · Carrièregoals',unique(totals(id,seed['live'+id])),100,'WorldFootball','']
+categories[total]=lazyStats(name+' · Carrièregoals',total,seed['live'+id],100,'WorldFootball','')
 for(let period of ['now','past']){
 let group=period+id,when=period==='now'?'2026/27':(id==='NL2'?'2020/21–2025/26':'2012/13–2025/26')
 for(let [col,title,goalHint] of [[1,'Wedstrijden',period==='now'?50:400],[2,'Speelminuten',period==='now'?5000:30000]]){
-let k=group+':'+col;labels[k]=['Competitie',name,title+' · '+when,period==='now'?group:''];categories[k]=[name+' · '+title+' · '+when,unique(project(k,seed[group])),goalHint,period==='now'||id==='NL2'?'FotMob':'Wedstrijdarchief','']
+let k=group+':'+col;labels[k]=['Competitie',name,title+' · '+when,period==='now'?group:''];categories[k]=lazyStats(name+' · '+title+' · '+when,k,seed[group],goalHint,period==='now'||id==='NL2'?'FotMob':'Wedstrijdarchief','')
 }}
-if(seed[id])for(let [col,title] of [[1,'Wedstrijden'],[2,'Speelminuten']]){let k=id+':'+col;labels[k]=['Competitie',name,title+' · top 150 doelpuntenmakers',id];categories[k]=[name+' · '+title+' · top 150 doelpuntenmakers',unique(project(k,seed[id])),col===2?50000:250,'Transfermarkt','']}
+if(seed[id])for(let [col,title] of [[1,'Wedstrijden'],[2,'Speelminuten']]){let k=id+':'+col;labels[k]=['Competitie',name,title+' · top 150 doelpuntenmakers',id];categories[k]=lazyStats(name+' · '+title+' · top 150 doelpuntenmakers',k,seed[id],col===2?50000:250,'Transfermarkt','')}
 }
 for(let [k,id] of [['topscere','NL1'],['topscec','EC']]){labels[k][3]=id;categories[k][1]=unique(project(k,seed[id]))}
 for(let k of ['NL1:1','NL1:2'])categories[k][3]='Voetbalstats'

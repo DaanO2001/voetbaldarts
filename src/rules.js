@@ -19,7 +19,7 @@ function drawRules(){
     updateRules(id==='darts',id===ruleMode.dataset.initial?Number(ruleMode.dataset.goal):id==='classic'?100:501,true)
     return
   }
-  challengeRules.textContent=id==='top100'?'Kies een statistiek. De hoogste waarde staat op 1. Bij gelijke waarden delen spelers een plek, bijvoorbeeld 1, 2, 2, 4. Kies zelf een naam of krijg een willekeurige speler en raad de plek. Hoe lager je gemiddelde afwijking, hoe beter.':id==='normal'?normalRules:id==='survival'?survivalRules:challenges[id]?.rules||''
+  challengeRules.textContent=id==='top100'?'Alleen spelers met een score boven nul tellen mee. Je speelt automatisch de grootste lijst die past (Top 100, 50 of 25). De hoogste waarde staat op 1. Bij gelijke waarden delen spelers een plek, bijvoorbeeld 1, 2, 2, 4. Kies zelf een naam of krijg een willekeurige speler en raad de plek. Hoe lager je gemiddelde afwijking, hoe beter.':id==='normal'?normalRules:id==='survival'?survivalRules:challenges[id]?.rules||''
   const example=ruleExamples[id]
   if(example){
     const [title,a,b,c,x,y,z,result]=example

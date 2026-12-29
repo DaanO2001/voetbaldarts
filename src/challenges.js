@@ -164,6 +164,7 @@ function renderChallenge(state){
           const list=add('div','')
           list.className='sortRanking'
           function paint(focus){
+            list.onscroll=null
             list.replaceChildren()
             sequence.forEach((step,i)=>{
               const row=add('div','',list)
@@ -206,13 +207,13 @@ function renderChallenge(state){
             list.replaceChildren()
             const search=norm(field.value)
             if(!search)return
-            const matches=[]
-            pool.forEach(([name,,alias],index)=>{
-              const text=norm(name)
-              if(text.includes(search)||norm(String(alias||'')).includes(search))
-                matches.push({name,index,priority:text===search?0:text.startsWith(search)?1:2})
-            })
-            matches.sort((a,b)=>a.priority-b.priority||a.name.localeCompare(b.name,'nl'))
+            const exact=[],prefix=[],other=[]
+            for(const {player,index,name,alias} of searchIndex(pool)){
+              if(!name.includes(search)&&!alias.includes(search))continue
+              const group=name===search?exact:name.startsWith(search)?prefix:other
+              group.push({name:player[0],index})
+            }
+            const matches=exact.concat(prefix,other)
             let shown=0
             function more(){
               for(const {name,index} of matches.slice(shown,shown+30)){

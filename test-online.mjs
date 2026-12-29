@@ -233,7 +233,7 @@ function screen(id){
      return {data:await call(id,args.action,args.payload)}
    }}
  w.eval(w.document.querySelector('script').textContent.replace('if(typeof window','window.categories=categories; window.getPlayers=()=>players; if(typeof window')
-   .replace(/const db=OnlineLib.createClient[^\n]+/,'const db=window.mock;window.syncRoom=refresh;window.requestRoom=send;window.rankWindow=rankWindow;window.rankScores=rankScores')
+   .replace(/const db=OnlineLib.createClient[^\n]+/,'const db=window.mock;window.syncRoom=refresh;window.requestRoom=send;window.rankWindow=rankWindow;window.soloPool=soloPool;window.rankScores=rankScores')
    .replace('OnlineLib.QRCode.toCanvas(qr','console.debug.bind(null,qr'))
  return w
 }
@@ -335,6 +335,14 @@ assert(results.childElementCount>30)
 shared.close()
 pin='';rev=0;const host=screen(1),a=screen(2),b=screen(3)
 const soloGame=screen(9)
+for(const [count,size] of [[0,0],[24,0],[25,25],[49,25],[50,50],[99,50],[100,100],[101,100]]){
+ const rows=Array.from({length:120},(_,i)=>['Naam '+i,Math.max(0,count-i)]).reverse()
+ soloGame.categories.testPool=['Test',rows]
+ const pool=soloGame.soloPool('top100','testPool')
+ assert.equal(pool.length,size)
+ assert(pool.every(({player,rank},i)=>player[1]===count-i&&player[1]>0&&rank===i+1))
+}
+delete soloGame.categories.testPool
 for(const type of ['top1000','top100'])for(const random of [false,true]){
  soloGame.newGame.click()
  soloGame.gameModes.querySelector('[value='+type+']').click()

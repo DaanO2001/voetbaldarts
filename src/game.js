@@ -115,7 +115,14 @@ function fitScore(){let len=String(score.textContent).length+.46*(String(target.
 
 
 document.fonts?.ready.then(fitScore)
-function clearOptions(){visiblePortraits?.disconnect();throwBtn.disabled=!query.value.trim();options.onscroll=null;options.innerHTML='';hits=[];idx=-1;msg.textContent=''}
+function clearOptions(){
+  if(options.querySelectorAll){
+    for(const node of options.querySelectorAll('.clubLine')){
+      clubObserver?.unobserve(node)
+      visibleClubs.delete(node)
+    }
+  }
+  visiblePortraits?.disconnect();throwBtn.disabled=!query.value.trim();options.onscroll=null;options.innerHTML='';options.scrollTop=0;options.more=null;hits=[];idx=-1;msg.textContent=''}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/æ/g,'ae').replace(/ø/g,'o').replace(/ĳ/g,'ij').replace(/rooij/g,'rooy').replace(/cruyff/g,'cruijff').replace(/[^a-z0-9]/g,'')
 const extraPhotos=/*DATA_portraits*/null
 const photos=new Map(snapshot.elements.map(x=>[norm(x.first_name+' '+x.second_name),x.code]))
@@ -143,8 +150,9 @@ function portrait(name){
   const avatar=document.createElement('span')
   avatar.className='avatar'
   avatar.textContent=name.split(/ +/).slice(0,2).map(w=>w[0]).join('').toUpperCase()
-  const code=photos.get(norm(name))
-  const photo=Object.hasOwn(extraPhotos,norm(name))&&extraPhotos[norm(name)]
+  const id=norm(name)
+  const code=photos.get(id)
+  const photo=Object.hasOwn(extraPhotos,id)&&extraPhotos[id]
   {
     const img=document.createElement('img')
     img.alt='';img.referrerPolicy='no-referrer'
@@ -204,7 +212,7 @@ function fitSearchToKeyboard(query,options){
     settled=setTimeout(fitPlayerSearch,400)
   }
   query.addEventListener('focus',scheduleSearch)
-  query.addEventListener('input',scheduleSearch)
+  // Typing does not move the keyboard. Refit on focus and viewport resize.
   const surface=viewport||window
   query.addEventListener('focus',()=>surface.addEventListener('resize',scheduleSearch))
   query.addEventListener('blur',()=>{
@@ -219,9 +227,24 @@ function fitSearchToKeyboard(query,options){
   })
 }
 if(typeof window!=='undefined'&&query.addEventListener)fitSearchToKeyboard(query,options)
+// Pools are replaced on refresh. Keep only the current search index.
+let indexedPool,searchRows
+function searchIndex(pool){
+  if(indexedPool!==pool){
+    const collator=new Intl.Collator('nl')
+    searchRows=pool.map((player,index)=>({
+      player,index,name:norm(player[0]),alias:player[2]?norm(String(player[2])):''
+    })).sort((a,b)=>collator.compare(a.player[0],b.player[0]))
+    indexedPool=pool
+  }
+  return searchRows
+}
 query.oninput=()=>{clearOptions();let q=norm(query.value);if(!q)return
-hits=players.filter(([n,v,a])=>norm(n).includes(q)||norm(a||"").includes(q)).sort((a,b)=>a[0].localeCompare(b[0]))
-let shown=0;function showBatch(){const next=hits.slice(shown,shown+60);shown+=next.length;next.forEach(p=>{let b=document.createElement('button');b.type='button';if(key==='top1000')rankTile(b,p,used.includes(p));else{b.innerHTML='<span class="playerLabel">'+esc(p[0])+(used.includes(p)?' · al ingezet':'')+clubMarkup(p[0])+'</span>';b.prepend?.(portrait(p[0]))}b.onclick=()=>{if(onFootballerChosen)return onFootballerChosen(p);query.value=p[0];clearOptions();query.blur()};options.append(b)});linkClubs(options)}showBatch();options.onscroll=()=>{if(shown<hits.length&&options.scrollTop+options.clientHeight>=options.scrollHeight-60)showBatch()};options.more=showBatch
+hits=[]
+for(const row of searchIndex(players)){
+  if(row.name.includes(q)||row.alias.includes(q))hits.push(row.player)
+}
+let shown=0;function showBatch(){const next=hits.slice(shown,shown+12);shown+=next.length;next.forEach(p=>{let b=document.createElement('button');b.type='button';if(key==='top1000')rankTile(b,p,used.includes(p));else{b.innerHTML='<span class="playerLabel">'+esc(p[0])+(used.includes(p)?' · al ingezet':'')+clubMarkup(p[0])+'</span>';b.prepend?.(portrait(p[0]))}b.onclick=()=>{if(onFootballerChosen)return onFootballerChosen(p);query.value=p[0];clearOptions();query.blur()};options.append(b)});linkClubs(options)}showBatch();options.onscroll=()=>{if(shown<hits.length&&options.scrollTop+options.clientHeight>=options.scrollHeight-60)showBatch()};options.more=showBatch
 if(!hits.length)msg.textContent='Geen speler gevonden in deze selectie.'}
 query.onkeydown=e=>{if(e.key==='Escape')clearOptions();if(hits.length&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();idx=idx<0&&e.key==='ArrowUp'?hits.length-1:(idx+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;while(options.children.length<=idx&&options.children.length<hits.length)options.more();Array.from(options.children).forEach((b,i)=>b.className=i===idx?'active':'');options.children[idx].scrollIntoView({block:'nearest'})}}
 pick.onsubmit=e=>{e.preventDefault();let p=selectedPlayer();if(!p){msg.textContent='Kies een speler uit de zoeklijst.';return}clearOptions();if(used.includes(p)){msg.textContent='Deze speler heb je al ingezet.';return}used.push(p);query.value="";move(p);query.blur()}
