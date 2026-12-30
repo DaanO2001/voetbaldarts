@@ -105,13 +105,22 @@ async function send(action,fields={},pin=room?.pin||''){
 function drawInviteLogo(){
  if(!vdLogo.naturalWidth)return
  const ctx=qr.getContext('2d')
- // Keep the monogram wide while covering fewer modules above and below it.
- const width=Math.round(qr.width*.30),height=Math.round(width*110/192)
- const pad=Math.ceil(qr.width*.012)
- const x=Math.round((qr.width-width)/2),y=Math.round((qr.height-height)/2)
- ctx.fillStyle='#ffdc45'
- ctx.fillRect(x-pad,y-pad,width+2*pad,height+2*pad)
- ctx.drawImage(vdLogo,0,41,192,110,x,y,width,height)
+ const size=Math.round(qr.width/3)
+ const offset=Math.round((qr.width-size)/2)
+ const pad=Math.ceil(qr.width/90)
+ const radius=size/2
+ const inset=Math.round(size*.12)
+ ctx.save()
+ ctx.beginPath()
+ ctx.arc(offset+radius,offset+radius,radius,0,Math.PI*2)
+ ctx.fillStyle='#061933'
+ ctx.fill()
+ ctx.strokeStyle='#ffffff'
+ ctx.lineWidth=pad
+ ctx.stroke()
+ ctx.clip()
+ ctx.drawImage(vdLogo,offset+inset,offset+inset,size-2*inset,size-2*inset)
+ ctx.restore()
 }
 function renderRoom(next){
  clearSoloRank()
@@ -162,7 +171,7 @@ function renderRoom(next){
    roomCode.textContent=pin.slice(0,3)+' '+pin.slice(3)
    qr.hidden=false
    invite.textContent=next.watching&&phase==='lobby'?'Je kijkt mee. Wacht tot de spelleider start.':next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe spellobbyfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':host?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Laat anderen deze QR-code scannen om ook mee te doen.'
-   if(previous?.pin!==pin)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{scale:10,margin:4,errorCorrectionLevel:'H',color:{dark:'#061933',light:'#ffdc45'}},error=>{
+   if(previous?.pin!==pin)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{scale:10,margin:4,errorCorrectionLevel:'H',color:{dark:'#ffffff',light:'#061933'}},error=>{
      if(error){qr.hidden=true;invite.textContent='Gebruik de spelcode om mee te doen.';return}
      if(vdLogo.complete)drawInviteLogo()
      else vdLogo.addEventListener('load',drawInviteLogo,{once:true})
