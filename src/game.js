@@ -21,10 +21,12 @@ let key='career'
 for(let [k,c] of Object.entries(categories)){mode.add(new Option(c[0],k));let seen=new Map;for(let p of c[1]){if(typeof p[2]==='number')p.length=2;let n=p[0],i=(seen.get(n)||0)+1;seen.set(n,i);if(i>1)p[0]+=' ('+i+')'}}
 let players=career,limit=100,used=[],hits=[],idx=-1,team=[{name:'Speler 1',points:0}],turn=0,log=[],done=false
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const maxPlayers=30
 function participantOptions(count){
+  count=Math.min(count,maxPlayers)
   num.replaceChildren()
   for(let i=1;i<=count;i++)num.add(new Option(i===1?'Solo':i+' spelers',i))
-  num.add(new Option('Meer spelers…','more'))
+  if(count<maxPlayers)num.add(new Option('Meer spelers…','more'))
 }
 participantOptions(12)
 function fields(values){names.replaceChildren();if(+num.value>1)for(let i=0;i<+num.value;i++){let el=document.createElement('input');el.placeholder='Speler '+(i+1);el.maxLength=18;el.setAttribute('aria-label',el.placeholder);el.value=values[i]||'';el.oninput=()=>el.setCustomValidity('');names.append(el)}}

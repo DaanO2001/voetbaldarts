@@ -50,6 +50,8 @@ Vooral voor de Eerste Divisie vóór 1996/97 en de Ligue 1 vóór 1948/49 ontbre
 
 Voer eenmaal `supabase.sql` uit in de SQL Editor van het gekoppelde Supabase-project. Schakel Anonymous Sign-Ins in. De client gebruikt de openbare projectsleutel uit `src/online.js`. Realtime Broadcast meldt alleen dat er wijzigingen zijn. De app haalt de stand via de afgeschermde functie op en controleert elke vijf seconden opnieuw.
 
+Er kunnen maximaal 30 spelers meedoen. Een meespelende host telt mee, een scorebord of meekijker niet. Per anonieme Supabase-gebruiker is er één actieve spellobby. Opnieuw hosten opent de bestaande spellobby. Je kunt maximaal vijf nieuwe spellobby’s per tien minuten maken. Binnen dezelfde lobby kun je onbeperkt van spel wisselen.
+
 Kies **Spel hosten** op het centrale scherm. Gebruik op de andere apparaten de QR-code of **Deelnemen** met de zescijferige code. De host bepaalt de categorie en levert bij het aanmaken de vaste puntentabel. Elke telefoon gebruikt dezelfde gepubliceerde spelerslijst. Eigen lijsten werken alleen lokaal. Vernieuw bij een nieuwe versie alle schermen voordat je een spellobby opent.
 
 Gebruik dezelfde browser om na herladen terug te keren. Een deelnemer die vertrekt behoudt zijn plek. De host kan in de lobby een deelnemer verwijderen of tijdens het spel een beurt overslaan. Spellobby’s verlopen na twaalf uur en worden bij een volgende aanmaak opgeruimd.

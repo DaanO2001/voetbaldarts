@@ -12,11 +12,13 @@ for(let k=0;k<100;k++){
  if((await db.query('select random() as draw')).rows[0].draw<0.125){firstSeed=k/100;break}
 }
 assert.notEqual(firstSeed,undefined)
-let pin='',rev=0,scripted=true
+let pin='',rev=0,scripted=true,scenario=0
 async function call(id,action,payload={}){
- await db.exec("set test.uid='00000000-0000-0000-0000-"+String(id).padStart(12,'0')+"'")
+ await db.exec("set test.uid='00000000-0000-0000-"+String(scenario).padStart(4,'0')+"-"+String(id).padStart(12,'0')+"'")
  if(scripted&&action==='start')await db.query('select setseed($1)',[firstSeed])
  const result=(await db.query('select public.voetbal($1,$2,$3) as room',[action,pin,JSON.stringify({rev,...payload})])).rows[0].room
+ // Independent game scenarios use fresh user identities.
+ if(action==='close'&&id===1)scenario++
  pin=result.pin;rev=result.rev
  return result
 }
@@ -315,6 +317,11 @@ sharedMode('blind')
 shared.num.value='more'
 shared.num.onchange()
 assert.equal(shared.names.children.length,13)
+for(let i=0;i<2;i++){shared.num.value='more';shared.num.onchange()}
+assert.equal(shared.num.options.length,30)
+shared.num.value='30'
+shared.num.onchange()
+assert.equal(shared.names.children.length,30)
 shared.num.value='2'
 shared.num.onchange()
 shared.names.children[0].value='Sam'
@@ -1039,6 +1046,29 @@ for(let i=0;i<24;i++){
 }
 assert(starters.size>1)
 await call(1,'close')
+const settings30={key:'career',darts:true,goal:501,scores:[180,1]}
+const initial=await call(90,'create',settings30)
+for(let i=2;i<=31;i++)await call(i,'join',{name:'Gast '+i})
+const reused=await call(90,'create',{...settings30,goal:101})
+assert(reused.resumed)
+assert.equal(reused.pin,initial.pin)
+assert.equal(reused.config.goal,501)
+assert.equal(reused.names.length,30)
+await assert.rejects(call(32,'join',{name:'Extra'}),/zit vol/)
+await assert.rejects(call(90,'start',{hostName:'Host'}),/30 mensen/)
+assert.equal((await call(32,'watch')).names.length,30)
+assert.equal((await call(90,'start',{hostName:''})).playingCount,30)
+await call(90,'close')
+for(let i=0;i<4;i++){
+ await call(90,'create',settings30)
+ await call(90,'close')
+}
+await assert.rejects(call(90,'create',settings30),/10 minuten/)
+await call(91,'create',settings30)
+await call(91,'close')
+await db.exec("reset role; update voetbal.room_creations set created_at=now()-interval '11 minutes'; set role authenticated")
+await call(90,'create',settings30)
+await call(90,'close')
 await db.close()
 console.log('Online kamers OK')
 

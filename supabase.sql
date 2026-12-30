@@ -14,6 +14,14 @@ alter table voetbal.rooms add column if not exists turn_started timestamptz;
 alter table voetbal.rooms add column if not exists stats jsonb not null default '{}';
 alter table voetbal.rooms enable row level security;
 revoke all on voetbal.rooms from public, anon, authenticated;
+-- Count recent creations even after a host closes a room.
+create table if not exists voetbal.room_creations (
+ owner_id uuid not null, created_at timestamptz not null default now()
+);
+create index if not exists room_creations_time on voetbal.room_creations(created_at);
+create index if not exists rooms_owner on voetbal.rooms(owner_id);
+alter table voetbal.room_creations enable row level security;
+revoke all on voetbal.room_creations from public, anon, authenticated;
 create or replace function public.voetbal(action text, pin text default '', payload jsonb default '{}')
 returns jsonb language plpgsql security definer set search_path='' as $$
 declare
@@ -23,12 +31,28 @@ declare
  best int; gap int; attempts int; busts int; passes int; won boolean;
  normal_ranking boolean; survival boolean; survivors int; challenge text; step_no int; task jsonb; penalty int;
  official_ids constant int[]:=array[715,3058,13465,14698,928,5446,1585,7357,3310,184,12901,11536,6454,4813,5410,3286,2539,6766,3196,17950,730,2917,6493,10654,1699,9064,5914,2218,616,2968,7555,4171,5731,6970,2713,4222,3406,6592,1474,2182,3700,6967,1672,5173,8674,322,964,670,1717,82,10057,6016,1096,3571,5623,9439,1381,2296,8722,193,1921,610,7216,21457,9664,757,2791,2275,3073,4903,4474,1444,2125,3925,1870,874,574,2653,682,2542,3607,463,4384,3166,4825,6346,8335,10969,10744,9016,2158,2011,9256,2212,4600,11179,2362,3913,6052,691,5893,11374,4975,4420,9073,7693,1129,4147,1954,793,3610,6076,5392,1042,5698,9391,6298,5704,1168,6007,15559,223,14503,8881,157,4654,934,8845,187,8410,3268,1846,2521,1945,4435,5725,22270,7570,3574,2314,6874,3901,2185,6751,634,5599,10549,5335,12208,3145,5263,5434,2050,2335,3691,16420,13393,5995,2617,1174,6664,4090,16483,7495,70,754,12229,2284,2419,3826,7771,5560,1102,292,8266,5503,3115,2869,3331,12376,658,2005,4129,5467,1396,13090,3514,2908,2059,1420,1450,13045,2872,11182,2533,3922,2884,544,4372,4042,3742,6433,4558,1567,2605,6421,3304,1090,7090,1807,7081,1306,1300,4678,2368,2686,3274,17197,4015,1186,9145,3949,4792,1348,3910,2434,922,892,6928,11512,6145,7228,11722,12565,4123,124,352,1936,3832,5371,1156,1750,14182,3604,1636,880,7288,22,9190,583,1957,1537,9229,3805,355,6349,1987,1843,15382,3301,6625,2842,4723,4582,991,4945,2164,1030,12472,6535,4192,6010,2500,6892,4930,304,2734,547,1675,1237,7069,1282,3736,919,5290,5332,1363,6628,2227,11833,4879,2899,10276,688,232,2578,8362,4495,859,5545,8533,5407,2401,2089,211,12688,1612,2035,4708,2068,6721,9304,40,235,454,457,12790,10957,112,4555,2911,508,1426,8248,1852,6787,6322,5608,2299,2482,4204,11542,115,1111,6424,3820,4852,6541,11605,2518,12244,229,8158,11191,10849,502,7690,12250,6292,4498,1522,22963,5035,3325,3454,1261,2677,4696,10021,592,8032,106,6439,3205,7258,256,1291,1147,7807,5059,940,9091,6406,4513,673,4429,9631,10327,136,541,361,1045,9451,4795,5281,7513,2668,11038,3877,1366,6028,2359,2278,814,9529,1390,3034,4759,10918,11524,130,976,745,12145,2776,1276,11233,3937,7948,631,8878,1318,8428,11980,4450,2167,2545,10018,2683,1789,2140,4936,2392,604,8134,4336,3409,478,3964,2536,5389,949,1429,9544,3313,1966,9595,18259,6325,2083,4378,67,2761,4525,8488,5170,6448,559,3169,3193,790,2191,8047,12007,319,3451,2350,13081,2959,4369,4630,1525,451,2593,13012,12628,613,1387,14461,3178,295,109,241,6784,7285,3796,88,4135,4111,20416,12406,3229,271,4912,6499,5875,4054,12502,4915,625,253,8506,3184,5632,11140,2932,3961,5587,6526,145,1048,2527,3943,2122,1462,5470,1435,346,3640,202,5980,2464,376,1393,4168,700,3226,169,7834,1756,526,2146,3481,2200,4099,7747,2626,4675,10285,1576,649,2365,289,1438,1375,8383,871,703,6916,850,6862,7309,280,4822,4984,5944,18673,6466,3049,8113,712,775,1849,7567,2971,1486,2611,2431,2560,4048,6898,7528,4165,5662,2722,12619,10264,1357,12355,406,4960,1804,1351,7840,250,4501,4363,12892,664,484,4732,6148,7552,5926,6808,646,9823,10222,7150,2506,8119,511,856,697,3472,6949,12001,718,1243,1915,2701,94,3016,889,1342,5443,5689,3442,1627,337,3931,2689,310,655,154,5896,436,1258,4564,805,607,10282,1054,4231,6886,1696,667,7132,6964,979,1693,1687,1930,118,847,1810,1573,1543,43,1783,6472,265,1018,1900,6109,2860,2395,6079,3808,3781,5158,100,3253,4729,2026,6736,2803,5536,7099,529,3088,3037,3355,283,3220,3679,178,394,1255,364,1204,9268,2671,6925,643,20986,10381,1744,796,313,6793,12280,325,5734,7270,424,1540,760,3490,751,3955,1144,49,2416,3946,2248,6091,1024,12127,1561,1033,7234,499,7000,4516,4909,1099,1837,11725,403,205,619,328,3706,6670,9010,5884,334,7063,10486,15451,6769,1294,11611,1897,841,1690,1483,151,910,3433,4660,37,7144,5620,15697,1039,1324,8257,1135,7486,4444,76,5311,997,4711,5179,1765,7393,238,307,652,3658,4009,163,1027,1555,5722,4201,1153,13,7255,1570,694,898,733,301,73,2986,1738,475,412,4,9961,3160,2077,2629,8386,3556,2113,349,121,6085,2728,883,4651,5047,9253,3013,5974,1345,1,13591,445,340,7273,1621,2824,1369,8980,799,6457,1402,127,139,8251,472,7108,2914,3973,1075,1891,2614,3859,1594,637,1894,2017,4843,1339,7375,6064,601,3271,2755,2833,379,4864,1072,7537,103,3463,3232,6577,589,28,2692,6661,196,11266,8893,2206,9223,1549,4594,4225,61,1177,14425,7882,8668,826,6196,4648,7057,5209,2380,17770,4279,3508,535,3445,628,5572,7717,1777,7171,4552,580,148,6571,142,6532,763,6940,277,2290,166,244,4831,1546,85,367,1975,7969,8959,6106,1663,3835,1858,2074,4762,3028,961,262,967,4615,6289,7,358,3070,5116,1969,907,2152,172,6739,286,10873,742,6121,388,1480,4057,5836,10,4939,4810,886,4873,3670,1159,220,2965,5455,4492,7426,1078,1009,2956,25,8911,817,3382,7054,430,2023,5278,316,199,13936,4117,1423,226,190,19,433,8146,1630,1336,7183,175,6745,955,79,64,4246,2326,6595,46,4243,958,3151,4003,34,331,4126,490,493,1864,1729,736,52,4714,3031,58,16,1489,55,448,1588,5767,8713,550,835,3856,7384,1120,4324,418];
+ resumed boolean:=false;
  ranking boolean; public_quiz jsonb; was_picker boolean;
 begin
  if u is null then raise exception 'Meld je eerst aan.'; end if;
  if action='create' then
+   -- Serialize concurrent create requests for the same signed-in host.
+   perform pg_advisory_xact_lock(hashtextextended(u::text,0));
+   select * into r from voetbal.rooms where owner_id=u and expires>now()
+     order by expires desc limit 1 for update;
+   if found then
+     resumed:=true;
+     pin:=r.code;
+     action:='read';
+   end if;
+ end if;
+ if action='create' then
    delete from voetbal.rooms where expires<=now();
-   if (select count(*) from voetbal.rooms where owner_id=u)>=12 then raise exception 'Sluit eerst een spellobby.'; end if;
+   delete from voetbal.room_creations where created_at<=now()-interval '10 minutes';
+   if (select count(*) from voetbal.room_creations where owner_id=u)>=5 then
+     raise exception 'Je hebt in 10 minuten al 5 spellobby’s gemaakt. Probeer het over een paar minuten opnieuw.';
+   end if;
+   insert into voetbal.room_creations(owner_id) values(u);
    if octet_length(payload::text)>1000000 or coalesce(jsonb_array_length(payload->'scores'),0) not between 2 and 30000
      or coalesce((payload->>'goal')::int,0) not between 1 and 100000 then raise exception 'Ongeldige instellingen.'; end if;
    loop
@@ -57,6 +81,7 @@ begin
  if action='watch' then
    host:=false; seat:=null;
  elsif (action='join' and seat is null and not host) or (action='create' and coalesce(payload->>'name','')<>'') then
+   if n>=30 then raise exception 'Deze spellobby zit vol. Je kunt wel meekijken.'; end if;
    nickname:=trim(payload->>'name');
    if coalesce(length(nickname),0) not between 1 and 18 or exists(select from unnest(r.names) x where lower(x)=lower(nickname)) then raise exception 'Kies een andere naam.'; end if;
    r.members:=array_append(r.members,u); r.names:=array_append(r.names,nickname); seat:=n+1;
@@ -147,12 +172,14 @@ begin
          where k is distinct from seat and lower(name)=lower(nickname)
        ) then raise exception 'Kies een andere naam.'; end if;
        if seat is null then
+         if n>=30 then raise exception 'Er spelen al 30 mensen mee. Laat je naam leeg om alleen het scorebord te tonen.'; end if;
          r.members:=array_prepend(u,r.members);
          r.names:=array_prepend(nickname,r.names);
        else r.names[seat]:=nickname; end if;
      end if;
      n:=cardinality(r.names);
    end if;
+   if n>30 then raise exception 'Verklein de groep tot maximaal 30 spelers.'; end if;
    if n=0 then raise exception 'Minimaal één speler nodig.'; end if;
    if challenge is not null then
      if coalesce(jsonb_array_length(payload->'deck'),0)<>goal or octet_length(payload::text)>4096 then raise exception 'Onjuiste vragen.'; end if;
@@ -353,7 +380,7 @@ begin
      from (select entry.key as mid,array_position(r.members,entry.key::uuid) as pos,jsonb_object_agg(g.key,entry.value) as modes
        from jsonb_each(r.stats) g cross join lateral jsonb_each(g.value) entry where entry.key<>'rounds' group by entry.key) grouped),'[]'::jsonb)),
    'watching',action='watch','canConfigure',true,'canPickNext',true,'canEditHost',true,'quiz',public_quiz,'pin',pin,'host',host,'seat',case when action<>'watch' then array_position(r.members,u) end,'names',r.names,'config',r.config,
-   'playingCount',cardinality(r.remaining),'moves',r.moves,'phase',r.phase,'active',r.active,'rev',r.rev);
+   'resumed',resumed,'playingCount',cardinality(r.remaining),'moves',r.moves,'phase',r.phase,'active',r.active,'rev',r.rev);
 end $$;
 revoke execute on function public.voetbal(text,text,jsonb) from public,anon;
 grant execute on function public.voetbal(text,text,jsonb) to authenticated;

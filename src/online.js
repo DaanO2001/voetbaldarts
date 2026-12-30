@@ -79,12 +79,16 @@ async function send(action,fields={},pin=room?.pin||''){
      channel=db.channel('voetbal-'+next.pin)
        .on('broadcast',{event:'sync'},refresh).subscribe(status=>{if(status==='SUBSCRIBED')refresh()})
    }
-   if(!['watch','read'].includes(action))channel.send({type:'broadcast',event:'sync',payload:{}})
+   if(!next.resumed&&!['watch','read'].includes(action))channel.send({type:'broadcast',event:'sync',payload:{}})
    if(['pick','pass','hold','stop','start','choose'].includes(action))query.value=''
    renderRoom(next)
    clearResume()
    localStorage.setItem(storageKey,(next.watching?'watch:':'')+next.pin)
    settings.close();joinDialog.close();say('')
+   if(next.resumed){
+     lobby.open=true
+     invite.textContent='Je bestaande spellobby is geopend. Kies ‘Nieuw spel beginnen’ om van spel te wisselen.'
+   }
  }catch(e){
    if(settings.open||joinDialog.open)say('')
    if(settings.open)hostError.textContent=e.message
@@ -306,6 +310,7 @@ function updateLobbyStart(){
  const changed=name!==(room.names[room.seat-1]||'')
  let issue=''
  if(changed&&!room.canEditHost)issue='Voer eerst de nieuwe supabase.sql uit om je naam hier te wijzigen.'
+ else if(total>maxPlayers)issue='Er spelen al 30 mensen mee. Laat je naam leeg om alleen het scorebord te tonen.'
  else if(name&&others.some(n=>n.toLowerCase()===name.toLowerCase()))issue='Deze naam is al in gebruik.'
  lobbyHint.textContent=issue||(name?'Je speelt mee als '+name+'.':'Laat leeg voor alleen het scorebord.')
  beginBtn.disabled=!!issue||total<minimum
