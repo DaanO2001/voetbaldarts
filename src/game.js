@@ -21,9 +21,21 @@ let key='career'
 for(let [k,c] of Object.entries(categories)){mode.add(new Option(c[0],k));let seen=new Map;for(let p of c[1]){if(typeof p[2]==='number')p.length=2;let n=p[0],i=(seen.get(n)||0)+1;seen.set(n,i);if(i>1)p[0]+=' ('+i+')'}}
 let players=career,limit=100,used=[],hits=[],idx=-1,team=[{name:'Speler 1',points:0}],turn=0,log=[],done=false
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-for(let i=1;i<=8;i++)num.add(new Option(i===1?'Solo':i+' spelers',i))
+function participantOptions(count){
+  num.replaceChildren()
+  for(let i=1;i<=count;i++)num.add(new Option(i===1?'Solo':i+' spelers',i))
+  num.add(new Option('Meer spelers…','more'))
+}
+participantOptions(12)
 function fields(values){names.replaceChildren();if(+num.value>1)for(let i=0;i<+num.value;i++){let el=document.createElement('input');el.placeholder='Speler '+(i+1);el.maxLength=18;el.setAttribute('aria-label',el.placeholder);el.value=values[i]||'';el.oninput=()=>el.setCustomValidity('');names.append(el)}}
-num.onchange=()=>fields(Array.from(names.children,x=>x.value))
+num.onchange=()=>{
+  if(num.value==='more'){
+    const next=num.options.length
+    participantOptions(next+11)
+    num.value=next
+  }
+  fields(Array.from(names.children,x=>x.value))
+}
 const maxDartScore=180
 // Subset sums: each footballer may be used once. Group equal values in binary batches.
 function canCheckout(pool,goalValue){
@@ -47,6 +59,7 @@ let darts=false, recent=null
 variant.onchange=()=>{classicGoal.hidden=goal.disabled=variant.value!=='classic'}
 function setup(group=labels[key][0],name=labels[key][1]){
   variant.value=darts?String(limit):'classic'
+  if(team.length>12)participantOptions(team.length+11)
   num.value=team.length
   fields(team.length>1?team.map(t=>t.name):[])
   filterStats(group,name)
@@ -273,7 +286,9 @@ heading.textContent=!done?'Kies een speler':multiPlay?(!winners.length?'Iedereen
 if(darts&&done&&!winners.length)heading.textContent='Geen winnaar · geen passende inzet meer'
 const feedback=x=>recent?.player===x?recent.label:''
 change.textContent=feedback(t)
-stand.innerHTML=multiPlay?team.map((x,i)=>x===t?'':'<div class="person tone'+i+(x.status==='Af'?' lost':'')+'" aria-label="'+esc(x.name+(x.status==='Af'?' af':'')).replaceAll('"','&quot;')+' '+x.points+'"><b>'+esc(x.name)+(x.status==='Af'?' · Af':'')+'</b><strong>'+x.points+'</strong><small>'+feedback(x)+'</small></div>').join(''):''
+const lastPoints=done&&!stopped&&multiPlay&&winners.length?Math.max(...team.map(x=>darts?x.points:-x.points)):null
+const lost=x=>!stopped&&(x.status==='Af'||(lastPoints!==null&&!winners.includes(x)&&(darts?x.points:-x.points)===lastPoints))
+stand.innerHTML=multiPlay?team.map((x,i)=>x===t?'':'<div class="person tone'+i+(lost(x)?' lost':'')+'" aria-label="'+esc(x.name+(x.status==='Af'?' af':'')).replaceAll('"','&quot;')+' '+x.points+'"><b>'+esc(x.name)+(x.status==='Af'?' · Af':lost(x)?' · Laatste':'')+'</b><strong>'+x.points+'</strong><small>'+feedback(x)+'</small></div>').join(''):''
 
 result.className='';result.textContent=''
 if(d<0||lastOut){result.className=d<0?'out':'out notice';result.textContent=multiPlay?(done&&!valid.length?'Iedereen is af':(lastOut||t.name)+' is af'):'Je bent af!'}

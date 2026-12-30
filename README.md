@@ -1,6 +1,6 @@
 ﻿# Voetbaldarts
 
-Kies een competitie, club of land en een doel. Speel solo of met maximaal acht deelnemers op één apparaat. Wie het dichtst bij het doel komt zonder eroverheen te gaan, wint.
+Kies een competitie, club of land en een doel. Speel solo of met meerdere deelnemers op één apparaat. Wie het dichtst bij het doel komt zonder eroverheen te gaan, wint.
 
 ## Direct spelen
 
@@ -50,18 +50,18 @@ Vooral voor de Eerste Divisie vóór 1996/97 en de Ligue 1 vóór 1948/49 ontbre
 
 Voer eenmaal `supabase.sql` uit in de SQL Editor van het gekoppelde Supabase-project. Schakel Anonymous Sign-Ins in. De client gebruikt de openbare projectsleutel uit `src/online.js`. Realtime Broadcast meldt alleen dat er wijzigingen zijn. De app haalt de stand via de afgeschermde functie op en controleert elke vijf seconden opnieuw.
 
-Kies **Spel hosten** op het centrale scherm. Gebruik op maximaal acht andere apparaten de QR-code of **Deelnemen** met de zescijferige code. De host bepaalt de categorie en levert bij het aanmaken de vaste puntentabel. Elke telefoon gebruikt dezelfde gepubliceerde spelerslijst. Eigen lijsten werken alleen lokaal. Vernieuw bij een nieuwe versie alle schermen voordat je een kamer opent.
+Kies **Spel hosten** op het centrale scherm. Gebruik op de andere apparaten de QR-code of **Deelnemen** met de zescijferige code. De host bepaalt de categorie en levert bij het aanmaken de vaste puntentabel. Elke telefoon gebruikt dezelfde gepubliceerde spelerslijst. Eigen lijsten werken alleen lokaal. Vernieuw bij een nieuwe versie alle schermen voordat je een spellobby opent.
 
-Gebruik dezelfde browser om na herladen terug te keren. Een deelnemer die vertrekt behoudt zijn plek. De host kan in de lobby een deelnemer verwijderen of tijdens het spel een beurt overslaan. Kamers verlopen na twaalf uur en worden bij een volgende aanmaak opgeruimd.
+Gebruik dezelfde browser om na herladen terug te keren. Een deelnemer die vertrekt behoudt zijn plek. De host kan in de lobby een deelnemer verwijderen of tijdens het spel een beurt overslaan. Spellobby’s verlopen na twaalf uur en worden bij een volgende aanmaak opgeruimd.
 
 Voor ontwikkeling is eerst `npm ci` nodig. Met `npm test` test je ook de database lokaal via PGlite en drie gesimuleerde schermen zonder verbinding met Supabase.
 
 
 ### Spelleider en toeschouwers
 
-Voer bij deze update het volledige bestand `supabase.sql` opnieuw uit in de SQL Editor. De functie wordt bijgewerkt en bestaande kamers blijven behouden. Vernieuw de site op alle apparaten.
+Voer bij deze update het volledige bestand `supabase.sql` opnieuw uit in de SQL Editor. De functie wordt bijgewerkt en bestaande spellobby’s blijven behouden. Vernieuw de site op alle apparaten.
 
-Open het menu rechtsboven en kies **Spel hosten**. Vul je naam in om mee te spelen of laat het veld leeg voor een apart scorebord. Via **Spelleider** vind je de QR-code, deelnemers en de opties om een ronde te stoppen of de kamer te sluiten. Wie later aansluit kijkt mee en speelt vanaf de volgende ronde, zolang er plek is binnen de limiet van acht.
+Open het menu rechtsboven en kies **Spel hosten**. Vul je naam in om mee te spelen of laat het veld leeg voor een apart scorebord. Via **Spelleider** vind je de QR-code, deelnemers en de opties om een ronde te stoppen of de spellobby te sluiten. Wie later aansluit kijkt mee en speelt vanaf de volgende ronde.
 
 De extra fotokoppelingen in `src/portraits.json` zijn op naam gekoppeld met de [Transfermarkt-dataset van dcaribou](https://github.com/dcaribou/transfermarkt-datasets). De foto's worden extern geladen. Namen die niet eenduidig gekoppeld kunnen worden krijgen initialen.
 
@@ -77,4 +77,4 @@ De [spelerslijst](https://top1000.vriendenloterijeredivisie.nl/nl/players) en [u
 
 ### Meekijken op een gedeeld scherm
 
-Open op de laptop het menu, kies **Meekijken** en vul alleen de spelcode in. De kijkstand telt niet mee voor het maximum van acht deelnemers en blijft ook bij een nieuwe ronde actief. Via het menu kun je op ondersteunde browsers volledig scherm inschakelen. Iedereen met de spelcode kan het scorebord bekijken. Tijdens het raden blijven antwoorden verborgen. Voor deze functie moet de actuele versie van `supabase.sql` zijn uitgevoerd.
+Open op de laptop het menu, kies **Meekijken** en vul alleen de spelcode in. De kijkstand neemt geen spelersplek in en blijft ook bij een nieuwe ronde actief. Via het menu kun je op ondersteunde browsers volledig scherm inschakelen. Iedereen met de spelcode kan het scorebord bekijken. Tijdens het raden blijven antwoorden verborgen. Voor deze functie moet de actuele versie van `supabase.sql` zijn uitgevoerd.

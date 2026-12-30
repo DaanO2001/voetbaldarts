@@ -221,7 +221,7 @@ function renderRanking(next,previous){
     row.className='entry '+s.result
     row.style.color=s.color
     const name=document.createElement('b')
-    name.textContent=s.name
+    name.textContent=s.name+(s.result==='farthest'?' · Laatste':'')
     if(s.result==='closest'&&!soloRank){
       const trophy=document.createElement('span')
       trophy.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Winnaar"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v5m-4 2h8"/></svg>'

@@ -22,7 +22,7 @@
 <button id="watchBtn">Meekijken</button>
 </div>
 <button id="menu">Nieuw spel starten</button>
-<button id="roomStatsBtn" hidden>Kamerstatistieken</button>
+<button id="roomStatsBtn" hidden>Statistieken van de spellobby</button>
 <button id="fullScreenBtn" hidden>Volledig scherm</button>
 <button id="rulesBtn">Spelregels</button>
 </div>
@@ -36,7 +36,7 @@
 <div id="waiting">
 <p id="roomInfo"></p>
 <strong id="roomCode"></strong>
-<canvas id="qr" hidden></canvas>
+<canvas id="qr" role="img" aria-label="Scan de QR-code om mee te doen in deze spellobby" hidden></canvas>
 <p id="invite"></p>
 <div id="roster"></div>
 <div id="lobbyHost" hidden>
@@ -140,7 +140,7 @@
 <div id="msg" role="alert">
 </div>
 <div id="matchReport" hidden></div>
-<button id="changeGame" hidden>Nieuw spel met deze kamer</button>
+<button id="changeGame" hidden>Nieuw spel met deze spellobby</button>
 <button class="play" id="again" onclick="resetGame()" hidden>Opnieuw spelen</button>
 </section>
 <section id="missed" hidden></section>
@@ -156,7 +156,7 @@
 </main>
 <dialog id="roomStats" aria-labelledby="roomStatsTitle">
 <div class="statsHead">
-<h2 id="roomStatsTitle">Kamerstatistieken</h2>
+<h2 id="roomStatsTitle">Statistieken van de spellobby</h2>
 <button id="statsClose" aria-label="Sluiten" autofocus>×</button>
 </div>
 <p id="statsLive"></p>
@@ -173,7 +173,7 @@
 </dialog>
 <dialog id="joinDialog">
 <h2 id="joinTitle">Deelnemen</h2>
-<p id="watchInfo" class="muted" hidden>Volg de kamer op dit scherm. Je kijkt alle rondes mee zonder een spelersplek in te nemen.</p>
+<p id="watchInfo" class="muted" hidden>Volg de spellobby op dit scherm. Je kijkt alle rondes mee zonder een spelersplek in te nemen.</p>
 <form id="joinForm" style="display:block">
 <label for="roomPin">SPELCODE</label>
 <input id="roomPin" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 cijfers">

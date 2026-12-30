@@ -28,7 +28,7 @@ begin
  if u is null then raise exception 'Meld je eerst aan.'; end if;
  if action='create' then
    delete from voetbal.rooms where expires<=now();
-   if (select count(*) from voetbal.rooms where owner_id=u)>=12 then raise exception 'Sluit eerst een kamer.'; end if;
+   if (select count(*) from voetbal.rooms where owner_id=u)>=12 then raise exception 'Sluit eerst een spellobby.'; end if;
    if octet_length(payload::text)>1000000 or coalesce(jsonb_array_length(payload->'scores'),0) not between 2 and 30000
      or coalesce((payload->>'goal')::int,0) not between 1 and 100000 then raise exception 'Ongeldige instellingen.'; end if;
    loop
@@ -42,7 +42,7 @@ begin
  else
    select * into r from voetbal.rooms where code=pin and expires>now() for update;
  end if;
- if r.code is null then raise exception 'Kamer gesloten of code onbekend.'; end if;
+ if r.code is null then raise exception 'Spellobby gesloten of code onbekend.'; end if;
  was_playing:=r.phase='playing';
  host:=r.owner_id=u;
  seat:=array_position(r.members,u);
@@ -58,10 +58,9 @@ begin
    host:=false; seat:=null;
  elsif (action='join' and seat is null and not host) or (action='create' and coalesce(payload->>'name','')<>'') then
    nickname:=trim(payload->>'name');
-   if n>=8 then raise exception 'De kamer zit vol (8 spelers).'; end if;
    if coalesce(length(nickname),0) not between 1 and 18 or exists(select from unnest(r.names) x where lower(x)=lower(nickname)) then raise exception 'Kies een andere naam.'; end if;
    r.members:=array_append(r.members,u); r.names:=array_append(r.names,nickname); seat:=n+1;
- elsif not host and seat is null then raise exception 'Je zit niet in deze kamer.';
+ elsif not host and seat is null then raise exception 'Je zit niet in deze spellobby.';
  elsif action in ('read','join','create') then null;
  elsif not ((ranking and action='guess') or (challenge is not null and action='answer')) and (payload->>'rev')::int is distinct from r.rev then raise exception 'De beurt is al veranderd.';
  elsif host and action='configure' then
@@ -133,7 +132,7 @@ begin
    if ranking or challenge is not null then r.moves:='[]'; r.quiz:=r.quiz-'answer'-'chosen'; end if;
  elsif host and ranking and action='picker' and r.phase in ('playing','done') then
    nickname:=coalesce(payload->>'nextPicker','');
-   if nickname<>'' and not nickname=any(r.names) then raise exception 'Deze speler zit niet meer in de kamer.'; end if;
+   if nickname<>'' and not nickname=any(r.names) then raise exception 'Deze speler zit niet meer in de spellobby.'; end if;
    r.quiz:=r.quiz||jsonb_build_object('nextPicker',nickname);
  elsif action='start' and ((host and r.phase in ('lobby','done')) or
    (ranking and r.phase='done' and seat=r.active and not (payload ? 'nextPicker') and not (r.quiz ? 'pickerLeft'))) then
@@ -148,7 +147,6 @@ begin
          where k is distinct from seat and lower(name)=lower(nickname)
        ) then raise exception 'Kies een andere naam.'; end if;
        if seat is null then
-         if n>=8 then raise exception 'De kamer zit vol (8 spelers).'; end if;
          r.members:=array_prepend(u,r.members);
          r.names:=array_prepend(nickname,r.names);
        else r.names[seat]:=nickname; end if;
@@ -173,7 +171,7 @@ begin
      nickname:=coalesce(payload->>'nextPicker',r.quiz->>'nextPicker','');
      if r.phase='done' and nickname<>'' then
        r.active:=array_position(r.names,nickname);
-       if r.active is null then raise exception 'Deze speler zit niet meer in de kamer.'; end if;
+       if r.active is null then raise exception 'Deze speler zit niet meer in de spellobby.'; end if;
      end if;
      r.quiz:=jsonb_build_object('round',coalesce((r.quiz->>'round')::int,0)+1,'used',coalesce(r.quiz->'used','[]'));
      if r.config->'randomRank'='true'::jsonb then

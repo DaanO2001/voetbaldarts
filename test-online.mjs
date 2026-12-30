@@ -14,7 +14,7 @@ for(let k=0;k<100;k++){
 assert.notEqual(firstSeed,undefined)
 let pin='',rev=0,scripted=true
 async function call(id,action,payload={}){
- await db.exec("set test.uid='00000000-0000-0000-0000-00000000000"+id+"'")
+ await db.exec("set test.uid='00000000-0000-0000-0000-"+String(id).padStart(12,'0')+"'")
  if(scripted&&action==='start')await db.query('select setseed($1)',[firstSeed])
  const result=(await db.query('select public.voetbal($1,$2,$3) as room',[action,pin,JSON.stringify({rev,...payload})])).rows[0].room
  pin=result.pin;rev=result.rev
@@ -234,9 +234,16 @@ function screen(id,path=''){
    }}
  w.eval(w.document.querySelector('script').textContent.replace('if(typeof window','window.categories=categories; window.getPlayers=()=>players; if(typeof window')
    .replace(/const db=OnlineLib.createClient[^\n]+/,'const db=window.mock;window.syncRoom=refresh;window.requestRoom=send;window.rankWindow=rankWindow;window.soloPool=soloPool;window.rankScores=rankScores')
-   .replace('OnlineLib.QRCode.toCanvas(qr','console.debug.bind(null,qr'))
+   .replace('OnlineLib.QRCode.toCanvas(qr','((canvas,url)=>{canvas.dataset.invite=url})(qr'))
  return w
 }
+pin='';rev=0
+await call(1,'create',{key:'classic',goal:100,darts:false,scores:[10,20]})
+for(let i=2;i<=10;i++)await call(i,'join',{name:'Gast '+i})
+const largeRoom=await call(1,'start',{hostName:'Host'})
+assert.equal(largeRoom.names.length,10)
+assert.equal(largeRoom.playingCount,10)
+await call(1,'close')
 pin='';rev=0
 const mini=screen(1)
 await mini.requestRoom('create',{name:'Host',key:'career',darts:false,challenge:'blind',goal:5,scores:mini.categories.career[1].map(p=>p[1])})
@@ -305,6 +312,9 @@ assert.match(soloPanel.textContent,/3 van 5 goed · 2 strafpunten/)
 assert.equal(soloPanel.querySelectorAll('.rankGrid svg').length,0)
 shared.Math.random=Math.random
 sharedMode('blind')
+shared.num.value='more'
+shared.num.onchange()
+assert.equal(shared.names.children.length,13)
 shared.num.value='2'
 shared.num.onchange()
 shared.names.children[0].value='Sam'
@@ -582,6 +592,12 @@ assert(laptop.statsContent.textContent.includes('Nog geen afgeronde'))
 laptop.statsClose.click()
 assert.equal(laptop.roster.children.length,2)
 assert(!laptop.qr.hidden&&laptop.beginBtn.hidden)
+for(const screen of [host,a,b,laptop]){
+ assert(!screen.qr.hidden)
+ assert.equal(screen.qr.dataset.invite,'https://test.local/?join='+pin)
+}
+assert(a.roomTitle.textContent.includes('Spellobby'))
+assert(a.beginBtn.hidden&&b.beginBtn.hidden)
 assert.equal(laptop.localStorage.getItem('voetbal-kamer'),'watch:'+pin)
 await assert.rejects(call(7,'start'))
 await host.syncRoom()
@@ -707,7 +723,7 @@ await guesser.requestRoom('join',{name:'Sam'},pin)
 await quizHost.syncRoom()
 assert(guesser.lobbyHost.hidden&&!quizHost.beginBtn.disabled)
 assert.equal(quizHost.lobbyName.value,'Daan')
-assert.equal(quizHost.beginBtn.textContent,'Start spel · 2/8')
+assert.equal(quizHost.beginBtn.textContent,'Start spel · 2 spelers')
 await other.requestRoom('join',{name:'Max'},pin)
 await quizHost.syncRoom()
 await quizHost.beginBtn.onclick()

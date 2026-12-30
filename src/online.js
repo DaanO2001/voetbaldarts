@@ -17,7 +17,7 @@ function clearResume(){
 goHome.onclick=()=>{
  if(busy)return
  if(room){
-   if(!room.watching&&!confirm('Terug naar het beginscherm? De kamer blijft open en je blijft in de groep. Je kunt vanaf het beginscherm terugkeren.'))return
+   if(!room.watching&&!confirm('Terug naar het beginscherm? De spellobby blijft open en je blijft in de groep. Je kunt vanaf het beginscherm terugkeren.'))return
    sessionStorage.setItem(resumeKey,(room.watching?'watch:':'')+room.pin)
  }else if(!board.hidden&&!confirm('Terug naar het beginscherm? Je lokale spel gaat verloren.'))return
  leave()
@@ -30,7 +30,7 @@ async function rpc(action,pin,payload){
  const {data,error}=await db.rpc('voetbal',{action,pin,payload})
  if(error){
    if(error.code==='PGRST202')throw Error('Online spelen is nog niet ingericht. Voer supabase.sql uit in Supabase.')
-   throw Error(error.code==='P0001'?error.message:'Verbinding met de spelkamer mislukt. Probeer opnieuw.')
+   throw Error(error.code==='P0001'?error.message:'Verbinding met de spellobby mislukt. Probeer opnieuw.')
  }
  return data
 }
@@ -52,7 +52,7 @@ async function refresh(){
      room=null
      roomStats.close();roomStatsBtn.hidden=true
      board.hidden=waiting.hidden=spectator.hidden=endRound.hidden=forcePass.hidden=pickerSettings.hidden=fullScreenBtn.hidden=true
-     roomTitle.textContent='Spelkamer verlaten'
+     roomTitle.textContent='Spellobby verlaten'
      lobby.open=true
      leaveBtn.onclick=leave;leaveBtn.textContent='Terug'
    }
@@ -133,17 +133,17 @@ function renderRoom(next){
  pickerSettings.hidden=config.randomRank||!ranking||!host||phase==='lobby'
  if(!pickerSettings.hidden)updatePicker(next,previous)
  waiting.hidden=false
- roomTitle.textContent=next.watching?'Kijkstand · '+pin:(host?'Spelleider':next.names[seat-1])+' · Spelkamer'
+ roomTitle.textContent=next.watching?'Kijkstand · '+pin:(host?'Spelleider':next.names[seat-1])+' · Spellobby'
  changeGame.hidden=!host||phase!=='done'||ranking||!!challenge
  restartRoom.hidden=!host
- leaveBtn.textContent=host?'Kamer sluiten':'Verlaten'
+ leaveBtn.textContent=host?'Spellobby sluiten':'Verlaten'
  forcePass.hidden=!!challenge||ranking||!host||phase!=='playing'||seat===next.active
  {
    roomInfo.textContent=challenge?challenge.title+(config.challenge==='blind'?(config.normalRanking?' · Normaal':' · Blind'):'')+(config.survival?' · Survival':'')+' · '+categories[config.key][0]:ranking?categories[config.key][0]+(config.randomRank?' · Willekeurig':'')+' · Minimaal 2 spelers':categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
    roomCode.textContent=pin.slice(0,3)+' '+pin.slice(3)
-   qr.hidden=!host&&!next.watching
-   invite.textContent=next.watching&&phase==='lobby'?'Je kijkt mee. Wacht tot de spelleider start.':next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe kamerfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':!qr.hidden?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Wacht tot de spelleider start.'
-   if(!qr.hidden&&!previous)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{width:210,margin:2})
+   qr.hidden=false
+   invite.textContent=next.watching&&phase==='lobby'?'Je kijkt mee. Wacht tot de spelleider start.':next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe spellobbyfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':host?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Laat anderen deze QR-code scannen om ook mee te doen.'
+   if(previous?.pin!==pin)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{width:210,margin:2})
    roster.replaceChildren()
    next.names.forEach((name,i)=>{
      const row=document.createElement('div')
@@ -154,7 +154,7 @@ function renderRoom(next){
        btn.title=name+' verwijderen'
        btn.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/></svg>'
        btn.setAttribute('aria-label',name+' verwijderen')
-       btn.onclick=()=>{if(confirm(name+' uit de kamer verwijderen?'))send('remove',{index:i})}
+       btn.onclick=()=>{if(confirm(name+' uit de spellobby verwijderen?'))send('remove',{index:i})}
        row.append(btn)
      }
      roster.append(row)
@@ -249,7 +249,7 @@ start.onsubmit=e=>{
    if(!settings.open){welcome.hidden=true;board.hidden=false;fitScore()}
    return
  }
- if(room&&!room.canConfigure){hostError.textContent='Voer eerst de nieuwe supabase.sql uit om in deze kamer van spel te wisselen.';return}
+ if(room&&!room.canConfigure){hostError.textContent='Voer eerst de nieuwe supabase.sql uit om in deze spellobby van spel te wisselen.';return}
  if(room?.phase==='playing'&&!confirm('Het huidige spel stopt. Terug naar de lobby met dezelfde spelers?'))return
  if(variant.value==='top100'){
    const pool=soloPool('top100',mode.value).sort((a,b)=>a.player[0].localeCompare(b.player[0],'nl'))
@@ -306,17 +306,16 @@ function updateLobbyStart(){
  const changed=name!==(room.names[room.seat-1]||'')
  let issue=''
  if(changed&&!room.canEditHost)issue='Voer eerst de nieuwe supabase.sql uit om je naam hier te wijzigen.'
- else if(total>8)issue='De kamer zit vol. Maak een plek vrij of laat je naam leeg.'
  else if(name&&others.some(n=>n.toLowerCase()===name.toLowerCase()))issue='Deze naam is al in gebruik.'
  lobbyHint.textContent=issue||(name?'Je speelt mee als '+name+'.':'Laat leeg voor alleen het scorebord.')
  beginBtn.disabled=!!issue||total<minimum
- beginBtn.textContent='Start spel · '+Math.min(total,8)+'/8'
+ beginBtn.textContent='Start spel · '+total+(total===1?' speler':' spelers')
 }
 lobbyName.oninput=updateLobbyStart
 lobbyName.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();beginBtn.click()}}
 beginBtn.onclick=()=>room.config.challenge&&(!room.quiz||(room.config.normalRanking&&!room.quiz.supportsRanking)||(room.config.survival&&!room.quiz.supportsSurvival))?say('Voer eerst de nieuwe supabase.sql uit.'):send('start',{hostName:lobbyName.value.trim()})
 leaveBtn.onclick=()=>{
- if(room.host){if(confirm('Kamer voor iedereen sluiten?'))send('close')}
+ if(room.host){if(confirm('Spellobby voor iedereen sluiten?'))send('close')}
  else leave()
 }
 endRound.onclick=()=>{if(confirm(room.config.challenge?'Spel stoppen zonder de antwoorden te tonen?':room.quiz?'Ronde stoppen zonder de namen te onthullen?':'Ronde voor iedereen stoppen en de eindstand tonen?'))send('stop')}
@@ -347,7 +346,7 @@ else{
  const resume=sessionStorage.getItem(resumeKey)
  if(resume&&/^(watch:)?\d{6}$/.test(resume)){
    const pin=resume.slice(-6)
-   resumeRoom.textContent='Terug naar kamer '+pin
+   resumeRoom.textContent='Terug naar spellobby '+pin
    resumeRoom.hidden=false
    resumeRoom.onclick=()=>send(resume.startsWith('watch:')?'watch':'read',{},pin)
  }
@@ -379,7 +378,9 @@ function setupInstall(){
        return
      }catch{}
    }
-   installSteps.textContent=ios?
+   installSteps.textContent=ios&&/CriOS/i.test(navigator.userAgent)?
+     'Tik in Chrome op het deel-icoon en daarna op ‘Toon meer’. Scrol omlaag, kies ‘Zet op beginscherm’ en tik op ‘Voeg toe’.':
+     ios?
      'Open deze pagina in Safari. Tik op Deel, kies ‘Zet op beginscherm’ en tik op ‘Voeg toe’. Laat ‘Open als webapp’ aan als je die optie ziet.':
      'Open het browsermenu en kies ‘App installeren’ of ‘Toevoegen aan startscherm’. Bevestig met ‘Installeren’ of ‘Toevoegen’.'
    installHelp.showModal()

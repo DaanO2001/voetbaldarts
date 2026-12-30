@@ -60,8 +60,8 @@ function addShare(container,title,subtitle,scores){
     print('VOETBALDARTS',96,42,'#ffdc45')
     print(title,201,72)
     print(subtitle,270,36,'#c4dbfa')
-    scores.forEach(([name,score],i)=>{
-      print(name,383+100*i,42,'#fff',64,600)
+    scores.forEach(([name,score,lost],i)=>{
+      print(name,383+100*i,42,lost?'#ff8088':'#fff',64,600)
       ctx.textAlign='right'
       print(score,383+100*i,42,'#ffdc45',1016,320)
       ctx.textAlign='left'
@@ -87,8 +87,9 @@ function renderReport(stopped){
   const {rows,best,fastest}=roundStats(team,log,darts,limit)
   const won=!stopped&&!rows[0].out&&(!darts||rows[0].points===0)
   const subtitle=category.textContent+(darts?'':' · Doel '+limit)
-  const boardRows=rows.map(r=>'<div class="reportRow tone'+r.i+'"><span class="place">'+
-    (won&&r.place===1?'🏆':r.place)+'</span><b>'+esc(r.name)+'</b><strong>'+(r.out?'Af · ':'')+r.points+'</strong></div>').join('')
+  const lost=r=>!stopped&&(r.out||(won&&r.place!==1&&r.place===rows.at(-1).place))
+  const boardRows=rows.map(r=>'<div class="reportRow tone'+r.i+(lost(r)?' lastPlace':'')+'"><span class="place">'+
+    (won&&r.place===1?'🏆':r.place)+'</span><b>'+esc(r.name)+(lost(r)&&!r.out?' · Laatste':'')+'</b><strong>'+(r.out?'Af · ':'')+r.points+'</strong></div>').join('')
   const table=rows.map(r=>'<tr><th scope="row">'+esc(r.name)+'</th><td>'+r.throws+'</td><td>'+r.avg+'</td><td>'+r.high+'</td>'+(darts?'<td>'+r.busts+'</td>':'')+'</tr>').join('')
   const highlights=[]
   if(best)highlights.push('<small>Hoogste geldige inzet</small><b>'+esc(best.name)+' · '+best.value+'</b><span>'+esc(best.player)+'</span>')
@@ -97,7 +98,7 @@ function renderReport(stopped){
     '<div class="highlights">'+highlights.map(s=>'<div>'+s+'</div>').join('')+'</div>'+
     '<table><thead><tr><th>Speler</th><th>Aantal</th><th>Gem.</th><th>Top</th>'+(darts?'<th>No score</th>':'')+'</tr></thead><tbody>'+table+'</tbody></table>'+
     '<small>Gemiddelde per inzet. Overslaan telt niet mee.'+(darts?' No score telt als nul.':' Boven je doel telt als nul.')+'</small>'+scorePlot(rows)
-  addShare(matchReport,stopped?'Ronde gestopt':heading.textContent,subtitle,rows.map(r=>[r.name,(r.out?'Af · ':'')+r.points]))
+  addShare(matchReport,stopped?'Ronde gestopt':heading.textContent,subtitle,rows.map(r=>[r.name,(r.out?'Af · ':'')+r.points,lost(r)]))
 }
 
 function renderRankRecap(scores,name,answer){
@@ -105,7 +106,7 @@ function renderRankRecap(scores,name,answer){
   const gap=scores.reduce((total,s)=>total+Math.abs(s.delta),0)/scores.length
   rankRecap.hidden=false
   rankRecap.textContent=scores.filter(s=>!s.delta).length+' precies goed · Gemiddeld '+gap.toLocaleString('nl-NL',{maximumFractionDigits:1})+' plaatsen verschil'
-  addShare(rankRecap,name+' · '+answer,rankTitle.textContent,scores.map(s=>[s.name,String(s.guess)]))
+  addShare(rankRecap,name+' · '+answer,rankTitle.textContent,scores.map(s=>[s.name,String(s.guess),s.result==='farthest']))
 }
 
 function showRoomStats(state){
@@ -113,10 +114,10 @@ function showRoomStats(state){
   const live=state.phase==='playing'
   const progress=state.quiz?(state.quiz.found?(state.quiz.voted?.length||0)+' van '+state.playingCount+' ingediend':'Voetballer kiezen'):
     state.moves.length+(state.moves.length===1?' beurt':' beurten')
-  statsLive.textContent='Kamer '+state.pin+' · '+(live?'Nu bezig · '+progress:state.phase==='lobby'?'Lobby':'Ronde afgelopen')
+  statsLive.textContent='Spellobby '+state.pin+' · '+(live?'Nu bezig · '+progress:state.phase==='lobby'?'Lobby':'Ronde afgelopen')
   statsFilter.hidden=!summary
   if(!summary){
-    statsContent.textContent='De kamer houdt nog geen statistieken bij. Voer de nieuwste supabase.sql uit en vernieuw de pagina.'
+    statsContent.textContent='De spellobby houdt nog geen statistieken bij. Voer de nieuwste supabase.sql uit en vernieuw de pagina.'
     return
   }
   const include=k=>filter==='all'||filter===k

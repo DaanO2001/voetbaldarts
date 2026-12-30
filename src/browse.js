@@ -421,7 +421,7 @@ function showStep(step){
   setupTitle.textContent=stat?'Kies je statistiek':target?'Stel je doel in':hosting?'Spel hosten':'Wie spelen er mee?'
   selectionSummary.textContent=rank?'Eredivisie Top 1000':stat?labels[mode.value][1]:
     labels[mode.value].slice(1,3).join(' · ')+(target?'':challenge?' · '+challenge.title+(variant.value==='blind'?(normalRanking?' · Normaal':' · Blind'):''):variant.value==='top100'?' · Top '+topSize(categories[mode.value][1]):variant.value==='classic'?' · Doel '+goal.value:' · Darten vanaf '+variant.value)
-  submitGame.textContent=target?'Verder':room?'Terug naar lobby':hosting?'Kamer maken':'Start spel'
+  submitGame.textContent=target?'Verder':room?'Terug naar spellobby':hosting?'Spellobby maken':'Start spel'
   settings.scrollTop=0
   setupTitle.focus({preventScroll:true})
 }

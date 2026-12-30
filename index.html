@@ -626,7 +626,7 @@ dialog::backdrop{background:#061933}
 #lobbyName{width:100%;margin:var(--space-8) 0}
 #lobbyHint{display:block;color:#b9cde5;font-size:14px;overflow-wrap:anywhere}
 
-/* Navigatie en spelkamer */
+/* Navigatie en spellobby */
 header{position:relative;z-index:5}
 #navigation{position:relative}
 #navigation summary,#lobby summary{cursor:pointer;list-style:none}
@@ -778,7 +778,7 @@ summary::-webkit-details-marker{display:none}
 #rankResults .estimate{color:inherit}
 #rankRules a{color:var(--lime)}
 
-/* Verticale ruimte in formulieren, uitleg en spelkamers */
+/* Verticale ruimte in formulieren, uitleg en spellobby’s */
 dialog :is(label,input,select,textarea),#lobbyHost :is(label,input,small){display:block}
 dialog :is(h3,p),#waiting p,#missed p{margin:var(--space-16) 0}
 dialog label{margin-bottom:var(--space-4)}
@@ -1046,6 +1046,14 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 @media(prefers-reduced-motion:no-preference){.ruleSteps>div,.ruleList>div{animation:revealItem .24s ease-out backwards}.ruleSteps>div:last-child,.ruleList>div:nth-child(2){animation-delay:.12s}}
 
 #installApp{width:100%;margin-top:12px;background:#193e6b;color:white;border:1px solid #487198;font-size:15px}
+
+/* Extra seats retain their own selector for turn updates. */
+:where([class*="tone"]){--card:#195773}
+#stand .person.lost b,#matchReport .lastPlace b,#challengePanel .lastPlace,#rankResults .farthest b{
+  color:#ff939a;font-weight:900;overflow-wrap:anywhere
+}
+#stand .person.lost,#matchReport .lastPlace{background:#421d34;box-shadow:inset 0 0 0 2px #ff6972}
+#rankResults .farthest b{flex-wrap:wrap}
 </style>
 <header>
 <b>VOETBAL<i>DARTS</i>
@@ -1060,7 +1068,7 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 <button id="watchBtn">Meekijken</button>
 </div>
 <button id="menu">Nieuw spel starten</button>
-<button id="roomStatsBtn" hidden>Kamerstatistieken</button>
+<button id="roomStatsBtn" hidden>Statistieken van de spellobby</button>
 <button id="fullScreenBtn" hidden>Volledig scherm</button>
 <button id="rulesBtn">Spelregels</button>
 </div>
@@ -1074,7 +1082,7 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 <div id="waiting">
 <p id="roomInfo"></p>
 <strong id="roomCode"></strong>
-<canvas id="qr" hidden></canvas>
+<canvas id="qr" role="img" aria-label="Scan de QR-code om mee te doen in deze spellobby" hidden></canvas>
 <p id="invite"></p>
 <div id="roster"></div>
 <div id="lobbyHost" hidden>
@@ -1178,7 +1186,7 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 <div id="msg" role="alert">
 </div>
 <div id="matchReport" hidden></div>
-<button id="changeGame" hidden>Nieuw spel met deze kamer</button>
+<button id="changeGame" hidden>Nieuw spel met deze spellobby</button>
 <button class="play" id="again" onclick="resetGame()" hidden>Opnieuw spelen</button>
 </section>
 <section id="missed" hidden></section>
@@ -1194,7 +1202,7 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 </main>
 <dialog id="roomStats" aria-labelledby="roomStatsTitle">
 <div class="statsHead">
-<h2 id="roomStatsTitle">Kamerstatistieken</h2>
+<h2 id="roomStatsTitle">Statistieken van de spellobby</h2>
 <button id="statsClose" aria-label="Sluiten" autofocus>×</button>
 </div>
 <p id="statsLive"></p>
@@ -1211,7 +1219,7 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 </dialog>
 <dialog id="joinDialog">
 <h2 id="joinTitle">Deelnemen</h2>
-<p id="watchInfo" class="muted" hidden>Volg de kamer op dit scherm. Je kijkt alle rondes mee zonder een spelersplek in te nemen.</p>
+<p id="watchInfo" class="muted" hidden>Volg de spellobby op dit scherm. Je kijkt alle rondes mee zonder een spelersplek in te nemen.</p>
 <form id="joinForm" style="display:block">
 <label for="roomPin">SPELCODE</label>
 <input id="roomPin" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 cijfers">
@@ -1385,9 +1393,21 @@ let key='career'
 for(let [k,c] of Object.entries(categories)){mode.add(new Option(c[0],k));let seen=new Map;for(let p of c[1]){if(typeof p[2]==='number')p.length=2;let n=p[0],i=(seen.get(n)||0)+1;seen.set(n,i);if(i>1)p[0]+=' ('+i+')'}}
 let players=career,limit=100,used=[],hits=[],idx=-1,team=[{name:'Speler 1',points:0}],turn=0,log=[],done=false
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
-for(let i=1;i<=8;i++)num.add(new Option(i===1?'Solo':i+' spelers',i))
+function participantOptions(count){
+  num.replaceChildren()
+  for(let i=1;i<=count;i++)num.add(new Option(i===1?'Solo':i+' spelers',i))
+  num.add(new Option('Meer spelers…','more'))
+}
+participantOptions(12)
 function fields(values){names.replaceChildren();if(+num.value>1)for(let i=0;i<+num.value;i++){let el=document.createElement('input');el.placeholder='Speler '+(i+1);el.maxLength=18;el.setAttribute('aria-label',el.placeholder);el.value=values[i]||'';el.oninput=()=>el.setCustomValidity('');names.append(el)}}
-num.onchange=()=>fields(Array.from(names.children,x=>x.value))
+num.onchange=()=>{
+  if(num.value==='more'){
+    const next=num.options.length
+    participantOptions(next+11)
+    num.value=next
+  }
+  fields(Array.from(names.children,x=>x.value))
+}
 const maxDartScore=180
 // Subset sums: each footballer may be used once. Group equal values in binary batches.
 function canCheckout(pool,goalValue){
@@ -1411,6 +1431,7 @@ let darts=false, recent=null
 variant.onchange=()=>{classicGoal.hidden=goal.disabled=variant.value!=='classic'}
 function setup(group=labels[key][0],name=labels[key][1]){
   variant.value=darts?String(limit):'classic'
+  if(team.length>12)participantOptions(team.length+11)
   num.value=team.length
   fields(team.length>1?team.map(t=>t.name):[])
   filterStats(group,name)
@@ -1637,7 +1658,9 @@ heading.textContent=!done?'Kies een speler':multiPlay?(!winners.length?'Iedereen
 if(darts&&done&&!winners.length)heading.textContent='Geen winnaar · geen passende inzet meer'
 const feedback=x=>recent?.player===x?recent.label:''
 change.textContent=feedback(t)
-stand.innerHTML=multiPlay?team.map((x,i)=>x===t?'':'<div class="person tone'+i+(x.status==='Af'?' lost':'')+'" aria-label="'+esc(x.name+(x.status==='Af'?' af':'')).replaceAll('"','&quot;')+' '+x.points+'"><b>'+esc(x.name)+(x.status==='Af'?' · Af':'')+'</b><strong>'+x.points+'</strong><small>'+feedback(x)+'</small></div>').join(''):''
+const lastPoints=done&&!stopped&&multiPlay&&winners.length?Math.max(...team.map(x=>darts?x.points:-x.points)):null
+const lost=x=>!stopped&&(x.status==='Af'||(lastPoints!==null&&!winners.includes(x)&&(darts?x.points:-x.points)===lastPoints))
+stand.innerHTML=multiPlay?team.map((x,i)=>x===t?'':'<div class="person tone'+i+(lost(x)?' lost':'')+'" aria-label="'+esc(x.name+(x.status==='Af'?' af':'')).replaceAll('"','&quot;')+' '+x.points+'"><b>'+esc(x.name)+(x.status==='Af'?' · Af':lost(x)?' · Laatste':'')+'</b><strong>'+x.points+'</strong><small>'+feedback(x)+'</small></div>').join(''):''
 
 result.className='';result.textContent=''
 if(d<0||lastOut){result.className=d<0?'out':'out notice';result.textContent=multiPlay?(done&&!valid.length?'Iedereen is af':(lastOut||t.name)+' is af'):'Je bent af!'}
@@ -1883,8 +1906,8 @@ function addShare(container,title,subtitle,scores){
     print('VOETBALDARTS',96,42,'#ffdc45')
     print(title,201,72)
     print(subtitle,270,36,'#c4dbfa')
-    scores.forEach(([name,score],i)=>{
-      print(name,383+100*i,42,'#fff',64,600)
+    scores.forEach(([name,score,lost],i)=>{
+      print(name,383+100*i,42,lost?'#ff8088':'#fff',64,600)
       ctx.textAlign='right'
       print(score,383+100*i,42,'#ffdc45',1016,320)
       ctx.textAlign='left'
@@ -1910,8 +1933,9 @@ function renderReport(stopped){
   const {rows,best,fastest}=roundStats(team,log,darts,limit)
   const won=!stopped&&!rows[0].out&&(!darts||rows[0].points===0)
   const subtitle=category.textContent+(darts?'':' · Doel '+limit)
-  const boardRows=rows.map(r=>'<div class="reportRow tone'+r.i+'"><span class="place">'+
-    (won&&r.place===1?'🏆':r.place)+'</span><b>'+esc(r.name)+'</b><strong>'+(r.out?'Af · ':'')+r.points+'</strong></div>').join('')
+  const lost=r=>!stopped&&(r.out||(won&&r.place!==1&&r.place===rows.at(-1).place))
+  const boardRows=rows.map(r=>'<div class="reportRow tone'+r.i+(lost(r)?' lastPlace':'')+'"><span class="place">'+
+    (won&&r.place===1?'🏆':r.place)+'</span><b>'+esc(r.name)+(lost(r)&&!r.out?' · Laatste':'')+'</b><strong>'+(r.out?'Af · ':'')+r.points+'</strong></div>').join('')
   const table=rows.map(r=>'<tr><th scope="row">'+esc(r.name)+'</th><td>'+r.throws+'</td><td>'+r.avg+'</td><td>'+r.high+'</td>'+(darts?'<td>'+r.busts+'</td>':'')+'</tr>').join('')
   const highlights=[]
   if(best)highlights.push('<small>Hoogste geldige inzet</small><b>'+esc(best.name)+' · '+best.value+'</b><span>'+esc(best.player)+'</span>')
@@ -1920,7 +1944,7 @@ function renderReport(stopped){
     '<div class="highlights">'+highlights.map(s=>'<div>'+s+'</div>').join('')+'</div>'+
     '<table><thead><tr><th>Speler</th><th>Aantal</th><th>Gem.</th><th>Top</th>'+(darts?'<th>No score</th>':'')+'</tr></thead><tbody>'+table+'</tbody></table>'+
     '<small>Gemiddelde per inzet. Overslaan telt niet mee.'+(darts?' No score telt als nul.':' Boven je doel telt als nul.')+'</small>'+scorePlot(rows)
-  addShare(matchReport,stopped?'Ronde gestopt':heading.textContent,subtitle,rows.map(r=>[r.name,(r.out?'Af · ':'')+r.points]))
+  addShare(matchReport,stopped?'Ronde gestopt':heading.textContent,subtitle,rows.map(r=>[r.name,(r.out?'Af · ':'')+r.points,lost(r)]))
 }
 
 function renderRankRecap(scores,name,answer){
@@ -1928,7 +1952,7 @@ function renderRankRecap(scores,name,answer){
   const gap=scores.reduce((total,s)=>total+Math.abs(s.delta),0)/scores.length
   rankRecap.hidden=false
   rankRecap.textContent=scores.filter(s=>!s.delta).length+' precies goed · Gemiddeld '+gap.toLocaleString('nl-NL',{maximumFractionDigits:1})+' plaatsen verschil'
-  addShare(rankRecap,name+' · '+answer,rankTitle.textContent,scores.map(s=>[s.name,String(s.guess)]))
+  addShare(rankRecap,name+' · '+answer,rankTitle.textContent,scores.map(s=>[s.name,String(s.guess),s.result==='farthest']))
 }
 
 function showRoomStats(state){
@@ -1936,10 +1960,10 @@ function showRoomStats(state){
   const live=state.phase==='playing'
   const progress=state.quiz?(state.quiz.found?(state.quiz.voted?.length||0)+' van '+state.playingCount+' ingediend':'Voetballer kiezen'):
     state.moves.length+(state.moves.length===1?' beurt':' beurten')
-  statsLive.textContent='Kamer '+state.pin+' · '+(live?'Nu bezig · '+progress:state.phase==='lobby'?'Lobby':'Ronde afgelopen')
+  statsLive.textContent='Spellobby '+state.pin+' · '+(live?'Nu bezig · '+progress:state.phase==='lobby'?'Lobby':'Ronde afgelopen')
   statsFilter.hidden=!summary
   if(!summary){
-    statsContent.textContent='De kamer houdt nog geen statistieken bij. Voer de nieuwste supabase.sql uit en vernieuw de pagina.'
+    statsContent.textContent='De spellobby houdt nog geen statistieken bij. Voer de nieuwste supabase.sql uit en vernieuw de pagina.'
     return
   }
   const include=k=>filter==='all'||filter===k
@@ -2345,7 +2369,7 @@ function renderRanking(next,previous){
     row.className='entry '+s.result
     row.style.color=s.color
     const name=document.createElement('b')
-    name.textContent=s.name
+    name.textContent=s.name+(s.result==='farthest'?' · Laatste':'')
     if(s.result==='closest'&&!soloRank){
       const trophy=document.createElement('span')
       trophy.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Winnaar"><path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v2a5 5 0 0 0 5 5m9-7h4v2a5 5 0 0 1-5 5m-4 2v5m-4 2h8"/></svg>'
@@ -2735,7 +2759,13 @@ function renderChallenge(state){
     if(!blind||n>1){
       add('h3',final?'Eindstand':'Tussenstand')
       for(const row of rows){
-        add('b',(out.includes(row.seat)?'🟥 ':final&&wins(row)&&(n>1||survival||row.score===goal)?'🏆 ':'')+(id==='closest'?row.seat+'. ':'')+row.name+' · '+row.score+(higher?' goed':' strafpunten'))
+        const eliminated=out.includes(row.seat)
+        const last=final&&n>1&&!survival&&!wins(row)&&row.score===rows.at(-1).score
+        const line=add('b',(out.includes(row.seat)?'🟥 ':final&&wins(row)&&(n>1||survival||row.score===goal)?'🏆 ':'')+(id==='closest'?row.seat+'. ':'')+row.name+' · '+row.score+(higher?' goed':' strafpunten'))
+        if(!config.stopped&&(eliminated||last)){
+          line.classList.add('lastPlace')
+          line.append(eliminated?' · Af':' · Laatste')
+        }
         if(row.detail)add('small',row.detail)
       }
     }
@@ -2853,7 +2883,7 @@ function clearResume(){
 goHome.onclick=()=>{
  if(busy)return
  if(room){
-   if(!room.watching&&!confirm('Terug naar het beginscherm? De kamer blijft open en je blijft in de groep. Je kunt vanaf het beginscherm terugkeren.'))return
+   if(!room.watching&&!confirm('Terug naar het beginscherm? De spellobby blijft open en je blijft in de groep. Je kunt vanaf het beginscherm terugkeren.'))return
    sessionStorage.setItem(resumeKey,(room.watching?'watch:':'')+room.pin)
  }else if(!board.hidden&&!confirm('Terug naar het beginscherm? Je lokale spel gaat verloren.'))return
  leave()
@@ -2866,7 +2896,7 @@ async function rpc(action,pin,payload){
  const {data,error}=await db.rpc('voetbal',{action,pin,payload})
  if(error){
    if(error.code==='PGRST202')throw Error('Online spelen is nog niet ingericht. Voer supabase.sql uit in Supabase.')
-   throw Error(error.code==='P0001'?error.message:'Verbinding met de spelkamer mislukt. Probeer opnieuw.')
+   throw Error(error.code==='P0001'?error.message:'Verbinding met de spellobby mislukt. Probeer opnieuw.')
  }
  return data
 }
@@ -2888,7 +2918,7 @@ async function refresh(){
      room=null
      roomStats.close();roomStatsBtn.hidden=true
      board.hidden=waiting.hidden=spectator.hidden=endRound.hidden=forcePass.hidden=pickerSettings.hidden=fullScreenBtn.hidden=true
-     roomTitle.textContent='Spelkamer verlaten'
+     roomTitle.textContent='Spellobby verlaten'
      lobby.open=true
      leaveBtn.onclick=leave;leaveBtn.textContent='Terug'
    }
@@ -2969,17 +2999,17 @@ function renderRoom(next){
  pickerSettings.hidden=config.randomRank||!ranking||!host||phase==='lobby'
  if(!pickerSettings.hidden)updatePicker(next,previous)
  waiting.hidden=false
- roomTitle.textContent=next.watching?'Kijkstand · '+pin:(host?'Spelleider':next.names[seat-1])+' · Spelkamer'
+ roomTitle.textContent=next.watching?'Kijkstand · '+pin:(host?'Spelleider':next.names[seat-1])+' · Spellobby'
  changeGame.hidden=!host||phase!=='done'||ranking||!!challenge
  restartRoom.hidden=!host
- leaveBtn.textContent=host?'Kamer sluiten':'Verlaten'
+ leaveBtn.textContent=host?'Spellobby sluiten':'Verlaten'
  forcePass.hidden=!!challenge||ranking||!host||phase!=='playing'||seat===next.active
  {
    roomInfo.textContent=challenge?challenge.title+(config.challenge==='blind'?(config.normalRanking?' · Normaal':' · Blind'):'')+(config.survival?' · Survival':'')+' · '+categories[config.key][0]:ranking?categories[config.key][0]+(config.randomRank?' · Willekeurig':'')+' · Minimaal 2 spelers':categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
    roomCode.textContent=pin.slice(0,3)+' '+pin.slice(3)
-   qr.hidden=!host&&!next.watching
-   invite.textContent=next.watching&&phase==='lobby'?'Je kijkt mee. Wacht tot de spelleider start.':next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe kamerfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':!qr.hidden?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Wacht tot de spelleider start.'
-   if(!qr.hidden&&!previous)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{width:210,margin:2})
+   qr.hidden=false
+   invite.textContent=next.watching&&phase==='lobby'?'Je kijkt mee. Wacht tot de spelleider start.':next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe spellobbyfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':host?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Laat anderen deze QR-code scannen om ook mee te doen.'
+   if(previous?.pin!==pin)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{width:210,margin:2})
    roster.replaceChildren()
    next.names.forEach((name,i)=>{
      const row=document.createElement('div')
@@ -2990,7 +3020,7 @@ function renderRoom(next){
        btn.title=name+' verwijderen'
        btn.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/></svg>'
        btn.setAttribute('aria-label',name+' verwijderen')
-       btn.onclick=()=>{if(confirm(name+' uit de kamer verwijderen?'))send('remove',{index:i})}
+       btn.onclick=()=>{if(confirm(name+' uit de spellobby verwijderen?'))send('remove',{index:i})}
        row.append(btn)
      }
      roster.append(row)
@@ -3085,7 +3115,7 @@ start.onsubmit=e=>{
    if(!settings.open){welcome.hidden=true;board.hidden=false;fitScore()}
    return
  }
- if(room&&!room.canConfigure){hostError.textContent='Voer eerst de nieuwe supabase.sql uit om in deze kamer van spel te wisselen.';return}
+ if(room&&!room.canConfigure){hostError.textContent='Voer eerst de nieuwe supabase.sql uit om in deze spellobby van spel te wisselen.';return}
  if(room?.phase==='playing'&&!confirm('Het huidige spel stopt. Terug naar de lobby met dezelfde spelers?'))return
  if(variant.value==='top100'){
    const pool=soloPool('top100',mode.value).sort((a,b)=>a.player[0].localeCompare(b.player[0],'nl'))
@@ -3142,17 +3172,16 @@ function updateLobbyStart(){
  const changed=name!==(room.names[room.seat-1]||'')
  let issue=''
  if(changed&&!room.canEditHost)issue='Voer eerst de nieuwe supabase.sql uit om je naam hier te wijzigen.'
- else if(total>8)issue='De kamer zit vol. Maak een plek vrij of laat je naam leeg.'
  else if(name&&others.some(n=>n.toLowerCase()===name.toLowerCase()))issue='Deze naam is al in gebruik.'
  lobbyHint.textContent=issue||(name?'Je speelt mee als '+name+'.':'Laat leeg voor alleen het scorebord.')
  beginBtn.disabled=!!issue||total<minimum
- beginBtn.textContent='Start spel · '+Math.min(total,8)+'/8'
+ beginBtn.textContent='Start spel · '+total+(total===1?' speler':' spelers')
 }
 lobbyName.oninput=updateLobbyStart
 lobbyName.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();beginBtn.click()}}
 beginBtn.onclick=()=>room.config.challenge&&(!room.quiz||(room.config.normalRanking&&!room.quiz.supportsRanking)||(room.config.survival&&!room.quiz.supportsSurvival))?say('Voer eerst de nieuwe supabase.sql uit.'):send('start',{hostName:lobbyName.value.trim()})
 leaveBtn.onclick=()=>{
- if(room.host){if(confirm('Kamer voor iedereen sluiten?'))send('close')}
+ if(room.host){if(confirm('Spellobby voor iedereen sluiten?'))send('close')}
  else leave()
 }
 endRound.onclick=()=>{if(confirm(room.config.challenge?'Spel stoppen zonder de antwoorden te tonen?':room.quiz?'Ronde stoppen zonder de namen te onthullen?':'Ronde voor iedereen stoppen en de eindstand tonen?'))send('stop')}
@@ -3183,7 +3212,7 @@ else{
  const resume=sessionStorage.getItem(resumeKey)
  if(resume&&/^(watch:)?\d{6}$/.test(resume)){
    const pin=resume.slice(-6)
-   resumeRoom.textContent='Terug naar kamer '+pin
+   resumeRoom.textContent='Terug naar spellobby '+pin
    resumeRoom.hidden=false
    resumeRoom.onclick=()=>send(resume.startsWith('watch:')?'watch':'read',{},pin)
  }
@@ -3215,7 +3244,9 @@ function setupInstall(){
        return
      }catch{}
    }
-   installSteps.textContent=ios?
+   installSteps.textContent=ios&&/CriOS/i.test(navigator.userAgent)?
+     'Tik in Chrome op het deel-icoon en daarna op ‘Toon meer’. Scrol omlaag, kies ‘Zet op beginscherm’ en tik op ‘Voeg toe’.':
+     ios?
      'Open deze pagina in Safari. Tik op Deel, kies ‘Zet op beginscherm’ en tik op ‘Voeg toe’. Laat ‘Open als webapp’ aan als je die optie ziet.':
      'Open het browsermenu en kies ‘App installeren’ of ‘Toevoegen aan startscherm’. Bevestig met ‘Installeren’ of ‘Toevoegen’.'
    installHelp.showModal()
@@ -3647,7 +3678,7 @@ function showStep(step){
   setupTitle.textContent=stat?'Kies je statistiek':target?'Stel je doel in':hosting?'Spel hosten':'Wie spelen er mee?'
   selectionSummary.textContent=rank?'Eredivisie Top 1000':stat?labels[mode.value][1]:
     labels[mode.value].slice(1,3).join(' · ')+(target?'':challenge?' · '+challenge.title+(variant.value==='blind'?(normalRanking?' · Normaal':' · Blind'):''):variant.value==='top100'?' · Top '+topSize(categories[mode.value][1]):variant.value==='classic'?' · Doel '+goal.value:' · Darten vanaf '+variant.value)
-  submitGame.textContent=target?'Verder':room?'Terug naar lobby':hosting?'Kamer maken':'Start spel'
+  submitGame.textContent=target?'Verder':room?'Terug naar spellobby':hosting?'Spellobby maken':'Start spel'
   settings.scrollTop=0
   setupTitle.focus({preventScroll:true})
 }

@@ -283,7 +283,13 @@ function renderChallenge(state){
     if(!blind||n>1){
       add('h3',final?'Eindstand':'Tussenstand')
       for(const row of rows){
-        add('b',(out.includes(row.seat)?'🟥 ':final&&wins(row)&&(n>1||survival||row.score===goal)?'🏆 ':'')+(id==='closest'?row.seat+'. ':'')+row.name+' · '+row.score+(higher?' goed':' strafpunten'))
+        const eliminated=out.includes(row.seat)
+        const last=final&&n>1&&!survival&&!wins(row)&&row.score===rows.at(-1).score
+        const line=add('b',(out.includes(row.seat)?'🟥 ':final&&wins(row)&&(n>1||survival||row.score===goal)?'🏆 ':'')+(id==='closest'?row.seat+'. ':'')+row.name+' · '+row.score+(higher?' goed':' strafpunten'))
+        if(!config.stopped&&(eliminated||last)){
+          line.classList.add('lastPlace')
+          line.append(eliminated?' · Af':' · Laatste')
+        }
         if(row.detail)add('small',row.detail)
       }
     }
