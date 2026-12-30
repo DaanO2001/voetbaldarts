@@ -157,8 +157,8 @@ function browseGames(online,selected,group){
     hosting=online
     hostError.textContent=''
     hostOptions.hidden=!online||!!room
-    const solo=!online&&(!selected||selected==='top100')
-    localNames.hidden=online||solo
+    participantChoice.hidden=online
+    participantChoice.dataset.mode=online?'host':team.length>1?'multi':'solo'
     setup(group||null,name||null)
     const custom=variant.querySelector('[data-custom]')
     if(custom)custom.remove()
@@ -179,12 +179,11 @@ function browseGames(online,selected,group){
       if(selected==='top100'){
         const size=topSize(categories[option.value][1])
         button.disabled=!size
-        button.textContent+=size?' ? Top '+size:' ? Minder dan 25 spelers met een positieve score'
+        button.textContent+=size?' · Top '+size:' · Minder dan 25 spelers met een positieve score'
       }
       button.onclick=()=>{
         mode.value=option.value
         info()
-        if(solo)return chooseStyle()
         showStep(selected==='classic'?'goal':'players')
       }
       statButtons.append(button)
@@ -195,29 +194,7 @@ function browseGames(online,selected,group){
       settings.close()
       browseGames(online,selected,group)
     }
-    function chooseStyle(){
-      showStep('players')
-      settings.dataset.step='solo'
-      participants.hidden=submitGame.hidden=true
-      setupTitle.textContent='Wie kiest de speler?'
-      const pool=soloPool(variant.value,mode.value)
-      selectionSummary.textContent=name?labels[mode.value].slice(1,3).join(' · ')+' · Top '+pool.length:'Eredivisie Top 1000'
-      dataNote.hidden=false
-      dataNote.textContent=name?'Alleen scores boven nul tellen mee. Gelijke scores delen een plek.':'Je speelt met de bekende plekken 11 t/m 1.000.'
-      statButtons.hidden=false
-      statButtons.replaceChildren()
-      for(const random of [false,true]){
-        const button=document.createElement('button')
-        button.type='button'
-        button.textContent=random?'Willekeurige speler':'Zelf een speler kiezen'
-        button.disabled=pool.length<2
-        button.onclick=()=>startSoloRank(pool,random)
-        statButtons.append(button)
-      }
-      if(pool.length<2)dataNote.textContent='Te weinig spelers. Kies een andere statistiek.'
-      if(name)stepBack.onclick=()=>{settings.close();configure(name)}
-    }
-    if(solo&&!name)return chooseStyle()
+
     showStep(name?'stat':'players')
   }
   tileGrid.replaceChildren()
@@ -378,6 +355,21 @@ function browseGames(online,selected,group){
 newGame.onclick=menu.onclick=()=>browseGames(false)
 hostBtn.onclick=()=>browseGames(true)
 
+for(const button of participantChoice.children){
+  button.onclick=()=>{
+    if(button.value===participantChoice.dataset.mode)return
+    participantChoice.dataset.mode=button.value
+    hosting=button.value==='host'
+    hostError.textContent=''
+    if(button.value==='solo'){
+      num.value=''
+      names.replaceChildren()
+    }
+    showStep('players')
+    if(button.value==='multi')num.focus()
+    if(hosting)hostName.focus()
+  }
+}
 function showStep(step){
   const rank=variant.value==='top1000'
   const stat=step==='stat',target=step==='goal'
@@ -414,11 +406,17 @@ function showStep(step){
   statButtons.hidden=!stat
   goalStep.hidden=!target
   participants.hidden=step!=='players'
+  const choice=participantChoice.dataset.mode
+  for(const button of participantChoice.children)button.setAttribute('aria-pressed',String(button.value===choice))
+  hostOptions.hidden=!hosting||!!room
+  localNames.hidden=choice!=='multi'
+  num.disabled=participants.hidden||localNames.hidden
+  rankSetupHint.textContent=hosting?'Vanaf 2 spelers. Iedereen raadt de positie.':choice==='multi'?'Geef de telefoon na elke schatting door.':'Raad de positie van de speler.'
   details.hidden=!target
   submitGame.hidden=stat
   goal.disabled=!target||variant.value!=='classic'
   for(const input of names.children)input.disabled=hosting||step!=='players'
-  setupTitle.textContent=stat?'Kies je statistiek':target?'Stel je doel in':hosting?'Spel hosten':'Wie spelen er mee?'
+  setupTitle.textContent=stat?'Kies je statistiek':target?'Stel je doel in':participantChoice.hidden?'Spel hosten':'Deelnemers'
   selectionSummary.textContent=rank?'Eredivisie Top 1000':stat?labels[mode.value][1]:
     labels[mode.value].slice(1,3).join(' · ')+(target?'':challenge?' · '+challenge.title+(variant.value==='blind'?(normalRanking?' · Normaal':' · Blind'):''):variant.value==='top100'?' · Top '+topSize(categories[mode.value][1]):variant.value==='classic'?' · Doel '+goal.value:' · Darten vanaf '+variant.value)
   submitGame.textContent=target?'Verder':room?'Terug naar spellobby':hosting?'Spellobby maken':'Start spel'

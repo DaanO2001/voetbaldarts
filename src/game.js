@@ -22,21 +22,11 @@ for(let [k,c] of Object.entries(categories)){mode.add(new Option(c[0],k));let se
 let players=career,limit=100,used=[],hits=[],idx=-1,team=[{name:'Speler 1',points:0}],turn=0,log=[],done=false
 const esc=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const maxPlayers=30
-function participantOptions(count){
-  count=Math.min(count,maxPlayers)
-  num.replaceChildren()
-  for(let i=1;i<=count;i++)num.add(new Option(i===1?'Solo':i+' spelers',i))
-  if(count<maxPlayers)num.add(new Option('Meer spelers…','more'))
-}
-participantOptions(12)
 function fields(values){names.replaceChildren();if(+num.value>1)for(let i=0;i<+num.value;i++){let el=document.createElement('input');el.placeholder='Speler '+(i+1);el.maxLength=18;el.setAttribute('aria-label',el.placeholder);el.value=values[i]||'';el.oninput=()=>el.setCustomValidity('');names.append(el)}}
-num.onchange=()=>{
-  if(num.value==='more'){
-    const next=num.options.length
-    participantOptions(next+11)
-    num.value=next
-  }
-  fields(Array.from(names.children,x=>x.value))
+num.oninput=num.onchange=()=>{
+  const count=Number(num.value)
+  if(!Number.isInteger(count)||count<2||count>maxPlayers){names.replaceChildren();return}
+  if(names.children.length!==count)fields(Array.from(names.children,x=>x.value))
 }
 const maxDartScore=180
 // Subset sums: each footballer may be used once. Group equal values in binary batches.
@@ -61,8 +51,7 @@ let darts=false, recent=null
 variant.onchange=()=>{classicGoal.hidden=goal.disabled=variant.value!=='classic'}
 function setup(group=labels[key][0],name=labels[key][1]){
   variant.value=darts?String(limit):'classic'
-  if(team.length>12)participantOptions(team.length+11)
-  num.value=team.length
+  num.value=team.length>1?team.length:''
   fields(team.length>1?team.map(t=>t.name):[])
   filterStats(group,name)
   variant.onchange()

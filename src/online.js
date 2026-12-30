@@ -14,6 +14,10 @@ function clearResume(){
  sessionStorage.removeItem(resumeKey)
  resumeRoom.hidden=true
 }
+homeLogo.onclick=()=>{
+ if(welcome.hidden)goHome.click()
+ else window.scrollTo(0,0)
+}
 goHome.onclick=()=>{
  if(busy)return
  if(room){
@@ -98,6 +102,17 @@ async function send(action,fields={},pin=room?.pin||''){
    if(room)setTimeout(refresh,1200)
  }finally{busy=false}
 }
+function drawInviteLogo(){
+ if(!vdLogo.naturalWidth)return
+ const ctx=qr.getContext('2d')
+ // Keep the monogram wide while covering fewer modules above and below it.
+ const width=Math.round(qr.width*.30),height=Math.round(width*110/192)
+ const pad=Math.ceil(qr.width*.012)
+ const x=Math.round((qr.width-width)/2),y=Math.round((qr.height-height)/2)
+ ctx.fillStyle='#ffdc45'
+ ctx.fillRect(x-pad,y-pad,width+2*pad,height+2*pad)
+ ctx.drawImage(vdLogo,0,41,192,110,x,y,width,height)
+}
 function renderRoom(next){
  clearSoloRank()
  const previous=room
@@ -147,7 +162,11 @@ function renderRoom(next){
    roomCode.textContent=pin.slice(0,3)+' '+pin.slice(3)
    qr.hidden=false
    invite.textContent=next.watching&&phase==='lobby'?'Je kijkt mee. Wacht tot de spelleider start.':next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe spellobbyfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':host?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Laat anderen deze QR-code scannen om ook mee te doen.'
-   if(previous?.pin!==pin)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{width:210,margin:2})
+   if(previous?.pin!==pin)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{scale:10,margin:4,errorCorrectionLevel:'H',color:{dark:'#061933',light:'#ffdc45'}},error=>{
+     if(error){qr.hidden=true;invite.textContent='Gebruik de spelcode om mee te doen.';return}
+     if(vdLogo.complete)drawInviteLogo()
+     else vdLogo.addEventListener('load',drawInviteLogo,{once:true})
+   })
    roster.replaceChildren()
    next.names.forEach((name,i)=>{
      const row=document.createElement('div')
@@ -246,6 +265,18 @@ start.onsubmit=e=>{
  if(settings.dataset.step!=='players'||submitGame.disabled)return
  if(!hosting){
    hostError.textContent=''
+   if(!num.disabled&&!num.reportValidity())return
+   if(['top100','top1000'].includes(variant.value)){
+     const people=Array.from(names.children,x=>x.value.trim()||x.placeholder)
+     if(new Set(people.map(n=>n.toLowerCase())).size!==people.length){
+       hostError.textContent='Kies verschillende namen.'
+       return
+     }
+     const pool=soloPool(variant.value,mode.value)
+     if(!pool.length){hostError.textContent='Kies een andere statistiek.';return}
+     clearSoloRank()
+     return startSoloRank(pool,rankStyle.value==='random',people.length?people:['Jij'])
+   }
    clearSoloRank()
    if(challenges[variant.value])return startChallenge()
    localStart(e)
@@ -360,6 +391,8 @@ else{
 function setupInstall(){
  const standalone=window.matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)')
  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ installInfo.hidden=!ios
+ if(ios)installApp.setAttribute('aria-label','Informatie over Voetbaldarts installeren op je beginscherm')
  const android=/Android/.test(navigator.userAgent)
  let promptEvent,installed=false
  function update(){

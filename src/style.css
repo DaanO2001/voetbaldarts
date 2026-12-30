@@ -379,7 +379,7 @@ dialog::backdrop{background:#061933}
 #onlineBar button{flex:1;margin:0;padding:var(--space-16) var(--space-8)}
 #lobby{text-align:center}
 #roomCode{display:block;font-size:clamp(42px,10vw,76px);letter-spacing:.06em;color:var(--lime);margin:var(--space-16) auto}
-#qr{display:block;margin:auto;border-radius:14px;max-width:100%;height:auto!important}
+#qr{display:block;width:225px!important;margin:auto;border-radius:14px;max-width:100%;height:auto!important}
 #roster{margin-top:var(--space-16)}
 #roomTitle,#roster .entry{overflow-wrap:anywhere}
 #lobby button:not(.play){padding:var(--space-8) var(--space-12);font-size:14px}
@@ -588,7 +588,7 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
   .watching #waiting>*{grid-column:1}
   .watching #waiting #roster{grid-column:2;grid-row:1/5;font-size:20px}
   .watching #waiting #roster .entry{font-size:20px;padding:var(--space-16)}
-  .watching #qr{width:256px;image-rendering:pixelated}
+  .watching #qr{width:270px!important;image-rendering:pixelated}
   .watching #roomCode,.watching #waiting p{margin:0}
 }
 
@@ -818,3 +818,13 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 }
 #stand .person.lost,#matchReport .lastPlace{background:#421d34;box-shadow:inset 0 0 0 2px #ff6972}
 #rankResults .farthest b{flex-wrap:wrap}
+
+#homeLogo{display:grid;place-items:center;padding:0;border:0;border-radius:12px;overflow:hidden}
+#vdLogo{display:block}
+#installApp{display:flex;align-items:center;justify-content:center;gap:12px}
+#installApp svg{flex:none;color:var(--lime)}
+#installInfo{flex:none;display:grid;place-items:center;width:20px;height:20px;border:1.5px solid currentColor;border-radius:50%;font:bold 15px Georgia,serif}
+
+#participantChoice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+#participantChoice button{margin:0;padding:12px 4px;line-height:1.2;font-size:clamp(12px,3.4vw,15px);background:#193e6b;border:1px solid #487198;min-height:56px}
+#participantChoice [aria-pressed="true"]{background:var(--lime);border-color:var(--lime);color:var(--navy)}

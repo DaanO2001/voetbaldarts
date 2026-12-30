@@ -314,11 +314,13 @@ assert.match(soloPanel.textContent,/3 van 5 goed · 2 strafpunten/)
 assert.equal(soloPanel.querySelectorAll('.rankGrid svg').length,0)
 shared.Math.random=Math.random
 sharedMode('blind')
-shared.num.value='more'
-shared.num.onchange()
-assert.equal(shared.names.children.length,13)
-for(let i=0;i<2;i++){shared.num.value='more';shared.num.onchange()}
-assert.equal(shared.num.options.length,30)
+shared.participantChoice.querySelector('[value=multi]').click()
+assert(!shared.num.disabled&&!shared.num.checkValidity())
+for(const invalid of ['1','2.5','31']){
+ shared.num.value=invalid
+ shared.num.oninput()
+ assert(!shared.num.checkValidity())
+}
 shared.num.value='30'
 shared.num.onchange()
 assert.equal(shared.names.children.length,30)
@@ -363,6 +365,7 @@ assert(!qrJoin.installApp.hidden)
 await qrJoin.installApp.onclick()
 assert(prompted&&qrJoin.installApp.hidden)
 qrJoin.joinDialog.close()
+assert(qrJoin.installInfo.hidden)
 qrJoin.close()
 const soloGame=screen(9)
 for(const [count,size] of [[0,0],[24,0],[25,25],[49,25],[50,50],[99,50],[100,100],[101,100]]){
@@ -381,7 +384,8 @@ for(const type of ['top1000','top100'])for(const random of [false,true]){
    soloGame.tileGrid.firstChild.click()
    soloGame.statButtons.firstChild.click()
  }
- soloGame.statButtons.children[Number(random)].click()
+ soloGame.rankStyle.value=random?'random':'manual'
+ soloGame.submitGame.click()
  assert(!soloGame.rankPanel.hidden)
  if(!random){
    soloGame.query.value=type==='top1000'?'Adrie van Kraaij':'a'
@@ -403,6 +407,23 @@ soloGame.tileGrid.firstChild.click()
 soloGame.statButtons.firstChild.click()
 soloGame.submitGame.click()
 assert(soloGame.rankPanel.hidden&&!soloGame.activeCard.hidden&&!soloGame.pick.hidden)
+soloGame.menu.click()
+soloGame.gameModes.querySelector('[value=top1000]').click()
+soloGame.participantChoice.querySelector('[value=multi]').click()
+soloGame.num.value='2'
+soloGame.num.oninput()
+soloGame.rankStyle.value='random'
+soloGame.submitGame.click()
+for(const value of ['125','400']){
+ soloGame.rankNumber.value=value
+ soloGame.rankForm.onsubmit({preventDefault(){}})
+ if(value==='125'){
+   assert.equal(soloGame.rankResults.children.length,0)
+   assert.equal(soloGame.rankNumber.value,'')
+   assert(soloGame.rankMessage.textContent.includes('Speler 2'))
+ }
+}
+assert.equal(soloGame.rankResults.children.length,2)
 soloGame.close()
 const local=screen(8)
 assert(local.board.hidden&&!local.welcome.hidden&&local.roomStatsBtn.hidden)
@@ -599,6 +620,10 @@ assert(laptop.statsContent.textContent.includes('Nog geen afgeronde'))
 laptop.statsClose.click()
 assert.equal(laptop.roster.children.length,2)
 assert(!laptop.qr.hidden&&laptop.beginBtn.hidden)
+let homeClicked=false
+laptop.goHome.onclick=()=>{homeClicked=true}
+laptop.homeLogo.click()
+assert(homeClicked)
 for(const screen of [host,a,b,laptop]){
  assert(!screen.qr.hidden)
  assert.equal(screen.qr.dataset.invite,'https://test.local/?join='+pin)
@@ -959,11 +984,13 @@ await call(1,'close')
 for(const w of [quizHost,guesser,other])w.close()
 pin='';rev=0
 const topHost=screen(1),topGuest=screen(2)
-topHost.hostBtn.click()
+topHost.newGame.click()
 topHost.gameModes.querySelector('[value=top100]').click()
 topHost.tileGrid.firstChild.click()
 topHost.tileGrid.firstChild.click()
 topHost.statButtons.firstChild.click()
+topHost.participantChoice.querySelector('[value=host]').click()
+assert(!topHost.hostOptions.hidden)
 assert(!topHost.rankIntro.hidden)
 topHost.rankStyle.value='random'
 topHost.hostName.value='Anna'
