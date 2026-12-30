@@ -98,11 +98,17 @@ function renderRoom(next){
  clearSoloRank()
  const previous=room
  const {config,host,seat,phase,pin}=next
- const ranking=config.key==='top1000'
+ const ranking=config.key==='top1000'||config.key==='top100'
+ if(config.key==='top100'){
+   const names=config.rankNames
+   if(!Array.isArray(names)||![25,50,100].includes(config.goal)||names.length!==config.goal||
+     !names.every(name=>typeof name==='string')||typeof config.rankTitle!=='string')throw Error('Ongeldige ranglijst.')
+   categories.top100=[config.rankTitle,names.map((name,i)=>[name,i]),config.goal]
+ }
  if(ranking&&!next.quiz)throw Error('Werk eerst supabase.sql bij om Top 1000 te spelen.')
  const challenge=challenges[config.challenge]
  setChallenge(challenge,config.survival,config.normalRanking)
- if(ranking)activeChallenge='top1000'
+ if(ranking)activeChallenge=config.key
  if(/^tm[1-9]\d{0,7}:[1-6]$/.test(config.key)){
    const rows=config.clubPlayers
    if(typeof config.clubName!=='string'||!Array.isArray(rows)||rows.length<2||rows.length>30000||
@@ -124,7 +130,7 @@ function renderRoom(next){
  const count=next.playingCount??next.names.length
  spectator.hidden=!seat||seat<=count||board.hidden
  endRound.hidden=!host||phase!=='playing'||next.playingCount===undefined
- pickerSettings.hidden=!ranking||!host||phase==='lobby'
+ pickerSettings.hidden=config.randomRank||!ranking||!host||phase==='lobby'
  if(!pickerSettings.hidden)updatePicker(next,previous)
  waiting.hidden=false
  roomTitle.textContent=next.watching?'Kijkstand · '+pin:(host?'Spelleider':next.names[seat-1])+' · Spelkamer'
@@ -133,7 +139,7 @@ function renderRoom(next){
  leaveBtn.textContent=host?'Kamer sluiten':'Verlaten'
  forcePass.hidden=!!challenge||ranking||!host||phase!=='playing'||seat===next.active
  {
-   roomInfo.textContent=challenge?challenge.title+(config.challenge==='blind'?(config.normalRanking?' · Normaal':' · Blind'):'')+(config.survival?' · Survival':'')+' · '+categories[config.key][0]:ranking?'Eredivisie Top 1000 · Minimaal 2 spelers':categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
+   roomInfo.textContent=challenge?challenge.title+(config.challenge==='blind'?(config.normalRanking?' · Normaal':' · Blind'):'')+(config.survival?' · Survival':'')+' · '+categories[config.key][0]:ranking?categories[config.key][0]+(config.randomRank?' · Willekeurig':'')+' · Minimaal 2 spelers':categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
    roomCode.textContent=pin.slice(0,3)+' '+pin.slice(3)
    qr.hidden=!host&&!next.watching
    invite.textContent=next.watching&&phase==='lobby'?'Je kijkt mee. Wacht tot de spelleider start.':next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe kamerfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':!qr.hidden?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Wacht tot de spelleider start.'
@@ -245,12 +251,22 @@ start.onsubmit=e=>{
  }
  if(room&&!room.canConfigure){hostError.textContent='Voer eerst de nieuwe supabase.sql uit om in deze kamer van spel te wisselen.';return}
  if(room?.phase==='playing'&&!confirm('Het huidige spel stopt. Terug naar de lobby met dezelfde spelers?'))return
+ if(variant.value==='top100'){
+   const pool=soloPool('top100',mode.value).sort((a,b)=>a.player[0].localeCompare(b.player[0],'nl'))
+   if(!pool.length)return
+   return send(room?'configure':'create',{
+     name:hostName.value.trim(),key:'top100',darts:false,goal:pool.length,
+     randomRank:rankStyle.value==='random',rankTitle:selectionSummary.textContent,
+     rankNames:pool.map(p=>p.player[0]),scores:pool.map(p=>p.rank)
+   })
+ }
  const rank=variant.value==='top1000'
  const selected=rank?'top1000':mode.value
  if(!selected)return
  const checked=categories[selected].checked
  const roomKey=checked&&!selected.startsWith('tm')?(selected==='bosch'?'tm404:2':'tm'+selected):selected
  return send(room?'configure':'create',{
+   randomRank:rank&&rankStyle.value==='random'||undefined,
    name:hostName.value.trim(),key:roomKey,normalRanking:isNormalRanking()||undefined,survival:isSurvival()||undefined,challenge:challenges[variant.value]?variant.value:undefined,goal:challenges[variant.value]?challengeLength():rank?1000:+variant.value||+goal.value,
    ...(roomKey.startsWith('tm')?{clubName:labels[selected][1],clubPlayers:categories[selected][1].map(([n,v])=>[n,v])}:{}),
    darts:!rank&&!!+variant.value,scores:categories[selected][1].map(p=>p[1])
@@ -262,7 +278,10 @@ function openJoin(watch){
  joinTitle.textContent=watch?'Meekijken':'Deelnemen'
  joinSubmit.textContent=watch?'Meekijken':'Meedoen'
  joinError.textContent=''
+ const focusName=!watch&&/^[0-9]{6}$/.test(roomPin.value)
+ nickname.autofocus=focusName
  joinDialog.showModal()
+ ;(focusName?nickname:roomPin).focus()
 }
 joinBtn.onclick=()=>openJoin(false)
 watchBtn.onclick=()=>openJoin(true)
@@ -283,7 +302,7 @@ function updateLobbyStart(){
  const name=lobbyName.value.trim()
  const others=room.names.filter((_,i)=>i+1!==room.seat)
  const total=others.length+Number(!!name)
- const minimum=room.config.key==='top1000'?2:1
+ const minimum=['top100','top1000'].includes(room.config.key)?2:1
  const changed=name!==(room.names[room.seat-1]||'')
  let issue=''
  if(changed&&!room.canEditHost)issue='Voer eerst de nieuwe supabase.sql uit om je naam hier te wijzigen.'
@@ -314,7 +333,7 @@ pick.onsubmit=e=>{
  e.preventDefault()
  if(room.seat!==room.active||done)return
  const p=selectedPlayer()
- if(key==='top1000'&&p)return chooseRankPlayer(p)
+ if((key==='top1000'||key==='top100')&&p)return chooseRankPlayer(p)
  if(!p||used.includes(p)){msg.textContent=p?'Deze speler is al ingezet.':'Kies een speler uit de zoeklijst.';return}
  send('pick',{index:players.indexOf(p)})
 }
@@ -333,3 +352,38 @@ else{
    resumeRoom.onclick=()=>send(resume.startsWith('watch:')?'watch':'read',{},pin)
  }
 }
+
+function setupInstall(){
+ const standalone=window.matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)')
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ const android=/Android/.test(navigator.userAgent)
+ let promptEvent,installed=false
+ function update(){
+   installApp.hidden=installed||standalone.matches||navigator.standalone===true||!(ios||android||promptEvent)
+ }
+ window.addEventListener('beforeinstallprompt',event=>{
+   event.preventDefault()
+   promptEvent=event
+   update()
+ })
+ window.addEventListener('appinstalled',()=>{installed=true;promptEvent=null;update()})
+ standalone.addEventListener?.('change',update)
+ installApp.onclick=async()=>{
+   if(promptEvent){
+     const event=promptEvent
+     promptEvent=null
+     try{
+       await event.prompt()
+       installed=(await event.userChoice).outcome==='accepted'
+       update()
+       return
+     }catch{}
+   }
+   installSteps.textContent=ios?
+     'Open deze pagina in Safari. Tik op Deel, kies ‘Zet op beginscherm’ en tik op ‘Voeg toe’. Laat ‘Open als webapp’ aan als je die optie ziet.':
+     'Open het browsermenu en kies ‘App installeren’ of ‘Toevoegen aan startscherm’. Bevestig met ‘Installeren’ of ‘Toevoegen’.'
+   installHelp.showModal()
+ }
+ update()
+}
+if(location.protocol==='https:'||location.hostname==='localhost')setupInstall()

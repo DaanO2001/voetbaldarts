@@ -167,6 +167,7 @@ function browseGames(online,selected,group){
       opt.dataset.custom='true'
       variant.add(opt)
     }
+    rankStyle.value='manual'
     variant.value=selected||'top1000'
     variant.onchange()
     setupProgress.hidden=!name
@@ -226,7 +227,7 @@ function browseGames(online,selected,group){
     for(const option of variant.options){
       if(option.dataset.custom)continue
       const rank=option.value==='top1000'
-      if(online&&option.value==='top100')continue
+
       const button=document.createElement('button')
       if(Number(option.value)){
         button.className='dartTile'
@@ -419,7 +420,7 @@ function showStep(step){
   for(const input of names.children)input.disabled=hosting||step!=='players'
   setupTitle.textContent=stat?'Kies je statistiek':target?'Stel je doel in':hosting?'Spel hosten':'Wie spelen er mee?'
   selectionSummary.textContent=rank?'Eredivisie Top 1000':stat?labels[mode.value][1]:
-    labels[mode.value].slice(1,3).join(' · ')+(target?'':challenge?' · '+challenge.title+(variant.value==='blind'?(normalRanking?' · Normaal':' · Blind'):''):variant.value==='classic'?' · Doel '+goal.value:' · Darten vanaf '+variant.value)
+    labels[mode.value].slice(1,3).join(' · ')+(target?'':challenge?' · '+challenge.title+(variant.value==='blind'?(normalRanking?' · Normaal':' · Blind'):''):variant.value==='top100'?' · Top '+topSize(categories[mode.value][1]):variant.value==='classic'?' · Doel '+goal.value:' · Darten vanaf '+variant.value)
   submitGame.textContent=target?'Verder':room?'Terug naar lobby':hosting?'Kamer maken':'Start spel'
   settings.scrollTop=0
   setupTitle.focus({preventScroll:true})

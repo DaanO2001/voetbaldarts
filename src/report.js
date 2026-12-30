@@ -105,7 +105,7 @@ function renderRankRecap(scores,name,answer){
   const gap=scores.reduce((total,s)=>total+Math.abs(s.delta),0)/scores.length
   rankRecap.hidden=false
   rankRecap.textContent=scores.filter(s=>!s.delta).length+' precies goed · Gemiddeld '+gap.toLocaleString('nl-NL',{maximumFractionDigits:1})+' plaatsen verschil'
-  addShare(rankRecap,name+' · '+answer,'Eredivisie Top 1000',scores.map(s=>[s.name,String(s.guess)]))
+  addShare(rankRecap,name+' · '+answer,rankTitle.textContent,scores.map(s=>[s.name,String(s.guess)]))
 }
 
 function showRoomStats(state){

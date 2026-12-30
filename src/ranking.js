@@ -3,11 +3,11 @@ const changeVariant=variant.onchange
 variant.onchange=()=>{
   changeVariant()
   const rank=variant.value==='top1000'
-  rankIntro.hidden=!rank
+  rankIntro.hidden=!rank&&variant.value!=='top100'
   submitGame.disabled=!rank&&!mode.value
 }
 function chooseRankPlayer(player){
-  if(used.some(p=>p[1]===player[1])){
+  if(used.includes(player)){
     query.value=''
     clearOptions()
     msg.textContent='🟥 Al gekozen. Kies een andere voetballer.'
@@ -33,7 +33,7 @@ function updatePicker(next,previous){
   pickerNotice.hidden=!!next.canPickNext
 }
 pickerSelect.onchange=()=>send('picker',{nextPicker:pickerSelect.value})
-nextRank.onclick=()=>soloRank?soloRound():send('start',room.host?{nextPicker:pickerSelect.value}:{})
+nextRank.onclick=()=>soloRank?soloRound():send('start',room.host&&!room.config.randomRank?{nextPicker:pickerSelect.value}:{})
 function rankScores(moves,names,answer){
   const scores=moves.map(m=>({name:names[m.seat-1],guess:m.value,delta:m.value-answer}))
     .sort((a,b)=>Math.abs(a.delta)-Math.abs(b.delta))
@@ -120,6 +120,11 @@ function showRankLine(player,answer,scores,animate){
   }
 }
 function renderRanking(next,previous){
+  if(!soloRank){
+    rankTitle.textContent=categories[next.config.key][0]
+    rankNumber.max=next.config.goal
+    rankNumber.placeholder='1 – '+rankNumber.max
+  }
   const {quiz:q,seat,active,names,host,playingCount}=next
   const picker=names[active-1]
   const mine=seat===active
@@ -139,8 +144,8 @@ function renderRanking(next,previous){
   playPanel.hidden=pick.hidden=!choosing||!mine
   again.hidden=skipBtn.hidden=hold.hidden=true
   throwBtn.textContent='Kiezen'
-  heading.textContent='Kies een Eredivisiespeler'
-  query.placeholder='Zoek uit 8.009 voetballers'
+  heading.textContent=key==='top100'?'Kies een speler':'Kies een Eredivisiespeler'
+  query.placeholder=key==='top100'?'Zoek op naam':'Zoek uit 8.009 voetballers'
   rankForm.hidden=!guessing
   nextRank.hidden=!done||!(host||(mine&&q.allowContinue))
   rankRound.textContent='Ronde '+q.round
@@ -180,11 +185,11 @@ function renderRanking(next,previous){
   }
   if(choosing){
     rankMessage.textContent=player?'Nog geen plek bekend':mine?'Jij kiest de voetballer':picker+' kiest de voetballer'
-    rankHint.textContent=player?'De top 10 is nog niet gepubliceerd. '+(mine?'Kies een andere naam.':picker+' kiest opnieuw.'):'Alle spelers raden straks de plek in de Top 1000.'
+    rankHint.textContent=player?'De top 10 is nog niet gepubliceerd. '+(mine?'Kies een andere naam.':picker+' kiest opnieuw.'):'Iedereen raadt straks de plek in de Top '+rankNumber.max+'.'
     return
   }
   if(!done){
-    rankMessage.textContent='Staat in de Top 1000!'
+    rankMessage.textContent='Staat in de Top '+rankNumber.max+'!'
     rankHint.textContent=guessing?'Op welke plek staat deze speler?':q.submitted?'Je schatting is binnen.':mine?'Werk supabase.sql bij om ook als kiezer te raden.':'De spelers vullen hun schatting in.'
     if(!Array.isArray(q.voted)){
       rankForm.hidden=true

@@ -215,13 +215,13 @@ assert.equal((await call(1,'remove',{index:0})).phase,'lobby')
 await call(1,'close')
 import {JSDOM} from 'jsdom'
 const html=readFileSync('dist/site/index.html','utf8')
-function screen(id){
- const w=new JSDOM(html,{url:'https://test.local',runScripts:'outside-only'}).window
+function screen(id,path=''){
+ const w=new JSDOM(html,{url:'https://test.local/'+path,runScripts:'outside-only'}).window
  w.fetch=async url=>{
    assert.match(url,/^\/clubs\/\d+\.json$/)
    return Response.json(JSON.parse(readFileSync('dist/site'+url)))
  }
- w.matchMedia=()=>({matches:true})
+ w.matchMedia=q=>({matches:!q.includes("display-mode")})
  w.requestAnimationFrame=callback=>w.setTimeout(callback,0)
  w.cancelAnimationFrame=id=>w.clearTimeout(id)
  w.HTMLDialogElement.prototype.showModal=function(){this.open=true}
@@ -334,6 +334,19 @@ results.onscroll()
 assert(results.childElementCount>30)
 shared.close()
 pin='';rev=0;const host=screen(1),a=screen(2),b=screen(3)
+const qrJoin=screen(9,'?join=123456')
+assert.equal(qrJoin.roomPin.value,'123456')
+assert.equal(qrJoin.document.activeElement,qrJoin.nickname)
+const installEvent=new qrJoin.Event('beforeinstallprompt',{cancelable:true})
+let prompted=false
+installEvent.prompt=async()=>{prompted=true}
+installEvent.userChoice=Promise.resolve({outcome:'accepted'})
+qrJoin.dispatchEvent(installEvent)
+assert(!qrJoin.installApp.hidden)
+await qrJoin.installApp.onclick()
+assert(prompted&&qrJoin.installApp.hidden)
+qrJoin.joinDialog.close()
+qrJoin.close()
 const soloGame=screen(9)
 for(const [count,size] of [[0,0],[24,0],[25,25],[49,25],[50,50],[99,50],[100,100],[101,100]]){
  const rows=Array.from({length:120},(_,i)=>['Naam '+i,Math.max(0,count-i)]).reverse()
@@ -921,6 +934,42 @@ assert(!guesser.matchReport.textContent.includes('🏆'))
 assert(!guesser.matchReport.querySelector('.scorePlot').innerHTML.includes('NaN'))
 await call(1,'close')
 for(const w of [quizHost,guesser,other])w.close()
+pin='';rev=0
+const topHost=screen(1),topGuest=screen(2)
+topHost.hostBtn.click()
+topHost.gameModes.querySelector('[value=top100]').click()
+topHost.tileGrid.firstChild.click()
+topHost.tileGrid.firstChild.click()
+topHost.statButtons.firstChild.click()
+assert(!topHost.rankIntro.hidden)
+topHost.rankStyle.value='random'
+topHost.hostName.value='Anna'
+await topHost.start.onsubmit({preventDefault(){}})
+await topGuest.requestRoom('join',{name:'Ben'},pin)
+await topHost.syncRoom()
+await topHost.beginBtn.onclick()
+await topGuest.syncRoom()
+assert(!topGuest.rankForm.hidden&&!topHost.rankForm.hidden)
+assert.equal(topHost.rankPlayer.textContent,topGuest.rankPlayer.textContent)
+assert.equal(topGuest.rankNumber.max,'100')
+assert(topHost.pickerSettings.hidden)
+await call(1,'close')
+topHost.close()
+topGuest.close()
+for(const key of ['top100','top1000']){
+ const scores=key==='top100'?[1,1,3,...Array.from({length:22},(_,i)=>i+4)]:[715,3058,999999]
+ await call(1,'create',{key,goal:key==='top100'?25:1000,randomRank:true,scores,name:'A'})
+ await call(2,'join',{name:'B'})
+ const first=await call(1,'start')
+ assert(first.quiz.found&&!first.quiz.answer)
+ const {chosen,round}=first.quiz
+ await call(1,'guess',{chosen,round,value:1})
+ const result=await call(2,'guess',{chosen,round,value:2})
+ assert.equal(result.quiz.answer,key==='top100'?scores[chosen]:1000-chosen)
+ const second=await call(1,'start')
+ assert(second.quiz.found&&second.quiz.chosen!==chosen)
+ await call(1,'close')
+}
 // Removing the picker must not erase a revealed answer or discard other guesses.
 await call(1,'create',{key:'top1000',goal:1000,darts:false,scores:pool.map(p=>p[1])})
 for(const i of [2,3,4,5])await call(i,'join',{name:'Player '+i})

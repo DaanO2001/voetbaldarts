@@ -808,3 +808,5 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 .ruleList b{margin-left:auto;color:var(--lime)}
 #rules h3{margin-top:0}
 @media(prefers-reduced-motion:no-preference){.ruleSteps>div,.ruleList>div{animation:revealItem .24s ease-out backwards}.ruleSteps>div:last-child,.ruleList>div:nth-child(2){animation-delay:.12s}}
+
+#installApp{width:100%;margin-top:12px;background:#193e6b;color:white;border:1px solid #487198;font-size:15px}
