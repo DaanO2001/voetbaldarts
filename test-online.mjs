@@ -231,7 +231,7 @@ function screen(id,path=''){
  const channel={on(){return this},subscribe(){return this},send(){}}
  w.mock={removeChannel(){},channel:()=>channel,auth:{getSession:()=>({data:{session:true}})},
    async rpc(_,args){
-     assert.equal(args.pin,pin)
+     assert.equal(args.pin,args.action==='create'?'':pin)
      return {data:await call(id,args.action,args.payload)}
    }}
  w.eval(w.document.querySelector('script').textContent.replace('if(typeof window','window.categories=categories; window.getPlayers=()=>players; if(typeof window')
@@ -1039,6 +1039,7 @@ assert(!topHost.rankIntro.hidden)
 topHost.rankStyle.value='random'
 topHost.hostName.value='Anna'
 await topHost.start.onsubmit({preventDefault(){}})
+assert(topHost.board.hidden&&topHost.lobby.open&&!topHost.beginBtn.hidden)
 await topGuest.requestRoom('join',{name:'Ben'},pin)
 await topHost.syncRoom()
 await topHost.beginBtn.onclick()
@@ -1047,6 +1048,31 @@ assert(!topGuest.rankForm.hidden&&!topHost.rankForm.hidden)
 assert.equal(topHost.rankPlayer.textContent,topGuest.rankPlayer.textContent)
 assert.equal(topGuest.rankNumber.max,'100')
 assert(topHost.pickerSettings.hidden)
+const oldPin=pin
+const returning=screen(1)
+returning.newGame.click()
+returning.gameModes.querySelector('[value="501"]').click()
+returning.tileGrid.firstChild.click()
+returning.tileGrid.firstChild.click()
+returning.statButtons.firstChild.click()
+returning.participantChoice.querySelector('[value=host]').click()
+returning.hostName.value='Anna'
+returning.confirm=()=>false
+await returning.start.onsubmit({preventDefault(){}})
+assert(returning.settings.open)
+assert.equal((await call(1,'read')).phase,'playing')
+returning.confirm=()=>true
+await returning.start.onsubmit({preventDefault(){}})
+assert.equal(pin,oldPin)
+assert(returning.lobby.open&&returning.board.hidden&&!returning.beginBtn.hidden)
+assert.equal(returning.roster.children.length,2)
+assert.equal(returning.lobbyName.value,'Anna')
+await topGuest.syncRoom()
+assert(topGuest.lobby.open&&topGuest.board.hidden)
+assert(topGuest.roomInfo.textContent.includes('501'))
+await returning.beginBtn.onclick()
+assert(!returning.board.hidden)
+returning.close()
 await call(1,'close')
 topHost.close()
 topGuest.close()

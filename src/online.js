@@ -78,7 +78,15 @@ async function send(action,fields={},pin=room?.pin||''){
      }
    }
    if(action==='start'&&room?.config.challenge)fields.deck=makeDeck(room.config,room.config.clubPlayers||categories[room.config.key][1])
-   const next=await rpc(action,pin,{...fields,rev:room?.rev})
+   let next=await rpc(action,pin,{...fields,rev:room?.rev})
+   // A previous host session may still have a running or finished round.
+   // Apply the submitted setup before rendering that session.
+   const reuse=action==='create'&&next.resumed
+   if(reuse){
+     if(!next.host||!next.canConfigure)throw Error('Werk supabase.sql bij om je spellobby opnieuw in te stellen.')
+     if(next.phase==='playing'&&!confirm('Er loopt nog een spel in je spellobby. Stop deze ronde en ga met dezelfde spelers terug naar de spellobby?'))return
+     next=await rpc('configure',next.pin,{...fields,rev:next.rev})
+   }
    if(action==='close'){channel?.send({type:'broadcast',event:'sync',payload:{}});leave();return}
    if(!room){
      channel=db.channel('voetbal-'+next.pin)
@@ -90,9 +98,14 @@ async function send(action,fields={},pin=room?.pin||''){
    clearResume()
    localStorage.setItem(storageKey,(next.watching?'watch:':'')+next.pin)
    settings.close();joinDialog.close();say('')
-   if(next.resumed){
+   if(action==='create'||action==='configure'){
      lobby.open=true
-     invite.textContent='Je bestaande spellobby is geopend. Kies ‘Nieuw spel beginnen’ om van spel te wisselen.'
+     if(reuse){
+       lobbyName.value=fields.name||''
+       updateLobbyStart()
+     }
+     roomTitle.focus({preventScroll:true})
+     lobby.scrollIntoView?.({block:'start'})
    }
  }catch(e){
    if(settings.open||joinDialog.open)say('')
@@ -153,7 +166,7 @@ function renderRoom(next){
    qr.hidden=inviteDock.hidden=false
    updateInvite(next,previous)
    invite.textContent=next.watching&&phase==='lobby'?'Je kijkt mee. Wacht tot de spelleider start.':next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe spellobbyfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':host?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Laat anderen deze QR-code scannen om ook mee te doen.'
-   if(previous?.pin!==pin)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{scale:10,margin:4,errorCorrectionLevel:'H',color:{dark:'#ffffff',light:'#061933'}},error=>{
+   if(previous?.pin!==pin)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{scale:10,margin:4,errorCorrectionLevel:'H',color:{dark:'#ffffff',light:'#00000000'}},error=>{
      if(error){qr.hidden=inviteDock.hidden=true;invite.textContent='Gebruik de spelcode om mee te doen.';return}
    })
    roster.replaceChildren()

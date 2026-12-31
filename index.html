@@ -1069,9 +1069,9 @@ dialog .exitSetup:is(:hover,:focus-visible){background:#193e6b;color:white}
 #browseProgress:not([hidden])~.browseHead{padding-right:0}
 #browse.searching .browseHead{padding-right:40px}
 #roomPin{font-variant-numeric:tabular-nums;letter-spacing:.08em}
-#scanStage{position:relative;text-align:center;width:min(100%,250px);margin:24px auto}
-.watching #scanStage{width:min(100%,300px)}
-#lobby #zoomInvite{position:relative;display:grid;place-items:center;aspect-ratio:1;width:100%;margin:0;padding:0;border:0;border-radius:6%;overflow:hidden;background:#061933;cursor:zoom-in;box-shadow:0 8px 24px #020c2255}
+#scanStage{position:relative;text-align:center;width:min(100%,225px);margin:12px auto}
+.watching #scanStage{width:min(100%,270px)}
+#lobby #zoomInvite{position:relative;display:grid;place-items:center;aspect-ratio:1;width:100%;margin:0;padding:0;border:0;border-radius:0;background:transparent;cursor:zoom-in;box-shadow:none}
 #zoomInvite #qr{display:block;width:100%!important;height:auto!important;image-rendering:pixelated}
 #arrival{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:2;pointer-events:none;font-size:16px;font-weight:800;overflow-wrap:anywhere;color:#042a24;background:#64f1b1;border-radius:12px;padding:8px;box-shadow:0 8px 20px #0005}
 #arrival:empty{display:none}
@@ -1095,7 +1095,7 @@ dialog .exitSetup:is(:hover,:focus-visible){background:#193e6b;color:white}
 #inviteDock:has(.joined)+dialog+#invite{visibility:hidden}
 #scanDialog:has(.joined) #largePin{visibility:hidden}
 
-.qrMatrix{position:relative;display:block;width:90%;min-width:0}
+.qrMatrix{position:relative;display:block;width:100%;min-width:0}
 .qrBadge{position:absolute;inset:33.3333%;display:grid;place-items:center;background:#061933;border-radius:18%;pointer-events:none}
 .qrBadge img{display:block;width:76%;height:auto}
 @media(prefers-reduced-motion:no-preference){
@@ -3058,7 +3058,15 @@ async function send(action,fields={},pin=room?.pin||''){
      }
    }
    if(action==='start'&&room?.config.challenge)fields.deck=makeDeck(room.config,room.config.clubPlayers||categories[room.config.key][1])
-   const next=await rpc(action,pin,{...fields,rev:room?.rev})
+   let next=await rpc(action,pin,{...fields,rev:room?.rev})
+   // A previous host session may still have a running or finished round.
+   // Apply the submitted setup before rendering that session.
+   const reuse=action==='create'&&next.resumed
+   if(reuse){
+     if(!next.host||!next.canConfigure)throw Error('Werk supabase.sql bij om je spellobby opnieuw in te stellen.')
+     if(next.phase==='playing'&&!confirm('Er loopt nog een spel in je spellobby. Stop deze ronde en ga met dezelfde spelers terug naar de spellobby?'))return
+     next=await rpc('configure',next.pin,{...fields,rev:next.rev})
+   }
    if(action==='close'){channel?.send({type:'broadcast',event:'sync',payload:{}});leave();return}
    if(!room){
      channel=db.channel('voetbal-'+next.pin)
@@ -3070,9 +3078,14 @@ async function send(action,fields={},pin=room?.pin||''){
    clearResume()
    localStorage.setItem(storageKey,(next.watching?'watch:':'')+next.pin)
    settings.close();joinDialog.close();say('')
-   if(next.resumed){
+   if(action==='create'||action==='configure'){
      lobby.open=true
-     invite.textContent='Je bestaande spellobby is geopend. Kies ‘Nieuw spel beginnen’ om van spel te wisselen.'
+     if(reuse){
+       lobbyName.value=fields.name||''
+       updateLobbyStart()
+     }
+     roomTitle.focus({preventScroll:true})
+     lobby.scrollIntoView?.({block:'start'})
    }
  }catch(e){
    if(settings.open||joinDialog.open)say('')
@@ -3133,7 +3146,7 @@ function renderRoom(next){
    qr.hidden=inviteDock.hidden=false
    updateInvite(next,previous)
    invite.textContent=next.watching&&phase==='lobby'?'Je kijkt mee. Wacht tot de spelleider start.':next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe spellobbyfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':host?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Laat anderen deze QR-code scannen om ook mee te doen.'
-   if(previous?.pin!==pin)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{scale:10,margin:4,errorCorrectionLevel:'H',color:{dark:'#ffffff',light:'#061933'}},error=>{
+   if(previous?.pin!==pin)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{scale:10,margin:4,errorCorrectionLevel:'H',color:{dark:'#ffffff',light:'#00000000'}},error=>{
      if(error){qr.hidden=inviteDock.hidden=true;invite.textContent='Gebruik de spelcode om mee te doen.';return}
    })
    roster.replaceChildren()
