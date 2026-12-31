@@ -615,7 +615,6 @@ dialog::backdrop{background:#061933}
 #onlineBar button{flex:1;margin:0;padding:var(--space-16) var(--space-8)}
 #lobby{text-align:center}
 #roomCode{display:block;font-size:clamp(42px,10vw,76px);letter-spacing:.06em;color:var(--lime);margin:var(--space-16) auto}
-#qr{display:block;width:225px!important;margin:auto;border-radius:14px;max-width:100%;height:auto!important}
 #roster{margin-top:var(--space-16)}
 #roomTitle,#roster .entry{overflow-wrap:anywhere}
 #lobby button:not(.play){padding:var(--space-8) var(--space-12);font-size:14px}
@@ -824,7 +823,6 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
   .watching #waiting>*{grid-column:1}
   .watching #waiting #roster{grid-column:2;grid-row:1/5;font-size:20px}
   .watching #waiting #roster .entry{font-size:20px;padding:var(--space-16)}
-  .watching #qr{width:270px!important;image-rendering:pixelated}
   .watching #roomCode,.watching #waiting p{margin:0}
 }
 
@@ -1064,6 +1062,50 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 #participantChoice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
 #participantChoice button{margin:0;padding:12px 4px;line-height:1.2;font-size:clamp(12px,3.4vw,15px);background:#193e6b;border:1px solid #487198;min-height:56px}
 #participantChoice [aria-pressed="true"]{background:var(--lime);border-color:var(--lime);color:var(--navy)}
+
+dialog .exitSetup{position:absolute;top:8px;right:8px;display:grid;place-items:center;min-height:44px;width:44px;padding:0;background:transparent;color:#d0e6ff;border:none;border-radius:50%}
+dialog .exitSetup:is(:hover,:focus-visible){background:#193e6b;color:white}
+#browse .browseHead,#setupTitle{padding-right:40px}
+#browseProgress:not([hidden])~.browseHead{padding-right:0}
+#browse.searching .browseHead{padding-right:40px}
+#roomPin{font-variant-numeric:tabular-nums;letter-spacing:.08em}
+#scanStage{position:relative;text-align:center;width:min(100%,250px);margin:24px auto}
+.watching #scanStage{width:min(100%,300px)}
+#lobby #zoomInvite{position:relative;display:grid;place-items:center;aspect-ratio:1;width:100%;margin:0;padding:0;border:0;border-radius:6%;overflow:hidden;background:#061933;cursor:zoom-in;box-shadow:0 8px 24px #020c2255}
+#zoomInvite #qr{display:block;width:100%!important;height:auto!important;image-rendering:pixelated}
+#arrival{position:absolute;top:calc(100% + 8px);left:0;right:0;z-index:2;pointer-events:none;font-size:16px;font-weight:800;overflow-wrap:anywhere;color:#042a24;background:#64f1b1;border-radius:12px;padding:8px;box-shadow:0 8px 20px #0005}
+#arrival:empty{display:none}
+#scanDialog[open]{position:fixed;inset:0;margin:0;width:100%;height:100dvh;max-height:none;max-width:none;border:0;border-radius:0;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#061933;text-align:center}
+#scanDialog #scanStage,#scanDialog p{margin:0}
+#scanDialog #scanStage{width:min(92vw,max(160px,100dvh - 240px))}
+#scanDialog #zoomInvite{cursor:zoom-out}
+#scanDialog #arrival{top:calc(100% + 8px)}
+#largePin{font-size:clamp(28px,6vmin,56px);font-weight:900;color:var(--lime);letter-spacing:.07em}
+#lobby #closeScan{background:#193e6b;color:white;min-height:44px}
+@media(orientation:landscape) and (max-height:520px){
+ #scanDialog[open]{display:grid;grid-template-columns:auto auto;grid-template-rows:1fr auto 1fr}
+ #scanMount{grid-row:1/4;grid-column:1}
+ #scanDialog #scanStage{width:min(74dvh,54vw)}
+ #scanDialog p{align-self:end}
+ #closeScan{align-self:start}
+ #scanDialog #arrival{top:100%;font-size:13px;padding:4px}
+}
+
+#scanDialog[open]{animation:none}
+#inviteDock:has(.joined)+dialog+#invite{visibility:hidden}
+#scanDialog:has(.joined) #largePin{visibility:hidden}
+
+.qrMatrix{position:relative;display:block;width:90%;min-width:0}
+.qrBadge{position:absolute;inset:33.3333%;display:grid;place-items:center;background:#061933;border-radius:18%;pointer-events:none}
+.qrBadge img{display:block;width:76%;height:auto}
+@media(prefers-reduced-motion:no-preference){
+ .qrBadge img{animation:vdHeartbeat 2.8s ease-in-out infinite}
+ @keyframes vdHeartbeat{
+  0%,14%,34%,100%{transform:scale(1)}
+  7%{transform:scale(1.045)}
+  22%{transform:scale(1.028)}
+ }
+}
 </style>
 <header>
 <button id="homeLogo" aria-label="Voetbaldarts – naar het homescherm"><img id="vdLogo" src="icons/vd-192.png" width="48" height="48" alt=""></button>
@@ -1091,7 +1133,23 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 <div id="waiting">
 <p id="roomInfo"></p>
 <strong id="roomCode"></strong>
+<div id="inviteDock">
+<div id="scanStage">
+<button id="zoomInvite" aria-label="QR-code op volledig scherm" aria-haspopup="dialog">
+<span class="qrMatrix">
 <canvas id="qr" role="img" aria-label="Scan de QR-code om mee te doen in deze spellobby" hidden></canvas>
+<span class="qrBadge"><img src="icons/vd-192.png" alt=""></span>
+</span>
+</button>
+<div id="arrival" role="status" aria-live="polite"></div>
+</div>
+</div>
+<dialog id="scanDialog" aria-label="Scan om mee te spelen">
+<p>Scan om mee te spelen</p>
+<div id="scanMount"></div>
+<strong id="largePin"></strong>
+<button id="closeScan">Sluiten</button>
+</dialog>
 <p id="invite"></p>
 <div id="roster"></div>
 <div id="lobbyHost" hidden>
@@ -1235,7 +1293,7 @@ Voetbaldarts installeren
 <p id="watchInfo" class="muted" hidden>Volg de spellobby op dit scherm. Je kijkt alle rondes mee zonder een spelersplek in te nemen.</p>
 <form id="joinForm" style="display:block">
 <label for="roomPin">SPELCODE</label>
-<input id="roomPin" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 cijfers">
+<input id="roomPin" required inputmode="numeric" pattern="[0-9]{3} [0-9]{3}" placeholder="123 456">
 <label id="nicknameLabel" for="nickname">JE NAAM</label>
 <input id="nickname" required maxlength="18" autocomplete="given-name">
 <p id="joinError" role="alert"></p>
@@ -1310,6 +1368,7 @@ Voetbaldarts installeren
 <button class="play" onclick="rules.close()">Begrepen</button>
 </dialog>
 <dialog id="browse" aria-labelledby="browseTitle">
+<button type="button" class="exitSetup" aria-label="Spelinstellingen sluiten"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 <div id="browseProgress" class="stepMeter"></div>
 <div class="browseHead"><button id="browseBack" aria-label="Terug">←</button><h2 id="browseTitle" tabindex="-1"></h2></div>
 <div id="tileGrid"></div>
@@ -1328,6 +1387,7 @@ Voetbaldarts installeren
 </form>
 </dialog>
 <dialog id="settings">
+<button type="button" class="exitSetup" aria-label="Spelinstellingen sluiten"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 <div id="setupProgress" class="stepMeter"></div>
 <h2 id="setupTitle" tabindex="-1"></h2>
 <p id="selectionSummary"></p>
@@ -2882,6 +2942,42 @@ rulesBtn.onclick=()=>{
 }
 setupRules.onclick=()=>openRules(isNormalRanking()?'normal':isSurvival()?'survival':+variant.value?'darts':variant.value,+variant.value||+goal.value||100)
 rules.addEventListener('close',()=>updateRules(room?.config.darts??darts,room?.config.goal??limit))
+zoomInvite.onclick=()=>{
+ if(scanDialog.open)return scanDialog.close()
+ largePin.textContent=roomCode.textContent
+ scanMount.append(scanStage)
+ zoomInvite.setAttribute('aria-label','Vergrote QR-code sluiten')
+ scanDialog.showModal()
+ closeScan.focus()
+}
+closeScan.onclick=()=>scanDialog.close()
+scanDialog.addEventListener('close',()=>{
+ inviteDock.append(scanStage)
+ zoomInvite.setAttribute('aria-label','QR-code op volledig scherm')
+ if(lobby.open)zoomInvite.focus({preventScroll:true})
+})
+let arrivalTimer
+function updateInvite(next,previous){
+ if(scanDialog.open&&(next.phase!==previous?.phase||next.pin!==previous?.pin))scanDialog.close()
+ const sameRoom=previous?.pin===next.pin
+ if(sameRoom&&next.names.length===previous.names.length&&next.names.every((n,i)=>n===previous.names[i]))return
+ if(!sameRoom||next.names.length<=previous.names.length){
+   clearTimeout(arrivalTimer)
+   scanStage.classList.remove('joined')
+   arrival.textContent=''
+   return
+ }
+ const joined=next.names.filter(n=>!previous.names.includes(n))
+ if(!joined.length)return
+ arrival.textContent=joined.length===1?joined[0]+' doet mee!':joined.length+' nieuwe spelers!'
+ scanStage.classList.add('joined')
+ microEnter(arrival,0,true)
+ clearTimeout(arrivalTimer)
+ arrivalTimer=setTimeout(()=>{
+   scanStage.classList.remove('joined')
+   arrival.textContent=''
+ },2800)
+}
 const db=OnlineLib.createClient('https://uamknjzazogmdubodrqw.supabase.co','sb_publishable_d6Nfeva4ZCbbXdtIaOb-UQ_P2z2uHg6',{auth:{detectSessionInUrl:false}})
 const navPanel=document.getElementById('navigation')
 document.addEventListener('click',e=>{
@@ -2940,6 +3036,7 @@ async function refresh(){
      room=null
      roomStats.close();roomStatsBtn.hidden=true
      board.hidden=waiting.hidden=spectator.hidden=endRound.hidden=forcePass.hidden=pickerSettings.hidden=fullScreenBtn.hidden=true
+     if(scanDialog.open)scanDialog.close()
      roomTitle.textContent='Spellobby verlaten'
      lobby.open=true
      leaveBtn.onclick=leave;leaveBtn.textContent='Terug'
@@ -2985,26 +3082,6 @@ async function send(action,fields={},pin=room?.pin||''){
    if(['read','watch'].includes(action)&&!joinDialog.open&&/gesloten|zit niet/.test(e.message)){localStorage.removeItem(storageKey);clearResume()}
    if(room)setTimeout(refresh,1200)
  }finally{busy=false}
-}
-function drawInviteLogo(){
- if(!vdLogo.naturalWidth)return
- const ctx=qr.getContext('2d')
- const size=Math.round(qr.width/3)
- const offset=Math.round((qr.width-size)/2)
- const pad=Math.ceil(qr.width/90)
- const radius=size/2
- const inset=Math.round(size*.12)
- ctx.save()
- ctx.beginPath()
- ctx.arc(offset+radius,offset+radius,radius,0,Math.PI*2)
- ctx.fillStyle='#061933'
- ctx.fill()
- ctx.strokeStyle='#ffffff'
- ctx.lineWidth=pad
- ctx.stroke()
- ctx.clip()
- ctx.drawImage(vdLogo,offset+inset,offset+inset,size-2*inset,size-2*inset)
- ctx.restore()
 }
 function renderRoom(next){
  clearSoloRank()
@@ -3053,17 +3130,19 @@ function renderRoom(next){
  {
    roomInfo.textContent=challenge?challenge.title+(config.challenge==='blind'?(config.normalRanking?' · Normaal':' · Blind'):'')+(config.survival?' · Survival':'')+' · '+categories[config.key][0]:ranking?categories[config.key][0]+(config.randomRank?' · Willekeurig':'')+' · Minimaal 2 spelers':categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
    roomCode.textContent=pin.slice(0,3)+' '+pin.slice(3)
-   qr.hidden=false
+   qr.hidden=inviteDock.hidden=false
+   updateInvite(next,previous)
    invite.textContent=next.watching&&phase==='lobby'?'Je kijkt mee. Wacht tot de spelleider start.':next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe spellobbyfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':host?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Laat anderen deze QR-code scannen om ook mee te doen.'
    if(previous?.pin!==pin)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{scale:10,margin:4,errorCorrectionLevel:'H',color:{dark:'#ffffff',light:'#061933'}},error=>{
-     if(error){qr.hidden=true;invite.textContent='Gebruik de spelcode om mee te doen.';return}
-     if(vdLogo.complete)drawInviteLogo()
-     else vdLogo.addEventListener('load',drawInviteLogo,{once:true})
+     if(error){qr.hidden=inviteDock.hidden=true;invite.textContent='Gebruik de spelcode om mee te doen.';return}
    })
    roster.replaceChildren()
    next.names.forEach((name,i)=>{
      const row=document.createElement('div')
-     row.className='entry';row.textContent=name+(i+1===seat?' · jij':'')+(phase!=='lobby'&&i>=count?' · volgende ronde':'')
+     row.className='entry'
+     const label=document.createElement(i+1===seat?'strong':'span')
+     label.textContent=name+(i+1===seat?' · jij':'')+(phase!=='lobby'&&i>=count?' · volgende ronde':'')
+     row.append(label)
      if(host&&i+1!==seat){
        const btn=document.createElement('button')
        btn.type='button'
@@ -3200,13 +3279,28 @@ start.onsubmit=e=>{
    darts:!rank&&!!+variant.value,scores:categories[selected][1].map(p=>p[1])
  })
 }
+function pinDigits(text){
+ return text.replace(/[^0-9]/g,'').slice(0,6)
+}
+function formatPin(event){
+ const raw=roomPin.value
+ const digits=pinDigits(raw)
+ const before=pinDigits(raw.slice(0,roomPin.selectionStart)).length
+ const deleting=event?.inputType?.startsWith('delete')
+ const spaced=digits.length>3||(digits.length===3&&!deleting)
+ roomPin.value=spaced?digits.slice(0,3)+' '+digits.slice(3):digits
+ const caret=before+(spaced&&(before>3||before===3&&!deleting)?1:0)
+ roomPin.setSelectionRange(caret,caret)
+}
+roomPin.oninput=formatPin
 function openJoin(watch){
+ formatPin()
  nickname.disabled=nickname.hidden=nicknameLabel.hidden=watch
  watchInfo.hidden=!watch
  joinTitle.textContent=watch?'Meekijken':'Deelnemen'
  joinSubmit.textContent=watch?'Meekijken':'Meedoen'
  joinError.textContent=''
- const focusName=!watch&&/^[0-9]{6}$/.test(roomPin.value)
+ const focusName=!watch&&/^[0-9]{6}$/.test(pinDigits(roomPin.value))
  nickname.autofocus=focusName
  joinDialog.showModal()
  ;(focusName?nickname:roomPin).focus()
@@ -3215,7 +3309,9 @@ joinBtn.onclick=()=>openJoin(false)
 watchBtn.onclick=()=>openJoin(true)
 joinForm.onsubmit=e=>{
  e.preventDefault()
- return nickname.disabled?send('watch',{},roomPin.value):send('join',{name:nickname.value.trim()},roomPin.value)
+ const pin=pinDigits(roomPin.value)
+ if(pin.length!==6)return
+ return nickname.disabled?send('watch',{},pin):send('join',{name:nickname.value.trim()},pin)
 }
 fullScreenBtn.onclick=async()=>{
  try{
@@ -3673,6 +3769,12 @@ function browseGames(online,selected,group){
   if(!browse.open)browse.showModal()
   browse.scrollTop=0
   browseTitle.focus({preventScroll:true})
+}
+for(const dialog of [browse,settings]){
+  dialog.querySelector('.exitSetup').onclick=()=>{
+    cancelClubRequest()
+    dialog.close()
+  }
 }
 newGame.onclick=menu.onclick=()=>browseGames(false)
 hostBtn.onclick=()=>browseGames(true)

@@ -56,6 +56,7 @@ async function refresh(){
      room=null
      roomStats.close();roomStatsBtn.hidden=true
      board.hidden=waiting.hidden=spectator.hidden=endRound.hidden=forcePass.hidden=pickerSettings.hidden=fullScreenBtn.hidden=true
+     if(scanDialog.open)scanDialog.close()
      roomTitle.textContent='Spellobby verlaten'
      lobby.open=true
      leaveBtn.onclick=leave;leaveBtn.textContent='Terug'
@@ -101,26 +102,6 @@ async function send(action,fields={},pin=room?.pin||''){
    if(['read','watch'].includes(action)&&!joinDialog.open&&/gesloten|zit niet/.test(e.message)){localStorage.removeItem(storageKey);clearResume()}
    if(room)setTimeout(refresh,1200)
  }finally{busy=false}
-}
-function drawInviteLogo(){
- if(!vdLogo.naturalWidth)return
- const ctx=qr.getContext('2d')
- const size=Math.round(qr.width/3)
- const offset=Math.round((qr.width-size)/2)
- const pad=Math.ceil(qr.width/90)
- const radius=size/2
- const inset=Math.round(size*.12)
- ctx.save()
- ctx.beginPath()
- ctx.arc(offset+radius,offset+radius,radius,0,Math.PI*2)
- ctx.fillStyle='#061933'
- ctx.fill()
- ctx.strokeStyle='#ffffff'
- ctx.lineWidth=pad
- ctx.stroke()
- ctx.clip()
- ctx.drawImage(vdLogo,offset+inset,offset+inset,size-2*inset,size-2*inset)
- ctx.restore()
 }
 function renderRoom(next){
  clearSoloRank()
@@ -169,17 +150,19 @@ function renderRoom(next){
  {
    roomInfo.textContent=challenge?challenge.title+(config.challenge==='blind'?(config.normalRanking?' · Normaal':' · Blind'):'')+(config.survival?' · Survival':'')+' · '+categories[config.key][0]:ranking?categories[config.key][0]+(config.randomRank?' · Willekeurig':'')+' · Minimaal 2 spelers':categories[config.key][0]+' · '+(config.darts?'Darten vanaf ':'Doel ')+config.goal
    roomCode.textContent=pin.slice(0,3)+' '+pin.slice(3)
-   qr.hidden=false
+   qr.hidden=inviteDock.hidden=false
+   updateInvite(next,previous)
    invite.textContent=next.watching&&phase==='lobby'?'Je kijkt mee. Wacht tot de spelleider start.':next.playingCount===undefined?'De spelleider moet eerst supabase.sql opnieuw uitvoeren voor de nieuwe spellobbyfuncties.':phase!=='lobby'?'Nieuwe deelnemers kijken mee tot de volgende ronde.':host?'Scan de QR-code of kies Deelnemen op '+location.host:'Je doet mee! Laat anderen deze QR-code scannen om ook mee te doen.'
    if(previous?.pin!==pin)OnlineLib.QRCode.toCanvas(qr,location.origin+location.pathname+'?join='+pin,{scale:10,margin:4,errorCorrectionLevel:'H',color:{dark:'#ffffff',light:'#061933'}},error=>{
-     if(error){qr.hidden=true;invite.textContent='Gebruik de spelcode om mee te doen.';return}
-     if(vdLogo.complete)drawInviteLogo()
-     else vdLogo.addEventListener('load',drawInviteLogo,{once:true})
+     if(error){qr.hidden=inviteDock.hidden=true;invite.textContent='Gebruik de spelcode om mee te doen.';return}
    })
    roster.replaceChildren()
    next.names.forEach((name,i)=>{
      const row=document.createElement('div')
-     row.className='entry';row.textContent=name+(i+1===seat?' · jij':'')+(phase!=='lobby'&&i>=count?' · volgende ronde':'')
+     row.className='entry'
+     const label=document.createElement(i+1===seat?'strong':'span')
+     label.textContent=name+(i+1===seat?' · jij':'')+(phase!=='lobby'&&i>=count?' · volgende ronde':'')
+     row.append(label)
      if(host&&i+1!==seat){
        const btn=document.createElement('button')
        btn.type='button'
@@ -316,13 +299,28 @@ start.onsubmit=e=>{
    darts:!rank&&!!+variant.value,scores:categories[selected][1].map(p=>p[1])
  })
 }
+function pinDigits(text){
+ return text.replace(/[^0-9]/g,'').slice(0,6)
+}
+function formatPin(event){
+ const raw=roomPin.value
+ const digits=pinDigits(raw)
+ const before=pinDigits(raw.slice(0,roomPin.selectionStart)).length
+ const deleting=event?.inputType?.startsWith('delete')
+ const spaced=digits.length>3||(digits.length===3&&!deleting)
+ roomPin.value=spaced?digits.slice(0,3)+' '+digits.slice(3):digits
+ const caret=before+(spaced&&(before>3||before===3&&!deleting)?1:0)
+ roomPin.setSelectionRange(caret,caret)
+}
+roomPin.oninput=formatPin
 function openJoin(watch){
+ formatPin()
  nickname.disabled=nickname.hidden=nicknameLabel.hidden=watch
  watchInfo.hidden=!watch
  joinTitle.textContent=watch?'Meekijken':'Deelnemen'
  joinSubmit.textContent=watch?'Meekijken':'Meedoen'
  joinError.textContent=''
- const focusName=!watch&&/^[0-9]{6}$/.test(roomPin.value)
+ const focusName=!watch&&/^[0-9]{6}$/.test(pinDigits(roomPin.value))
  nickname.autofocus=focusName
  joinDialog.showModal()
  ;(focusName?nickname:roomPin).focus()
@@ -331,7 +329,9 @@ joinBtn.onclick=()=>openJoin(false)
 watchBtn.onclick=()=>openJoin(true)
 joinForm.onsubmit=e=>{
  e.preventDefault()
- return nickname.disabled?send('watch',{},roomPin.value):send('join',{name:nickname.value.trim()},roomPin.value)
+ const pin=pinDigits(roomPin.value)
+ if(pin.length!==6)return
+ return nickname.disabled?send('watch',{},pin):send('join',{name:nickname.value.trim()},pin)
 }
 fullScreenBtn.onclick=async()=>{
  try{

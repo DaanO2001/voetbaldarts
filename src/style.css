@@ -379,7 +379,6 @@ dialog::backdrop{background:#061933}
 #onlineBar button{flex:1;margin:0;padding:var(--space-16) var(--space-8)}
 #lobby{text-align:center}
 #roomCode{display:block;font-size:clamp(42px,10vw,76px);letter-spacing:.06em;color:var(--lime);margin:var(--space-16) auto}
-#qr{display:block;width:225px!important;margin:auto;border-radius:14px;max-width:100%;height:auto!important}
 #roster{margin-top:var(--space-16)}
 #roomTitle,#roster .entry{overflow-wrap:anywhere}
 #lobby button:not(.play){padding:var(--space-8) var(--space-12);font-size:14px}
@@ -588,7 +587,6 @@ dialog .row button{padding:var(--space-12) var(--space-16)}
   .watching #waiting>*{grid-column:1}
   .watching #waiting #roster{grid-column:2;grid-row:1/5;font-size:20px}
   .watching #waiting #roster .entry{font-size:20px;padding:var(--space-16)}
-  .watching #qr{width:270px!important;image-rendering:pixelated}
   .watching #roomCode,.watching #waiting p{margin:0}
 }
 
@@ -828,3 +826,10 @@ body:has(#welcome:not([hidden])) #menuPanel #goHome{display:none}
 #participantChoice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
 #participantChoice button{margin:0;padding:12px 4px;line-height:1.2;font-size:clamp(12px,3.4vw,15px);background:#193e6b;border:1px solid #487198;min-height:56px}
 #participantChoice [aria-pressed="true"]{background:var(--lime);border-color:var(--lime);color:var(--navy)}
+
+dialog .exitSetup{position:absolute;top:8px;right:8px;display:grid;place-items:center;min-height:44px;width:44px;padding:0;background:transparent;color:#d0e6ff;border:none;border-radius:50%}
+dialog .exitSetup:is(:hover,:focus-visible){background:#193e6b;color:white}
+#browse .browseHead,#setupTitle{padding-right:40px}
+#browseProgress:not([hidden])~.browseHead{padding-right:0}
+#browse.searching .browseHead{padding-right:40px}
+#roomPin{font-variant-numeric:tabular-nums;letter-spacing:.08em}

@@ -35,7 +35,23 @@
 <div id="waiting">
 <p id="roomInfo"></p>
 <strong id="roomCode"></strong>
+<div id="inviteDock">
+<div id="scanStage">
+<button id="zoomInvite" aria-label="QR-code op volledig scherm" aria-haspopup="dialog">
+<span class="qrMatrix">
 <canvas id="qr" role="img" aria-label="Scan de QR-code om mee te doen in deze spellobby" hidden></canvas>
+<span class="qrBadge"><img src="icons/vd-192.png" alt=""></span>
+</span>
+</button>
+<div id="arrival" role="status" aria-live="polite"></div>
+</div>
+</div>
+<dialog id="scanDialog" aria-label="Scan om mee te spelen">
+<p>Scan om mee te spelen</p>
+<div id="scanMount"></div>
+<strong id="largePin"></strong>
+<button id="closeScan">Sluiten</button>
+</dialog>
 <p id="invite"></p>
 <div id="roster"></div>
 <div id="lobbyHost" hidden>
@@ -179,7 +195,7 @@ Voetbaldarts installeren
 <p id="watchInfo" class="muted" hidden>Volg de spellobby op dit scherm. Je kijkt alle rondes mee zonder een spelersplek in te nemen.</p>
 <form id="joinForm" style="display:block">
 <label for="roomPin">SPELCODE</label>
-<input id="roomPin" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 cijfers">
+<input id="roomPin" required inputmode="numeric" pattern="[0-9]{3} [0-9]{3}" placeholder="123 456">
 <label id="nicknameLabel" for="nickname">JE NAAM</label>
 <input id="nickname" required maxlength="18" autocomplete="given-name">
 <p id="joinError" role="alert"></p>
@@ -254,6 +270,7 @@ Voetbaldarts installeren
 <button class="play" onclick="rules.close()">Begrepen</button>
 </dialog>
 <dialog id="browse" aria-labelledby="browseTitle">
+<button type="button" class="exitSetup" aria-label="Spelinstellingen sluiten"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 <div id="browseProgress" class="stepMeter"></div>
 <div class="browseHead"><button id="browseBack" aria-label="Terug">←</button><h2 id="browseTitle" tabindex="-1"></h2></div>
 <div id="tileGrid"></div>
@@ -272,6 +289,7 @@ Voetbaldarts installeren
 </form>
 </dialog>
 <dialog id="settings">
+<button type="button" class="exitSetup" aria-label="Spelinstellingen sluiten"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 <div id="setupProgress" class="stepMeter"></div>
 <h2 id="setupTitle" tabindex="-1"></h2>
 <p id="selectionSummary"></p>

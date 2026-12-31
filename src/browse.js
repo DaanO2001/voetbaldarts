@@ -352,6 +352,12 @@ function browseGames(online,selected,group){
   browse.scrollTop=0
   browseTitle.focus({preventScroll:true})
 }
+for(const dialog of [browse,settings]){
+  dialog.querySelector('.exitSetup').onclick=()=>{
+    cancelClubRequest()
+    dialog.close()
+  }
+}
 newGame.onclick=menu.onclick=()=>browseGames(false)
 hostBtn.onclick=()=>browseGames(true)
 
