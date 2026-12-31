@@ -154,11 +154,10 @@ function browseGames(online,selected,group){
   function configure(name){
     browse.close()
     if(group==='Club')prepareClub(name,clubIds.get(name))
-    hosting=online
+    hosting=true
     hostError.textContent=''
-    hostOptions.hidden=!online||!!room
     participantChoice.hidden=online
-    participantChoice.dataset.mode=online?'host':team.length>1?'multi':'solo'
+    participantChoice.dataset.mode='host'
     setup(group||null,name||null)
     const custom=variant.querySelector('[data-custom]')
     if(custom)custom.remove()

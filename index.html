@@ -1176,7 +1176,7 @@ dialog .exitSetup:is(:hover,:focus-visible){background:#193e6b;color:white}
 <svg class="homePitch" viewBox="0 0 320 320" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4"><rect x="16" y="16" width="288" height="288" rx="8"/><path d="M16 160H304M80 16V80H240V16M80 304V240H240V304"/><circle cx="160" cy="160" r="52"/><circle cx="160" cy="160" r="6" fill="currentColor"/></svg>
 <h1>Klaar voor<br>de aftrap?</h1>
 <button class="play" id="newGame">Nieuw spel starten <span aria-hidden="true">→</span></button>
-<small>Solo of samen op één scherm</small>
+<small>Spel hosten, solo of samen op één scherm</small>
 </section>
 <button id="installApp" hidden>
 <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
@@ -3585,11 +3585,10 @@ function browseGames(online,selected,group){
   function configure(name){
     browse.close()
     if(group==='Club')prepareClub(name,clubIds.get(name))
-    hosting=online
+    hosting=true
     hostError.textContent=''
-    hostOptions.hidden=!online||!!room
     participantChoice.hidden=online
-    participantChoice.dataset.mode=online?'host':team.length>1?'multi':'solo'
+    participantChoice.dataset.mode='host'
     setup(group||null,name||null)
     const custom=variant.querySelector('[data-custom]')
     if(custom)custom.remove()
